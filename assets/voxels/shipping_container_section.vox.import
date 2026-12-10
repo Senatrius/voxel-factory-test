@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c3qr3afovs8oc"
+path="res://.godot/imported/shipping_container_section.vox-77c9389d4e6c9093569c38d5918bea0e.res"
+
+[deps]
+
+source_file="res://assets/voxels/shipping_container_section.vox"
+dest_files=["res://.godot/imported/shipping_container_section.vox-77c9389d4e6c9093569c38d5918bea0e.res"]
+
+[params]
+
