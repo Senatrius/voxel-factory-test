@@ -1,0 +1,78 @@
+diff a/voxel/voxel_heat_field.gd b/voxel/voxel_heat_field.gd	(rejected hunks)
+@@ -111,6 +111,76 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
+ 	return melted
+ 
+ 
++## Crucible heating for chunk ci. Each voxel's heat moves towards a target set by its world
++## height relative to the liquid surface (Newton heating, slowed by heat_resistance):
++## - submerged: target = submerged_target + depth_target * depth, at submerged_rate
++## - above:     target = radiant_target * exp(-height / radiant_falloff), at radiant_rate
++## Targets above 1 melt; the default radiant target only glows. base_y and y_per_voxel map grid
++## coordinates to world height: world_y = base_y + dot(y_per_voxel, cell + 0.5).
++## Voxels up to wetted_height above the surface are heated as if submerged (the melt creeps up
++## the sides), so thin floating scraps still melt. Buoyancy counts only truly submerged voxels.
++## Returns [melted grid indices, submerged voxel count, sum of submerged cell coordinates].
++func add_crucible_heat(ci: int, base_y: float, y_per_voxel: Vector3, surface_y: float,
++		submerged_target: float, depth_target: float, submerged_rate: float,
++		radiant_target: float, radiant_falloff: float, radiant_rate: float, dt: float,
++		wetted_height := 0.0) -> Array:
++	var melted := PackedInt32Array()
++	var submerged := 0
++	var submerged_sum := Vector3.ZERO
++	var grid := _body.grid
++	var cells := grid.cells
++	var origin := _body.get_chunk_origin(ci)
++	var extent := (grid.size - origin).min(Vector3i.ONE * CHUNK)
++	var t := now()
++	var cool := cooling_rate
++	var resistance := _body.heat_resistance
++	var sub_step := 1.0 - exp(-submerged_rate * dt / resistance)
++	var rad_step := 1.0 - exp(-radiant_rate * dt / resistance)
++	var data := _take(ci)
++	var touched := false
++
++	for lz in extent.z:
++		var z := origin.z + lz
++		for ly in extent.y:
++			var y := origin.y + ly
++			var row := y * grid.stride_y + z * grid.stride_z
++			var row_y := base_y + y_per_voxel.y * (float(y) + 0.5) + y_per_voxel.z * (float(z) + 0.5)
++			for lx in extent.x:
++				var x := origin.x + lx
++				var idx := row + x
++				if cells[idx] == 0:
++					continue
++				var depth := surface_y - (row_y + y_per_voxel.x * (float(x) + 0.5))
++				var li := (lx + ly * 16 + lz * 256) * 2
++				# The pool holds its heat: no cooling for voxels it heated a moment ago. Voxels
++				# that arrive hot (fresh cuts) cool normally until the pool takes over.
++				var stored := data[li]
++				var elapsed := t - data[li + 1]
++				var h := stored if elapsed < 1.0 else stored * exp(-cool * elapsed)
++				if depth > 0.0:
++					submerged += 1
++					submerged_sum += Vector3(x, y, z)
++				if depth > -wetted_height:
++					h += (submerged_target + depth_target * maxf(depth, 0.0) - h) * sub_step
++				else:
++					var target := radiant_target * exp(depth / radiant_falloff)
++					if target > h:
++						h += (target - h) * rad_step
++					else:
++						h = stored * exp(-cool * elapsed)
++				if h >= 1.0:
++					melted.append(idx)
++					h = 1.0
++				data[li] = h
++				data[li + 1] = t
++				touched = true
++	if touched:
++		_needs_upload[ci] = true
++		_last_heated[ci] = t
++	_data[ci] = data
++	return [melted, submerged, submerged_sum]
++
++
+ ## Writes one voxel's raw state (used when heat moves into a cut-off piece).
+ func set_raw(p: Vector3i, h0: float, t0: float) -> void:
+ 	var ci := _body.chunk_index_of(p)

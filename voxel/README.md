@@ -51,6 +51,23 @@ The torch (`player/torch_tool.gd`) never removes voxels directly; it adds heat.
 Approximate time to melt the first voxel of the container wall with the defaults:
 0.3 s at 0.5 m, 0.45 s at 0.8 m, 0.8 s at 1 m, 1.9 s at 1.3 m, never beyond about 1.5 m.
 
+## Crucible
+
+`world/crucible.tscn` melts loose pieces with the same heat system instead of deleting them.
+
+- The pool is denser than the pieces (`buoyancy`), so they float with their bottom in the melt.
+  Buoyancy is computed from the submerged voxels and acts at their center, so pieces settle
+  and tilt naturally. Thick liquid damping keeps them from bobbing.
+- Submerged voxels heat towards a target that rises with depth, so the bottom melts first and
+  the piece shrinks down into the pool. Voxels just above the surface (`wetted_height`) still
+  melt, so thin scraps finish.
+- Above the surface, radiant heat makes the rest of the piece glow without melting it.
+- `heat_resistance` slows all of this, so tough pieces take longer.
+- Work is spread over frames (`chunks_per_tick`). Melted mass is added to `VoxelStats`.
+
+With the defaults a cut container panel glows for about 4 s and is gone by about 8 s; the
+solid 20 cm cube glows for about 7 s, then sinks into the pool over about 15 s.
+
 ## Cutting and splitting
 
 1. `apply_heat()` (or `carve_sphere()` in tests) removes voxels and rebuilds the touched chunks right away, so the cut is

@@ -144,6 +144,44 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 	return melted.size()
 
 
+## Crucible heating for one chunk; see VoxelHeatField.add_crucible_heat. Melted voxels are
+## removed. Returns [melted count, submerged voxel count, sum of submerged cell coordinates].
+func apply_crucible_heat(ci: int, surface_y: float, submerged_target: float, depth_target: float,
+		submerged_rate: float, radiant_target: float, radiant_falloff: float, radiant_rate: float,
+		dt: float, wetted_height := 0.0) -> Array:
+	if grid == null or ci >= _chunk_counts.size() or _chunk_counts[ci] == 0:
+		return [0, 0, Vector3.ZERO]
+	var t0 := Time.get_ticks_usec()
+	var y_per_voxel := Vector3(global_basis.x.y, global_basis.y.y, global_basis.z.y) * voxel_size
+	var result := heat.add_crucible_heat(ci, global_position.y, y_per_voxel, surface_y,
+			submerged_target, depth_target, submerged_rate, radiant_target, radiant_falloff,
+			radiant_rate, dt, wetted_height)
+	heat.flush()
+	set_process(true)
+	var melted: PackedInt32Array = result[0]
+	if not melted.is_empty():
+		var cells := grid.cells
+		for idx in melted:
+			cells[idx] = 0
+		grid.cells = cells
+		_finish_removal(melted, t0)
+	return [melted.size(), result[1], result[2]]
+
+
+## Indices of chunks that still hold voxels.
+func get_solid_chunks() -> PackedInt32Array:
+	var result := PackedInt32Array()
+	for ci in _chunk_counts.size():
+		if _chunk_counts[ci] > 0:
+			result.append(ci)
+	return result
+
+
+## Mass of a single voxel in kilograms.
+func get_voxel_mass() -> float:
+	return voxel_size * voxel_size * voxel_size * density
+
+
 func get_chunk_dims() -> Vector3i:
 	return _chunk_dims
 
@@ -277,6 +315,9 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
 ## Shared tail of every removal: bookkeeping, immediate chunk rebuild, split work.
 func _finish_removal(removed: PackedInt32Array, t0: int) -> void:
 	_apply_removed(removed)
+	# Whatever held the body up may be gone; a sleeping body would hang in the air.
+	if not freeze:
+		sleeping = false
 	if not _preparing.is_empty():
 		_removed_log.append_array(removed)
 	_pending_seeds.append_array(_solid_neighbours(removed))
@@ -292,6 +333,8 @@ func _finish_removal(removed: PackedInt32Array, t0: int) -> void:
 	carved.emit(removed.size())
 	if solid_count == 0:
 		queue_free()
+	else:
+		_update_mass()
 
 
 func _has_split_work() -> bool:

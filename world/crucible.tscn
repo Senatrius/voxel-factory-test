@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://ivs6iocoeq3h"]
+
+[ext_resource type="Script" uid="uid://bng1wxyanahbu" path="res://world/crucible.gd" id="1_crucible"]
+[ext_resource type="Shader" uid="uid://gov4g6ivs80r" path="res://world/molten_metal.gdshader" id="2_molten"]
+
+[sub_resource type="BoxShape3D" id="Side_shape"]
+size = Vector3(0.1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="Wall_material"]
+albedo_color = Color(0.2, 0.19, 0.18, 1)
+metallic = 0.6
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Side_mesh"]
+material = SubResource("Wall_material")
+size = Vector3(0.1, 1, 1)
+
+[sub_resource type="BoxShape3D" id="End_shape"]
+size = Vector3(0.8, 1, 0.1)
+
+[sub_resource type="BoxMesh" id="End_mesh"]
+material = SubResource("Wall_material")
+size = Vector3(0.8, 1, 0.1)
+
+[sub_resource type="BoxShape3D" id="Bottom_shape"]
+size = Vector3(1, 0.1, 1)
+
+[sub_resource type="ShaderMaterial" id="Molten_material"]
+render_priority = 0
+shader = ExtResource("2_molten")
+shader_parameter/hot_color = null
+shader_parameter/crust_color = null
+shader_parameter/energy = null
+shader_parameter/scale = null
+shader_parameter/flow_speed = null
+
+[sub_resource type="PlaneMesh" id="Molten_mesh"]
+material = SubResource("Molten_material")
+size = Vector2(0.8, 0.8)
+
+[sub_resource type="BoxShape3D" id="Zone_shape"]
+size = Vector3(0.78, 0.98, 0.78)
+
+[node name="Crucible" type="Node3D" unique_id=1517076432 node_paths=PackedStringArray("melt_zone", "glow")]
+script = ExtResource("1_crucible")
+melt_zone = NodePath("MeltZone")
+glow = NodePath("Glow")
+
+[node name="Walls" type="StaticBody3D" parent="." unique_id=1614065051]
+
+[node name="LeftWall" type="CollisionShape3D" parent="Walls" unique_id=237906184]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.5, 0)
+shape = SubResource("Side_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/LeftWall" unique_id=512329237]
+mesh = SubResource("Side_mesh")
+
+[node name="RightWall" type="CollisionShape3D" parent="Walls" unique_id=1169996368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.5, 0)
+shape = SubResource("Side_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/RightWall" unique_id=983051159]
+mesh = SubResource("Side_mesh")
+
+[node name="FrontWall" type="CollisionShape3D" parent="Walls" unique_id=901935142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.45)
+shape = SubResource("End_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/FrontWall" unique_id=2006360729]
+mesh = SubResource("End_mesh")
+
+[node name="BackWall" type="CollisionShape3D" parent="Walls" unique_id=739981191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.45)
+shape = SubResource("End_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/BackWall" unique_id=1174180383]
+mesh = SubResource("End_mesh")
+
+[node name="Bottom" type="CollisionShape3D" parent="Walls" unique_id=1640388540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+shape = SubResource("Bottom_shape")
+
+[node name="Pool" type="MeshInstance3D" parent="." unique_id=1660787170]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+mesh = SubResource("Molten_mesh")
+
+[node name="Glow" type="OmniLight3D" parent="." unique_id=867200925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+light_color = Color(1, 0.5, 0.15, 1)
+light_energy = 2.0
+omni_range = 2.5
+
+[node name="MeltZone" type="Area3D" parent="." unique_id=286063491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeltZone" unique_id=1543559999]
+shape = SubResource("Zone_shape")

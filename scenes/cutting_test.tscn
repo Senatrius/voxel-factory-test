@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://cqr7i8glq7ar6"]
+[gd_scene format=3 uid="uid://bdhn2jvohesgs"]
 
 [ext_resource type="PackedScene" uid="uid://dv5kchxt306ea" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/voxel_spawner.gd" id="2_spawner"]
@@ -8,7 +8,7 @@
 [ext_resource type="Resource" uid="uid://dakfc2ddpxpgf" path="res://assets/voxels/shipping_container_end_frame.vox" id="6_frame"]
 [ext_resource type="Resource" uid="uid://c3qr3afovs8oc" path="res://assets/voxels/shipping_container_section.vox" id="7_section"]
 [ext_resource type="Resource" uid="uid://dlvp2txyrcuaq" path="res://assets/voxels/shipping_container_doors.vox" id="8_doors"]
-[ext_resource type="Script" uid="uid://s7pktgkvc1nx" path="res://world/melt_tank.gd" id="9_tank"]
+[ext_resource type="PackedScene" uid="uid://ivs6iocoeq3h" path="res://world/crucible.tscn" id="9_crucible"]
 [ext_resource type="Script" uid="uid://p0ajnstn8ew7" path="res://ui/debug_hud.gd" id="10_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
@@ -67,136 +67,62 @@ offset = Vector3i(0, 0, 96)
 [sub_resource type="Resource" id="Part_doors"]
 script = ExtResource("5_part")
 model = ExtResource("8_doors")
-quarter_turns_y = 2
+offset = Vector3i(0, 0, 184)
 
 [sub_resource type="Resource" id="Container_source"]
 script = ExtResource("4_assembly")
 parts = Array[ExtResource("5_part")]([SubResource("Part_frame"), SubResource("Part_section_a"), SubResource("Part_section_b"), SubResource("Part_doors")])
 
-[sub_resource type="BoxShape3D" id="Tank_side_shape"]
-size = Vector3(0.1, 0.9, 1)
+[node name="CuttingTest" type="Node3D" unique_id=97043590]
 
-[sub_resource type="StandardMaterial3D" id="Tank_material"]
-albedo_color = Color(0.2, 0.19, 0.18, 1)
-metallic = 0.6
-roughness = 0.6
-
-[sub_resource type="BoxMesh" id="Tank_side_mesh"]
-material = SubResource("Tank_material")
-size = Vector3(0.1, 0.9, 1)
-
-[sub_resource type="BoxShape3D" id="Tank_end_shape"]
-size = Vector3(0.8, 0.9, 0.1)
-
-[sub_resource type="BoxMesh" id="Tank_end_mesh"]
-material = SubResource("Tank_material")
-size = Vector3(0.8, 0.9, 0.1)
-
-[sub_resource type="StandardMaterial3D" id="Molten_material"]
-shading_mode = 0
-albedo_color = Color(1, 0.45, 0.1, 1)
-
-[sub_resource type="PlaneMesh" id="Molten_mesh"]
-material = SubResource("Molten_material")
-size = Vector2(0.8, 0.8)
-
-[sub_resource type="BoxShape3D" id="Melt_zone_shape"]
-size = Vector3(0.78, 0.5, 0.78)
-
-[node name="CuttingTest" type="Node3D" unique_id=631117180]
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=125847668]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1938251086]
 environment = SubResource("Environment_main")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=356360851]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1818701792]
 transform = Transform3D(-0.2, -0.34, 0.92, 0, 0.94, 0.34, -0.98, 0.07, -0.19, 0, 8, 0)
 shadow_enabled = true
 
-[node name="Floor" type="StaticBody3D" parent="." unique_id=938249383]
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1946317475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=997935854]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=440061429]
 shape = SubResource("Floor_shape")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=28849510]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=750628593]
 mesh = SubResource("Floor_mesh")
 
-[node name="Player" parent="." unique_id=1855570828 instance=ExtResource("1_player")]
+[node name="Player" parent="." unique_id=1107581563 instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 2.5)
 
-[node name="Safe" type="Marker3D" parent="." unique_id=877830757]
+[node name="Safe" type="Marker3D" parent="." unique_id=1990324289]
 script = ExtResource("2_spawner")
 source = SubResource("Safe_source")
 voxel_size = 0.02
+heat_resistance = 2.0
 
-[node name="Cube" type="Marker3D" parent="." unique_id=887694172]
+[node name="Cube" type="Marker3D" parent="." unique_id=2052285409]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0.2)
 script = ExtResource("2_spawner")
 source = SubResource("Cube_source")
 voxel_size = 0.02
+heat_resistance = 3.0
 
-[node name="Container" type="Marker3D" parent="." unique_id=1021011720]
+[node name="Container" type="Marker3D" parent="." unique_id=431339156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3.5)
 script = ExtResource("2_spawner")
 source = SubResource("Container_source")
-density = 600.0
+density = 1050.0
 anchored = true
 
-[node name="MeltTank" type="StaticBody3D" parent="." unique_id=1827225659]
+[node name="Crucible" parent="." unique_id=1303227219 instance=ExtResource("9_crucible")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
 
-[node name="LeftWall" type="CollisionShape3D" parent="MeltTank" unique_id=50847643]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.45, 0)
-shape = SubResource("Tank_side_shape")
-
-[node name="LeftWallMesh" type="MeshInstance3D" parent="MeltTank/LeftWall" unique_id=2124961435]
-mesh = SubResource("Tank_side_mesh")
-
-[node name="RightWall" type="CollisionShape3D" parent="MeltTank" unique_id=1550053483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.45, 0)
-shape = SubResource("Tank_side_shape")
-
-[node name="RightWallMesh" type="MeshInstance3D" parent="MeltTank/RightWall" unique_id=250746314]
-mesh = SubResource("Tank_side_mesh")
-
-[node name="FrontWall" type="CollisionShape3D" parent="MeltTank" unique_id=2054174700]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.45)
-shape = SubResource("Tank_end_shape")
-
-[node name="FrontWallMesh" type="MeshInstance3D" parent="MeltTank/FrontWall" unique_id=1823835276]
-mesh = SubResource("Tank_end_mesh")
-
-[node name="BackWall" type="CollisionShape3D" parent="MeltTank" unique_id=20599757]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -0.45)
-shape = SubResource("Tank_end_shape")
-
-[node name="BackWallMesh" type="MeshInstance3D" parent="MeltTank/BackWall" unique_id=1877622119]
-mesh = SubResource("Tank_end_mesh")
-
-[node name="Molten" type="MeshInstance3D" parent="MeltTank" unique_id=1098176097]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
-mesh = SubResource("Molten_mesh")
-
-[node name="Glow" type="OmniLight3D" parent="MeltTank" unique_id=892508094]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-light_color = Color(1, 0.5, 0.15, 1)
-light_energy = 2.0
-omni_range = 2.5
-
-[node name="MeltZone" type="Area3D" parent="MeltTank" unique_id=1917498573 node_paths=PackedStringArray("glow")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
-script = ExtResource("9_tank")
-glow = NodePath("../Glow")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="MeltTank/MeltZone" unique_id=999397070]
-shape = SubResource("Melt_zone_shape")
-
-[node name="DebugHud" type="CanvasLayer" parent="." unique_id=8620584 node_paths=PackedStringArray("torch", "grab")]
+[node name="DebugHud" type="CanvasLayer" parent="." unique_id=1426069056 node_paths=PackedStringArray("torch", "grab")]
 script = ExtResource("10_hud")
 torch = NodePath("../Player/Head/Eyes/Camera3D/TorchTool")
 grab = NodePath("../Player/Head/Eyes/Camera3D/GrabTool")
 
-[node name="Stats" type="Label" parent="DebugHud" unique_id=172860911]
+[node name="Stats" type="Label" parent="DebugHud" unique_id=1430249847]
 offset_left = 12.0
 offset_top = 12.0
 offset_right = 700.0
@@ -204,7 +130,7 @@ offset_bottom = 260.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 
-[node name="Crosshair" type="Label" parent="DebugHud" unique_id=929841139]
+[node name="Crosshair" type="Label" parent="DebugHud" unique_id=1841494572]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -220,7 +146,7 @@ text = "+"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Hint" type="Label" parent="DebugHud" unique_id=741940386]
+[node name="Hint" type="Label" parent="DebugHud" unique_id=181083714]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
