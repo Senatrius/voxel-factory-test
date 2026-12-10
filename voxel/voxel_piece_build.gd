@@ -1,0 +1,175 @@
+class_name VoxelPieceBuild
+extends RefCounted
+## A piece the splitter found, prepared over several frames while its cells still belong to the
+## source body: find bounds, copy cells into a new grid, build the new body's chunks, then mesh
+## the source chunks along the cut against a copy of the source grid without the piece. The
+## source body hands it over in one cheap step once phase is READY (see VoxelBody._commit_piece).
+
+enum Phase { BOUNDS, COPY, BUILD, PREVIEW, PREMESH, READY }
+
+const _CHECK_INTERVAL := 256
+
+## Source grid indices of the piece.
+var cells: PackedInt32Array
+var phase := Phase.BOUNDS
+## Too small to simulate: the source just deletes the cells.
+var is_slag := false
+var lo := Vector3i.ZERO
+var hi := Vector3i.ZERO
+## The new body, built outside the tree until the hand-over.
+var body: VoxelBody
+## What the copy took from the source, so the hand-over does not have to walk the cells again.
+var source_chunk_delta: Dictionary[int, int] = {}
+var sum_delta := Vector3i.ZERO
+var count := 0
+## Source chunk index -> mesh arrays for that chunk after the piece is gone ([] = empty chunk).
+var source_prebuilt: Dictionary[int, Array] = {}
+
+var _cursor := 0
+var _new_cells := PackedByteArray()
+var _preview_cells := PackedByteArray()
+var _preview: VoxelGrid
+var _premesh_keys: Array[int] = []
+
+
+func _init(p_cells: PackedInt32Array) -> void:
+	cells = p_cells
+	is_slag = cells.size() < VoxelBody.MIN_PIECE_VOXELS
+	lo = Vector3i(1 << 30, 1 << 30, 1 << 30)
+	hi = -lo
+
+
+## Works until the deadline. Returns true when the piece is READY.
+func step(source: VoxelBody, deadline_usec: int) -> bool:
+	if phase == Phase.BOUNDS:
+		if not _find_bounds(source.grid, deadline_usec):
+			return false
+		if is_slag:
+			phase = Phase.READY
+			return true
+		_create_body(source)
+		phase = Phase.COPY
+	if phase == Phase.COPY:
+		if not _copy(source, deadline_usec):
+			return false
+		body.grid.cells = _new_cells
+		_new_cells = PackedByteArray()
+		body.mark_all_dirty()
+		phase = Phase.BUILD
+	if phase == Phase.BUILD:
+		if not body.rebuild_dirty_step(deadline_usec):
+			return false
+		_cursor = 0
+		_preview_cells = source.grid.cells.duplicate()
+		phase = Phase.PREVIEW
+	if phase == Phase.PREVIEW:
+		if not _clear_preview(deadline_usec):
+			return false
+		_preview = VoxelGrid.new(source.grid.size)
+		_preview.cells = _preview_cells
+		_preview_cells = PackedByteArray()
+		_premesh_keys.assign(source_chunk_delta.keys())
+		_cursor = 0
+		phase = Phase.PREMESH
+	if phase == Phase.PREMESH:
+		if not _premesh(source, deadline_usec):
+			return false
+		_preview = null
+		phase = Phase.READY
+	return true
+
+
+func _clear_preview(deadline_usec: int) -> bool:
+	var budget := _CHECK_INTERVAL
+	while _cursor < cells.size():
+		budget -= 1
+		if budget == 0:
+			budget = _CHECK_INTERVAL
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+		_preview_cells[cells[_cursor]] = 0
+		_cursor += 1
+	return true
+
+
+func _premesh(source: VoxelBody, deadline_usec: int) -> bool:
+	while _cursor < _premesh_keys.size():
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+		var ci := _premesh_keys[_cursor]
+		_cursor += 1
+		if source.get_chunk_count(ci) - source_chunk_delta[ci] <= 0:
+			source_prebuilt[ci] = []
+		else:
+			source_prebuilt[ci] = source.build_chunk_arrays(_preview, ci)
+	return true
+
+
+@warning_ignore("integer_division")
+func _find_bounds(grid: VoxelGrid, deadline_usec: int) -> bool:
+	var stride_y := grid.stride_y
+	var stride_z := grid.stride_z
+	var budget := _CHECK_INTERVAL
+	while _cursor < cells.size():
+		budget -= 1
+		if budget == 0:
+			budget = _CHECK_INTERVAL
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+		var idx := cells[_cursor]
+		_cursor += 1
+		var z := idx / stride_z
+		var rem := idx - z * stride_z
+		var y := rem / stride_y
+		var p := Vector3i(rem - y * stride_y, y, z)
+		lo = lo.min(p)
+		hi = hi.max(p)
+	_cursor = 0
+	return true
+
+
+func _create_body(source: VoxelBody) -> void:
+	var grid := VoxelGrid.new(hi - lo + Vector3i.ONE)
+	_new_cells = PackedByteArray()
+	_new_cells.resize(grid.get_volume())
+	body = VoxelBody.new()
+	body.name = "%sPiece" % source.name
+	body.voxel_size = source.voxel_size
+	body.density = source.density
+	body.collision_layer = source.collision_layer
+	body.collision_mask = source.collision_mask
+	body.begin_offline_build(grid, source.palette)
+
+
+@warning_ignore("integer_division")
+func _copy(source: VoxelBody, deadline_usec: int) -> bool:
+	var src := source.grid
+	var src_cells := src.cells
+	var stride_y := src.stride_y
+	var stride_z := src.stride_z
+	var dst_stride_y := body.grid.stride_y
+	var dst_stride_z := body.grid.stride_z
+	var budget := _CHECK_INTERVAL
+	while _cursor < cells.size():
+		budget -= 1
+		if budget == 0:
+			budget = _CHECK_INTERVAL
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+		var idx := cells[_cursor]
+		_cursor += 1
+		var value := src_cells[idx]
+		if value == 0:
+			continue
+		var z := idx / stride_z
+		var rem := idx - z * stride_z
+		var y := rem / stride_y
+		var p := Vector3i(rem - y * stride_y, y, z)
+		var local := p - lo
+		_new_cells[local.x + local.y * dst_stride_y + local.z * dst_stride_z] = value
+		body.count_cell(local)
+		var ci := source.chunk_index_of(p)
+		source_chunk_delta[ci] = source_chunk_delta.get(ci, 0) + 1
+		sum_delta += p
+		count += 1
+	return true

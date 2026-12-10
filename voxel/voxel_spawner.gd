@@ -1,8 +1,6 @@
 @tool
 class_name VoxelSpawner
 extends Marker3D
-## Place this in a scene to spawn a VoxelBody at runtime. In the editor it draws the bounds.
-## The spawner itself is replaced by the body when the game starts.
 
 @export var source: VoxelSource:
 	set(value):

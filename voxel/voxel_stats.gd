@@ -10,6 +10,9 @@ static var chunks_rebuilt := 0
 static var voxels_removed := 0
 static var pieces_detached := 0
 static var peak_edit_usec := 0
+## Background split work done in the previous physics frame, and the most ever done in one frame.
+static var background_usec := 0
+static var peak_background_usec := 0
 static var melted_kg := 0.0
 static var melted_pieces := 0
 

@@ -1,159 +1,293 @@
 class_name VoxelSplitter
 extends RefCounted
-## Finds pieces that became disconnected after cells were removed.
+## Finds pieces that became disconnected after cells were removed. Runs as a resumable job:
+## begin() with seeds, then step() with a deadline each frame until it returns true.
 ##
 ## A breadth-first flood fill starts from every solid cell next to the removed cells, all
 ## sharing one queue so the fronts grow at the same pace. Fronts that touch are merged
-## (union-find). The search stops as soon as at most one front is still growing; every
-## front that ran out of cells before that is a complete, separate piece. That keeps the
-## cost close to the size of the small pieces instead of the whole object.
+## (union-find). The search stops as soon as at most one front is still growing; every front
+## that ran out of cells before that is a complete, separate piece. That keeps the cost close
+## to the size of the small pieces instead of the whole object.
+##
+## Anchor mode (frozen bodies): cells in the grid's bottom layer (y == 0) are anchors. A piece
+## that touches an anchor stays in the body; only pieces that do not are returned. Usually the
+## normal stopping rule already gives the right answer: if the piece containing the ground had
+## been cut off, its front would be the one still growing. Only when a finished front touches
+## the ground does the search keep growing the last front, until it finishes (it is floating,
+## e.g. a cut-off roof) or reaches an anchor itself.
+##
+## The grid may be carved between steps. That is safe: removing cells never reconnects
+## anything, so a front that finished is still a separate piece. Cells removed meanwhile are
+## skipped, and any separation the new removals cause is found by the next job, which is
+## seeded from them.
 
-## Reusable visit labels, one per grid cell. A run only trusts labels >= its own base, so the
+## How many cells to process between deadline checks.
+const _CHECK_INTERVAL := 256
+
+enum _Phase { IDLE, SEARCH, COUNT, COLLECT, DONE }
+
+## Reusable visit labels, one per grid cell. A job only trusts labels >= its own base, so the
 ## buffer never needs clearing.
 var _marks := PackedInt32Array()
 var _base := 1
 
+var _phase := _Phase.IDLE
+var _job_base := 0
+var _parent := PackedInt32Array()
+var _pending := PackedInt32Array()
+var _queue := PackedInt32Array()
+var _head := 0
+var _live := 0
+var _cursor := 0
+var _keep_root := -1
+var _root_sizes: Dictionary[int, int] = {}
+var _groups: Dictionary[int, Array] = {}
+var _result: Array[PackedInt32Array] = []
+var _anchor_mode := false
+## Per front: reached an anchor cell.
+var _anchored := PackedByteArray()
+var _finished_anchored := false
+var _live_root := -1
 
-## seeds: grid indices of solid cells adjacent to the removal.
-## Returns the cell index lists of pieces that must leave the body. When the whole body was
-## visited, the largest piece stays and every other piece is returned.
-@warning_ignore("integer_division")
-func find_detached(grid: VoxelGrid, seeds: PackedInt32Array) -> Array[PackedInt32Array]:
-	var result: Array[PackedInt32Array] = []
+
+func is_running() -> bool:
+	return _phase != _Phase.IDLE and _phase != _Phase.DONE
+
+
+## Starts a job. seeds: grid indices of cells next to the removal (empty or duplicate ones are fine).
+func begin(grid: VoxelGrid, seeds: PackedInt32Array, anchor_mode := false) -> void:
 	var cells := grid.cells
-	var volume := cells.size()
-	if _marks.size() != volume:
+	if _marks.size() != cells.size():
 		_marks = PackedInt32Array()
-		_marks.resize(volume)
+		_marks.resize(cells.size())
 		_base = 1
-
 	var seed_count := seeds.size()
-	if seed_count < 2:
-		return result
 	if _base > 0x7fffffff - seed_count - 1:
 		_marks.fill(0)
 		_base = 1
 
-	var base := _base
+	_job_base = _base
 	_base += seed_count
-
-	var parent := PackedInt32Array()
-	var pending := PackedInt32Array()
-	parent.resize(seed_count)
-	pending.resize(seed_count)
-	var queue := PackedInt32Array()
-	var live := 0
+	_parent = PackedInt32Array()
+	_parent.resize(seed_count)
+	_pending = PackedInt32Array()
+	_pending.resize(seed_count)
+	_queue = PackedInt32Array()
+	_head = 0
+	_live = 0
+	_anchor_mode = anchor_mode
+	_anchored = PackedByteArray()
+	_anchored.resize(seed_count)
+	_finished_anchored = false
+	_live_root = -1
+	_cursor = 0
+	_keep_root = -1
+	_root_sizes.clear()
+	_groups.clear()
+	_result = []
 
 	for g in seed_count:
-		parent[g] = g
+		_parent[g] = g
 		var s := seeds[g]
-		if cells[s] == 0 or _marks[s] >= base:
-			# Duplicate or empty seed: fold into nothing.
-			parent[g] = -1
+		if cells[s] == 0 or _marks[s] >= _job_base:
 			continue
-		_marks[s] = base + g
-		queue.append(s)
-		pending[g] = 1
-		live += 1
+		_marks[s] = _job_base + g
+		_queue.append(s)
+		_pending[g] = 1
+		_live += 1
 
-	if live < 2:
-		return result
+	_phase = _Phase.SEARCH if _live >= 2 else _Phase.DONE
 
-	var size := grid.size
-	var stride_y := grid.stride_y
-	var stride_z := grid.stride_z
-	var head := 0
-	var neighbours := PackedInt32Array()
-	neighbours.resize(6)
 
-	while live > 1 and head < queue.size():
-		var cell := queue[head]
-		head += 1
-		var g := _find(parent, _marks[cell] - base)
-		pending[g] -= 1
+## Works until the deadline (Time.get_ticks_usec() value). Returns true when the result is ready.
+func step(grid: VoxelGrid, deadline_usec: int) -> bool:
+	if _phase == _Phase.SEARCH:
+		if not _search(grid, deadline_usec):
+			return false
+		_start_grouping()
+	if _phase == _Phase.COUNT:
+		if not _count(deadline_usec):
+			return false
+		_phase = _Phase.COLLECT
+		_cursor = 0
+	if _phase == _Phase.COLLECT:
+		if not _collect(grid, deadline_usec):
+			return false
+		for root: int in _groups:
+			if not _groups[root].is_empty():
+				_result.append(PackedInt32Array(_groups[root]))
+		_groups.clear()
+		_phase = _Phase.DONE
+	return _phase == _Phase.DONE or _phase == _Phase.IDLE
 
-		var z := cell / stride_z
-		var rem := cell - z * stride_z
-		var y := rem / stride_y
-		var x := rem - y * stride_y
-		var n := 0
-		if x > 0:
-			neighbours[n] = cell - 1
-			n += 1
-		if x + 1 < size.x:
-			neighbours[n] = cell + 1
-			n += 1
-		if y > 0:
-			neighbours[n] = cell - stride_y
-			n += 1
-		if y + 1 < size.y:
-			neighbours[n] = cell + stride_y
-			n += 1
-		if z > 0:
-			neighbours[n] = cell - stride_z
-			n += 1
-		if z + 1 < size.z:
-			neighbours[n] = cell + stride_z
-			n += 1
 
-		for k in n:
-			var nb := neighbours[k]
-			if cells[nb] == 0:
-				continue
-			var m := _marks[nb]
-			if m < base:
-				_marks[nb] = base + g
-				queue.append(nb)
-				pending[g] += 1
-				continue
-			var h := _find(parent, m - base)
-			if h != g:
-				# Two growing fronts met: same piece. A finished front can never be reached
-				# again (it would have reached this front first), so h is always still live.
-				parent[h] = g
-				pending[g] += pending[h]
-				pending[h] = 0
-				live -= 1
-
-		if pending[g] == 0:
-			live -= 1
-
-	# Group visited cells by root. Roots with pending == 0 are complete pieces.
-	var groups: Dictionary[int, Array] = {}
-	for i in queue.size():
-		var cell := queue[i]
-		var root := _find(parent, _marks[cell] - base)
-		if not groups.has(root):
-			groups[root] = []
-		groups[root].append(cell)
-
-	var finished: Array[int] = []
-	for root: int in groups:
-		if pending[root] == 0:
-			finished.append(root)
-
-	if finished.size() == groups.size():
-		# Everything was visited: keep the largest piece.
-		var keep := -1
-		var keep_size := -1
-		for root in finished:
-			var count: int = groups[root].size()
-			if count > keep_size:
-				keep_size = count
-				keep = root
-		finished.erase(keep)
-
-	for root in finished:
-		result.append(PackedInt32Array(groups[root]))
+## Returns the pieces that must leave the body and resets the job.
+func take_result() -> Array[PackedInt32Array]:
+	var result := _result
+	_result = []
+	_queue = PackedInt32Array()
+	_phase = _Phase.IDLE
 	return result
 
 
-static func _find(parent: PackedInt32Array, i: int) -> int:
+@warning_ignore("integer_division")
+func _search(grid: VoxelGrid, deadline_usec: int) -> bool:
+	var cells := grid.cells
+	var sx := grid.size.x
+	var sy := grid.size.y
+	var sz := grid.size.z
+	var stride_y := grid.stride_y
+	var stride_z := grid.stride_z
+	var base := _job_base
+	var neighbours := PackedInt32Array()
+	neighbours.resize(6)
+	var budget := _CHECK_INTERVAL
+
+	while _head < _queue.size() and _should_continue():
+		budget -= 1
+		if budget == 0:
+			budget = _CHECK_INTERVAL
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+
+		var cell := _queue[_head]
+		_head += 1
+		var g := _find(_marks[cell] - base)
+		_pending[g] -= 1
+
+		# Carved away since it was queued: nothing to expand.
+		if cells[cell] != 0:
+			var z := cell / stride_z
+			var rem := cell - z * stride_z
+			var y := rem / stride_y
+			var x := rem - y * stride_y
+			if y == 0 and _anchor_mode:
+				_anchored[g] = 1
+			var n := 0
+			if x > 0:
+				neighbours[n] = cell - 1
+				n += 1
+			if x + 1 < sx:
+				neighbours[n] = cell + 1
+				n += 1
+			if y > 0:
+				neighbours[n] = cell - stride_y
+				n += 1
+			if y + 1 < sy:
+				neighbours[n] = cell + stride_y
+				n += 1
+			if z > 0:
+				neighbours[n] = cell - stride_z
+				n += 1
+			if z + 1 < sz:
+				neighbours[n] = cell + stride_z
+				n += 1
+
+			for k in n:
+				var nb := neighbours[k]
+				if cells[nb] == 0:
+					continue
+				var m := _marks[nb]
+				if m < base:
+					_marks[nb] = base + g
+					_queue.append(nb)
+					_pending[g] += 1
+					continue
+				var h := _find(m - base)
+				if h != g:
+					# Two growing fronts met: same piece. A finished front can never be reached
+					# again (it would have reached this front first), so h is still live.
+					_parent[h] = g
+					_pending[g] += _pending[h]
+					_pending[h] = 0
+					_anchored[g] = _anchored[g] | _anchored[h]
+					_live -= 1
+
+		if _pending[g] == 0:
+			_live -= 1
+			if _anchored[g] != 0:
+				_finished_anchored = true
+			_live_root = -1
+	return true
+
+
+func _should_continue() -> bool:
+	if _live >= 2:
+		return true
+	if _live == 0 or not _anchor_mode or not _finished_anchored:
+		return false
+	if _live_root < 0:
+		for g in _parent.size():
+			if _parent[g] == g and _pending[g] > 0:
+				_live_root = g
+				break
+	return _anchored[_live_root] == 0
+
+
+func _start_grouping() -> void:
+	# If one front is still growing it is the main body: keep it, collect the finished ones.
+	# If everything finished, the whole body was visited: count sizes first and keep the largest.
+	# In anchor mode, finished fronts that reached an anchor stay too (see _collect).
+	_cursor = 0
+	var any_live := false
+	var any_anchored := false
+	for g in _parent.size():
+		if _parent[g] == g:
+			if _pending[g] > 0:
+				_keep_root = g
+				any_live = true
+			if _anchored[g] != 0:
+				any_anchored = true
+	_phase = _Phase.COLLECT if any_live or any_anchored else _Phase.COUNT
+
+
+func _count(deadline_usec: int) -> bool:
+	var budget := _CHECK_INTERVAL
+	while _cursor < _queue.size():
+		budget -= 1
+		if budget == 0:
+			budget = _CHECK_INTERVAL
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+		var root := _find(_marks[_queue[_cursor]] - _job_base)
+		_root_sizes[root] = _root_sizes.get(root, 0) + 1
+		_cursor += 1
+	var keep_size := -1
+	for root: int in _root_sizes:
+		if _root_sizes[root] > keep_size:
+			keep_size = _root_sizes[root]
+			_keep_root = root
+	return true
+
+
+func _collect(grid: VoxelGrid, deadline_usec: int) -> bool:
+	var cells := grid.cells
+	var budget := _CHECK_INTERVAL
+	while _cursor < _queue.size():
+		budget -= 1
+		if budget == 0:
+			budget = _CHECK_INTERVAL
+			if Time.get_ticks_usec() >= deadline_usec:
+				return false
+		var cell := _queue[_cursor]
+		_cursor += 1
+		if cells[cell] == 0:
+			continue
+		var root := _find(_marks[cell] - _job_base)
+		if root == _keep_root or _anchored[root] != 0:
+			continue
+		if not _groups.has(root):
+			_groups[root] = []
+		_groups[root].append(cell)
+	return true
+
+
+func _find(i: int) -> int:
 	var root := i
-	while parent[root] != root:
-		root = parent[root]
-	while parent[i] != root:
-		var next := parent[i]
-		parent[i] = root
+	while _parent[root] != root:
+		root = _parent[root]
+	while _parent[i] != root:
+		var next := _parent[i]
+		_parent[i] = root
 		i = next
 	return root

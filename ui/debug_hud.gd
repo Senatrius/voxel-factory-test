@@ -21,9 +21,13 @@ func _process(_delta: float) -> void:
 		"Last edit: %d voxels, %d chunks, %.2f ms total (peak %.2f ms)" % [
 			VoxelStats.voxels_removed, VoxelStats.chunks_rebuilt, edit_ms, VoxelStats.peak_edit_usec / 1000.0,
 		],
-		"  carve %.2f   split %.2f   mesh %.2f   collision %.2f ms" % [
-			VoxelStats.carve_usec / 1000.0, VoxelStats.split_usec / 1000.0,
-			VoxelStats.mesh_usec / 1000.0, VoxelStats.collision_usec / 1000.0,
+		"  carve %.2f   mesh %.2f   collision %.2f   split %.2f ms" % [
+			VoxelStats.carve_usec / 1000.0, VoxelStats.mesh_usec / 1000.0,
+			VoxelStats.collision_usec / 1000.0, VoxelStats.split_usec / 1000.0,
+		],
+		"Background split work %.2f ms last frame (peak %.2f ms, budget %.1f ms)" % [
+			VoxelStats.background_usec / 1000.0, VoxelStats.peak_background_usec / 1000.0,
+			VoxelBudget.frame_budget_usec / 1000.0,
 		],
 		"Pieces cut loose %d" % VoxelStats.pieces_detached,
 		"Melted %d pieces, %.1f kg" % [VoxelStats.melted_pieces, VoxelStats.melted_kg],

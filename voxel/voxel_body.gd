@@ -3,9 +3,12 @@ extends RigidBody3D
 ## A rigid body made of voxels that can be carved at runtime.
 ##
 ## The grid is split into CHUNK_SIZE^3 chunks. Each chunk owns one mesh and its own collision,
-## and only chunks touched by an edit are rebuilt. After every edit the splitter checks whether
-## part of the body was cut loose; loose parts become new VoxelBodies.
-## The body origin is the grid's minimum corner.
+## and only chunks touched by an edit are rebuilt. The body origin is the grid's minimum corner.
+##
+## Cut feedback is immediate: carved voxels and the touched chunks update in the same call.
+## Finding loose pieces and turning them into new bodies is background work that draws from
+## VoxelBudget, a few milliseconds per physics frame. Small pieces usually finish within the
+## same call; large ones (half a container) take a few frames to drop.
 ##
 ## Collision: Jolt rebuilds a body's whole compound shape on every shape add or remove, so the
 ## number of shape operations per edit matters more than anything else.
@@ -18,6 +21,8 @@ signal carved(removed_count: int)
 const CHUNK_SIZE := 16
 ## Loose pieces smaller than this are deleted (they become "slag") instead of simulated.
 const MIN_PIECE_VOXELS := 8
+## Rebuilds touching at least this many chunks on a frozen body batch their shape changes.
+const SHAPE_BATCH_MIN_CHUNKS := 6
 const _SHADER := preload("res://voxel/voxel.gdshader")
 
 ## Edge length of one voxel in meters.
@@ -46,7 +51,15 @@ var _chunk_trimesh: Array[ConcavePolygonShape3D] = []
 var _chunk_trimesh_owner := PackedInt32Array()
 var _dirty: Dictionary[int, bool] = {}
 var _visual: Node3D
+var _tables_ready := false
+
 var _splitter := VoxelSplitter.new()
+## Cells next to removals that still need a split check.
+var _pending_seeds := PackedInt32Array()
+## Pieces being prepared, handed over one at a time in order.
+var _preparing: Array[VoxelPieceBuild] = []
+## Cells carved while pieces were being prepared; the hand-over uses it to fix up the copies.
+var _removed_log := PackedInt32Array()
 
 static var _material: ShaderMaterial
 
@@ -62,17 +75,81 @@ func _ready() -> void:
 	if grid == null:
 		push_error("VoxelBody '%s' has no grid; call setup() before adding it to the tree." % name)
 		return
+	_ensure_visual()
+	if not _tables_ready:
+		_init_tables()
+		var cells := grid.cells
+		for i in cells.size():
+			if cells[i] != 0:
+				count_cell(grid.position_of(i))
+		mark_all_dirty()
+	_rebuild_dirty_chunks()
+	_update_mass()
+
+
+func _physics_process(_delta: float) -> void:
+	if _has_split_work():
+		_process_split_work()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# Pieces still being built live outside the tree; free them with their source.
+		for piece in _preparing:
+			if piece.body != null and not piece.body.is_inside_tree():
+				piece.body.free()
+
+
+## For pieces built over several frames before entering the tree.
+func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray) -> void:
+	setup(p_grid, p_palette)
+	_init_tables()
+	_ensure_visual()
+
+
+## Adds one solid cell to the bookkeeping (chunk counts, center of mass). Does not touch the grid.
+func count_cell(p: Vector3i) -> void:
+	_chunk_counts[chunk_index_of(p)] += 1
+	_sum += p
+	solid_count += 1
+
+
+func mark_all_dirty() -> void:
+	for ci in _chunk_counts.size():
+		if _chunk_counts[ci] > 0:
+			_dirty[ci] = true
+
+
+## Rebuilds dirty chunks until the deadline. Returns true when none are left.
+func rebuild_dirty_step(deadline_usec: int) -> bool:
+	for ci: int in _dirty.keys():
+		if Time.get_ticks_usec() >= deadline_usec:
+			return false
+		_rebuild_chunk(ci)
+		_dirty.erase(ci)
+	return true
+
+
+func chunk_index_of(p: Vector3i) -> int:
+	return _chunk_index(p / CHUNK_SIZE)
+
+
+func _ensure_visual() -> void:
+	if _visual != null:
+		return
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = _SHADER
-
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	_visual.scale = Vector3.ONE * voxel_size
 	add_child(_visual)
 
+
+func _init_tables() -> void:
 	_chunk_dims = (grid.size + Vector3i.ONE * (CHUNK_SIZE - 1)) / CHUNK_SIZE
 	var chunk_total := _chunk_dims.x * _chunk_dims.y * _chunk_dims.z
+	_chunk_counts = PackedInt32Array()
 	_chunk_counts.resize(chunk_total)
 	_chunk_meshes.resize(chunk_total)
 	_chunk_boxes.resize(chunk_total)
@@ -80,23 +157,9 @@ func _ready() -> void:
 		_chunk_boxes[ci] = {}
 	_chunk_trimesh.resize(chunk_total)
 	_chunk_trimesh_owner.resize(chunk_total)
-
 	solid_count = 0
 	_sum = Vector3i.ZERO
-	var cells := grid.cells
-	for i in cells.size():
-		if cells[i] != 0:
-			var p := grid.position_of(i)
-			_chunk_counts[_chunk_index_of(p)] += 1
-			_sum += p
-			solid_count += 1
-
-	for ci in chunk_total:
-		if _chunk_counts[ci] > 0:
-			_dirty[ci] = true
-	_rebuild_dirty_chunks()
-	_update_mass()
-	VoxelStats.record_edit(0, 0, 0, 0, 0, 0)
+	_tables_ready = true
 
 
 func get_mass_kg() -> float:
@@ -139,29 +202,155 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
 		return 0
 	grid.cells = cells
 	_apply_removed(removed)
+	if not _preparing.is_empty():
+		_removed_log.append_array(removed)
+	_pending_seeds.append_array(_solid_neighbours(removed))
 	var t1 := Time.get_ticks_usec()
-
-	var seeds := _solid_neighbours(removed)
-	var pieces := _splitter.find_detached(grid, seeds)
-	for piece in pieces:
-		_detach(piece)
+	var timings := _rebuild_dirty_chunks()
 	var t2 := Time.get_ticks_usec()
 
-	var timings := _rebuild_dirty_chunks()
+	# Small splits usually finish here, so a little offcut drops on the same frame as the cut.
+	_process_split_work()
+	var t3 := Time.get_ticks_usec()
+
+	VoxelStats.record_edit(t1 - t0, t3 - t2, timings.x, timings.y, timings.z, removed.size())
+	carved.emit(removed.size())
 	if solid_count == 0:
 		queue_free()
-	else:
-		_update_mass()
-
-	VoxelStats.record_edit(t1 - t0, t2 - t1, timings.x, timings.y, timings.z, removed.size())
-	carved.emit(removed.size())
 	return removed.size()
+
+
+func _has_split_work() -> bool:
+	return not _pending_seeds.is_empty() or _splitter.is_running() or not _preparing.is_empty()
+
+
+## Advances the split search and piece preparation within this frame's VoxelBudget.
+func _process_split_work() -> void:
+	var t0 := Time.get_ticks_usec()
+	var deadline := VoxelBudget.deadline()
+	var committed := false
+	while Time.get_ticks_usec() < deadline:
+		if not _preparing.is_empty():
+			var piece := _preparing[0]
+			if not piece.step(self, deadline):
+				break
+			_commit_piece(piece)
+			_preparing.remove_at(0)
+			committed = true
+			if _preparing.is_empty():
+				_removed_log.clear()
+			continue
+		if _splitter.is_running():
+			if not _splitter.step(grid, deadline):
+				break
+			for piece_cells in _splitter.take_result():
+				_preparing.append(VoxelPieceBuild.new(piece_cells))
+			continue
+		if not _pending_seeds.is_empty():
+			# Frozen bodies keep everything that still touches their bottom layer.
+			_splitter.begin(grid, _pending_seeds, freeze)
+			_pending_seeds = PackedInt32Array()
+			if not _splitter.is_running():
+				_splitter.take_result()
+			continue
+		break
+
+	if committed:
+		_rebuild_dirty_chunks()
+		if solid_count == 0:
+			queue_free()
+		else:
+			_update_mass()
+	var used := Time.get_ticks_usec() - t0
+	VoxelBudget.report_used(used)
+	VoxelStats.peak_background_usec = maxi(VoxelStats.peak_background_usec, used)
+
+
+## Moves a prepared piece out of this body. Cheap: the expensive work happened in the piece.
+func _commit_piece(piece: VoxelPieceBuild) -> void:
+	VoxelStats.pieces_detached += 1
+	var cells := grid.cells
+
+	if piece.is_slag:
+		var removed := PackedInt32Array()
+		for idx in piece.cells:
+			if cells[idx] != 0:
+				cells[idx] = 0
+				removed.append(idx)
+		grid.cells = cells
+		_apply_removed(removed)
+		return
+
+	var body := piece.body
+	var lo := piece.lo
+	# Cells carved after they were copied: remove them from the piece too. The carve already
+	# took them off this body's counts, so take them out of the piece's delta as well.
+	for idx in _removed_log:
+		var p := grid.position_of(idx)
+		var local := p - lo
+		if body.grid.is_inside(local) and body.grid.get_cell(local) != 0:
+			body.clear_cell(local)
+			var ci := chunk_index_of(p)
+			piece.source_chunk_delta[ci] -= 1
+			piece.sum_delta -= p
+			piece.count -= 1
+
+	for idx in piece.cells:
+		cells[idx] = 0
+	grid.cells = cells
+	_sum -= piece.sum_delta
+	solid_count -= piece.count
+
+	# Chunks along the cut were meshed ahead of time (against a grid copy without the piece).
+	# Use them unless a later carve touched the chunk.
+	var stale: Dictionary[int, bool] = {}
+	for idx in _removed_log:
+		_chunks_around(grid.position_of(idx), stale)
+	var batch := _begin_shape_batch(piece.source_chunk_delta.size())
+	for ci: int in piece.source_chunk_delta:
+		_chunk_counts[ci] -= piece.source_chunk_delta[ci]
+		if stale.has(ci) or not piece.source_prebuilt.has(ci):
+			_dirty[ci] = true
+		else:
+			_apply_chunk(ci, piece.source_prebuilt[ci])
+	_end_shape_batch(batch)
+
+	# Split checks still waiting for cells that now belong to the piece move with it.
+	var keep := PackedInt32Array()
+	for s in _pending_seeds:
+		var local := grid.position_of(s) - lo
+		if body.grid.is_inside(local) and body.grid.get_cell(local) != 0:
+			body._pending_seeds.append(body.grid.index_of(local))
+		else:
+			keep.append(s)
+	_pending_seeds = keep
+
+	if body.solid_count <= 0 or get_parent() == null:
+		body.free()
+		return
+	get_parent().add_child(body, true)
+	body.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(lo) * voxel_size)
+	if not freeze:
+		var lever := body.global_transform * body.center_of_mass - global_transform * center_of_mass
+		body.linear_velocity = linear_velocity + angular_velocity.cross(lever)
+		body.angular_velocity = angular_velocity
+
+
+## Clears one cell and updates bookkeeping. For fix-ups, not bulk edits.
+func clear_cell(p: Vector3i) -> void:
+	var idx := grid.index_of(p)
+	var cells := grid.cells
+	if cells[idx] == 0:
+		return
+	cells[idx] = 0
+	grid.cells = cells
+	_apply_removed(PackedInt32Array([idx]))
 
 
 func _apply_removed(removed: PackedInt32Array) -> void:
 	for idx in removed:
 		var p := grid.position_of(idx)
-		_chunk_counts[_chunk_index_of(p)] -= 1
+		_chunk_counts[chunk_index_of(p)] -= 1
 		_sum -= p
 		solid_count -= 1
 		_mark_dirty_around(p)
@@ -169,21 +358,25 @@ func _apply_removed(removed: PackedInt32Array) -> void:
 
 ## Marks the chunk holding p and any neighbouring chunk whose faces it could expose.
 func _mark_dirty_around(p: Vector3i) -> void:
+	_chunks_around(p, _dirty)
+
+
+func _chunks_around(p: Vector3i, out: Dictionary[int, bool]) -> void:
 	var c := p / CHUNK_SIZE
 	var l := p - c * CHUNK_SIZE
-	_dirty[_chunk_index(c)] = true
+	out[_chunk_index(c)] = true
 	if l.x == 0 and c.x > 0:
-		_dirty[_chunk_index(c - Vector3i(1, 0, 0))] = true
+		out[_chunk_index(c - Vector3i(1, 0, 0))] = true
 	if l.x == CHUNK_SIZE - 1 and c.x + 1 < _chunk_dims.x:
-		_dirty[_chunk_index(c + Vector3i(1, 0, 0))] = true
+		out[_chunk_index(c + Vector3i(1, 0, 0))] = true
 	if l.y == 0 and c.y > 0:
-		_dirty[_chunk_index(c - Vector3i(0, 1, 0))] = true
+		out[_chunk_index(c - Vector3i(0, 1, 0))] = true
 	if l.y == CHUNK_SIZE - 1 and c.y + 1 < _chunk_dims.y:
-		_dirty[_chunk_index(c + Vector3i(0, 1, 0))] = true
+		out[_chunk_index(c + Vector3i(0, 1, 0))] = true
 	if l.z == 0 and c.z > 0:
-		_dirty[_chunk_index(c - Vector3i(0, 0, 1))] = true
+		out[_chunk_index(c - Vector3i(0, 0, 1))] = true
 	if l.z == CHUNK_SIZE - 1 and c.z + 1 < _chunk_dims.z:
-		_dirty[_chunk_index(c + Vector3i(0, 0, 1))] = true
+		out[_chunk_index(c + Vector3i(0, 0, 1))] = true
 
 
 func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
@@ -204,77 +397,80 @@ func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
 	return seeds
 
 
-## Moves the given cells out of this body into a new dynamic VoxelBody.
-func _detach(piece: PackedInt32Array) -> void:
-	var lo := Vector3i(1 << 30, 1 << 30, 1 << 30)
-	var hi := -lo
-	for idx in piece:
-		var p := grid.position_of(idx)
-		lo = lo.min(p)
-		hi = hi.max(p)
-
-	var keep_as_body := piece.size() >= MIN_PIECE_VOXELS
-	var piece_grid: VoxelGrid = VoxelGrid.new(hi - lo + Vector3i.ONE) if keep_as_body else null
-	var cells := grid.cells
-	for idx in piece:
-		var p := grid.position_of(idx)
-		if keep_as_body:
-			piece_grid.set_cell(p - lo, cells[idx])
-		cells[idx] = 0
-	grid.cells = cells
-	_apply_removed(piece)
-	VoxelStats.pieces_detached += 1
-
-	if not keep_as_body or get_parent() == null:
-		return
-
-	var body := VoxelBody.new()
-	body.name = "%sPiece" % name
-	body.voxel_size = voxel_size
-	body.density = density
-	body.collision_layer = collision_layer
-	body.collision_mask = collision_mask
-	body.setup(piece_grid, palette)
-	var offset := Transform3D(Basis.IDENTITY, Vector3(lo) * voxel_size)
-	get_parent().add_child(body)
-	body.global_transform = global_transform * offset
-	if not freeze:
-		var lever := body.global_transform * body.center_of_mass - global_transform * center_of_mass
-		body.linear_velocity = linear_velocity + angular_velocity.cross(lever)
-		body.angular_velocity = angular_velocity
-
-
 ## Rebuilds meshes and colliders of dirty chunks. Returns (mesh usec, collision usec, chunk count).
 func _rebuild_dirty_chunks() -> Vector3i:
 	var mesh_time := 0
 	var collision_time := 0
 	var count := _dirty.size()
+	var batch := _begin_shape_batch(count)
 	for ci: int in _dirty:
-		var t0 := Time.get_ticks_usec()
-		var arrays := _rebuild_chunk_mesh(ci)
-		var t1 := Time.get_ticks_usec()
-		if freeze:
-			_rebuild_chunk_trimesh(ci, arrays)
-		else:
-			_rebuild_chunk_boxes(ci)
-		collision_time += Time.get_ticks_usec() - t1
-		mesh_time += t1 - t0
+		var times := _rebuild_chunk(ci)
+		mesh_time += times.x
+		collision_time += times.y
 	_dirty.clear()
+	_end_shape_batch(batch)
 	return Vector3i(mesh_time, collision_time, count)
 
 
-func _rebuild_chunk_mesh(ci: int) -> Array:
+## Jolt rebuilds a body's compound shape after every shape add or remove while the body is in
+## the physics space, but defers it while the body is outside. For many changes on a frozen
+## body, step outside the space and back. Only frozen bodies: they have no velocity to lose, and
+## this runs before the physics step, so contacts are unaffected.
+func _begin_shape_batch(chunk_count: int) -> RID:
+	if not freeze or chunk_count < SHAPE_BATCH_MIN_CHUNKS or not is_inside_tree():
+		return RID()
+	var space := PhysicsServer3D.body_get_space(get_rid())
+	PhysicsServer3D.body_set_space(get_rid(), RID())
+	return space
+
+
+func _end_shape_batch(space: RID) -> void:
+	if space.is_valid():
+		PhysicsServer3D.body_set_space(get_rid(), space)
+
+
+## Returns (mesh usec, collision usec).
+func _rebuild_chunk(ci: int) -> Vector2i:
+	var t0 := Time.get_ticks_usec()
 	var arrays: Array = []
 	if _chunk_counts[ci] > 0:
-		var origin := _chunk_origin(ci)
-		arrays = VoxelChunkMesher.build(grid, origin, _chunk_extent(origin), palette)
+		arrays = build_chunk_arrays(grid, ci)
+	_apply_chunk_mesh(ci, arrays)
+	var t1 := Time.get_ticks_usec()
+	_apply_chunk_collision(ci, arrays)
+	return Vector2i(t1 - t0, Time.get_ticks_usec() - t1)
 
+
+## Meshes chunk ci of the given grid (this body's grid, or a same-sized preview copy).
+func build_chunk_arrays(view: VoxelGrid, ci: int) -> Array:
+	var origin := _chunk_origin(ci)
+	return VoxelChunkMesher.build(view, origin, _chunk_extent(origin), palette)
+
+
+## Count of solid cells in chunk ci.
+func get_chunk_count(ci: int) -> int:
+	return _chunk_counts[ci]
+
+
+func _apply_chunk(ci: int, arrays: Array) -> void:
+	_apply_chunk_mesh(ci, arrays)
+	_apply_chunk_collision(ci, arrays)
+
+
+func _apply_chunk_collision(ci: int, arrays: Array) -> void:
+	if freeze:
+		_rebuild_chunk_trimesh(ci, arrays)
+	else:
+		_rebuild_chunk_boxes(ci)
+
+
+func _apply_chunk_mesh(ci: int, arrays: Array) -> void:
 	var instance := _chunk_meshes[ci]
 	if arrays.is_empty():
 		if instance != null:
 			instance.queue_free()
 			_chunk_meshes[ci] = null
-		return arrays
+		return
 
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -285,7 +481,6 @@ func _rebuild_chunk_mesh(ci: int) -> Array:
 		_visual.add_child(instance)
 		_chunk_meshes[ci] = instance
 	instance.mesh = mesh
-	return arrays
 
 
 func _rebuild_chunk_trimesh(ci: int, arrays: Array) -> void:
@@ -348,10 +543,6 @@ func _update_mass() -> void:
 	mass = maxf(solid_count * voxel_volume * density, 0.05)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = (Vector3(_sum) / float(solid_count) + Vector3.ONE * 0.5) * voxel_size
-
-
-func _chunk_index_of(p: Vector3i) -> int:
-	return _chunk_index(p / CHUNK_SIZE)
 
 
 func _chunk_index(c: Vector3i) -> int:
