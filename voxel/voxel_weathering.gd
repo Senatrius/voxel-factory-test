@@ -1,9 +1,19 @@
 @tool
 class_name VoxelWeathering
 extends Resource
-## Procedural wear for flat-colour voxel models: rust patches, chipped paint on edges, grime and
-## rust streaks low down, and per-voxel shade variation. Model with flat colours; this adds the
-## detail. Rust boundaries are dithered per voxel, giving a speckled, pixel-feathered edge.
+## Procedural wear for flat-colour voxel models. Model with flat colours; this adds the detail.
+##
+## Rust starts where real rust starts, and nowhere else:
+## - crevices: inside corners, gaps, recesses, where something sits on the ground (water and
+##   dirt collect there),
+## - seams: where two colours of the model meet (panels, doors, trims usually join there),
+## - the bottom of the object,
+## - a little on exposed edges.
+## From there it runs downward as streaks. Noise does not create rust; it only breaks the
+## sources up into irregular patches and varies their strength. Patch boundaries are dithered
+## per voxel, giving a speckled, pixel-feathered edge.
+## On top: chipped paint on edges, grime low down and in crevices, per-voxel shade variation,
+## and bare metal inside thick parts so cuts show clean steel.
 ##
 ## apply() returns a new grid and palette. Results are cached per source and variant, so
 ## spawning many copies costs one weathering pass per variant.
@@ -13,16 +23,28 @@ extends Resource
 @export_range(1, 16) var variants := 4
 
 @export_group("Rust")
-## Overall coverage, 0 (none) to 1 (rusted through).
-@export_range(0.0, 1.0) var rust_amount := 0.38
+## Overall coverage: how strong a source must be to rust. 0 = none, 1 = everything rusts.
+@export_range(0.0, 1.0) var rust_amount := 0.42
+## Rust in crevices: inside corners, gaps, recesses, ground contact.
+@export_range(0.0, 1.0) var crevice_bias := 0.6
+## Rust along seams, where two colours of the model meet.
+@export_range(0.0, 1.0) var seam_bias := 0.5
+## Rust along the bottom of the object.
+@export_range(0.0, 1.0) var bottom_bias := 0.5
+## Rust on exposed edges and corners (paint wears through there).
+@export_range(0.0, 1.0) var edge_bias := 0.2
+## How far rust runs down from where it starts, in voxels.
+@export_range(0.0, 40.0) var drip_length := 9.0
+## How strongly drips stain: 0 none, 1 drips are as rusty as their source.
+@export_range(0.0, 1.0) var streaks := 0.65
+## How much noise breaks rust into patches. 0 = smooth bands along sources, 1 = very patchy.
+@export_range(0.0, 1.0) var roughness := 0.7
 ## Size of rust patches in voxels.
-@export var rust_scale := 11.0
-## How much more edges and corners rust than flat faces.
-@export_range(0.0, 1.0) var edge_bias := 0.6
-## How much more the bottom rusts.
-@export_range(0.0, 1.0) var bottom_bias := 0.45
+@export var rust_scale := 9.0
+## Isolated rust pits on clean faces.
+@export_range(0.0, 1.0) var pitting := 0.15
 ## Width of the speckled transition at patch edges.
-@export_range(0.0, 0.5) var feather := 0.09
+@export_range(0.0, 0.5) var feather := 0.12
 ## Dark (old) to bright (fresh) rust.
 @export var rust_gradient: Gradient
 
@@ -34,11 +56,10 @@ extends Resource
 @export var bare_interior := true
 
 @export_group("Grime")
+## Dirt in crevices and low down.
 @export_range(0.0, 1.0) var grime_amount := 0.5
-## Fraction of the object's height that gets dirty, measured from the bottom.
+## Fraction of the object's height that counts as "low down".
 @export_range(0.0, 1.0) var grime_height := 0.3
-## Vertical rust-tinted streaks running down the sides.
-@export_range(0.0, 1.0) var streaks := 0.35
 
 @export_group("Variation")
 ## Per-voxel brightness variation.
@@ -48,8 +69,9 @@ extends Resource
 @export var protected_indices: PackedInt32Array = PackedInt32Array()
 
 const _SHADES := 4
-const _GRIME_LEVELS := 3
 const _RUST_SHADES := 8
+## How far the crevice test looks from a surface, in voxels.
+const _CREVICE_REACH := 3
 
 var _cache: Dictionary[String, Array] = {}
 
@@ -79,9 +101,6 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	noise.fractal_octaves = 3
 	noise.frequency = 1.0 / maxf(rust_scale, 1.0)
-	var streak_noise := FastNoiseLite.new()
-	streak_noise.seed = variant_seed + 17
-	streak_noise.frequency = 0.35
 
 	var size := grid.size
 	var cells := grid.cells
@@ -96,57 +115,157 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 	var height := float(maxi(size.y - 1, 1))
 	var stride_y := grid.stride_y
 	var stride_z := grid.stride_z
+	var threshold := 1.0 - rust_amount
+	var drip_keep := exp(-1.0 / maxf(drip_length, 0.01)) if drip_length > 0.0 else 0.0
+	# Rust strength flowing down each voxel from the ones above it.
+	var drip := PackedFloat32Array()
+	drip.resize(cells.size())
 
-	for z in size.z:
-		for y in size.y:
-			var h := float(y) / height
-			var bottom := 1.0 - smoothstep(0.0, maxf(grime_height, 0.01), h)
+	# Top to bottom, so each voxel knows what runs down onto it.
+	for y in range(size.y - 1, -1, -1):
+		var h := float(y) / height
+		var low := 1.0 - smoothstep(0.0, maxf(grime_height, 0.01), h)
+		for z in size.z:
 			for x in size.x:
 				var idx := x + y * stride_y + z * stride_z
 				var src := cells[idx]
 				if src == 0:
 					continue
 				if protected.has(src):
-					out_cells[idx] = builder.index_of("p%d" % src, palette[src] if src < palette.size() else Color.MAGENTA)
+					out_cells[idx] = builder.index_of("p%d" % src, _color(palette, src))
 					continue
-				# Exposure per axis: is either side open?
-				var open_x := (x == 0 or cells[idx - 1] == 0) or (x == size.x - 1 or cells[idx + 1] == 0)
-				var open_y := (y == 0 or cells[idx - stride_y] == 0) or (y == size.y - 1 or cells[idx + stride_y] == 0)
-				var open_z := (z == 0 or cells[idx - stride_z] == 0) or (z == size.z - 1 or cells[idx + stride_z] == 0)
-				var axes := int(open_x) + int(open_y) + int(open_z)
-				var hash_a := _hash(x, y, z, variant_seed)
-				var hash_b := _hash(x, y, z, variant_seed + 101)
+				var open_mask := _open_mask(cells, size, stride_y, stride_z, x, y, z, idx)
 				var shade := clampi(int(_hash(x, y, z, variant_seed + 202) * _SHADES), 0, _SHADES - 1)
-
-				if axes == 0:
+				if open_mask == 0:
 					if bare_interior:
 						out_cells[idx] = builder.index_of("m%d:0" % shade, _shaded(bare_metal, shade))
 					else:
-						out_cells[idx] = builder.index_of("c%d:%d:0" % [src, shade], _shaded(palette[src], shade))
+						out_cells[idx] = builder.index_of("c%d:%d:0" % [src, shade], _shaded(_color(palette, src), shade))
 					continue
 
+				var hash_a := _hash(x, y, z, variant_seed)
+				var hash_b := _hash(x, y, z, variant_seed + 101)
 				var edge := _edge_factor(cells, size, stride_y, stride_z, x, y, z, idx)
-				var n := noise.get_noise_3d(x, y, z) * 0.5 + 0.5
-				var rust := n + edge * edge_bias * 0.6 + bottom * bottom_bias * 0.5 + (rust_amount - 0.5) * 0.9
-				rust += (hash_a - 0.5) * feather * 2.0
-				var streak := (streak_noise.get_noise_3d(x * 1.0, y * 0.12, z * 1.0) * 0.5 + 0.5) * streaks
-				var grime := bottom * grime_amount + streak * 0.6 + (hash_b - 0.5) * 0.12
-				var grime_level := 2 if grime > 0.75 else (1 if grime > 0.45 else 0)
+				var crevice := _crevice(cells, size, stride_y, stride_z, x, y, z, open_mask)
+				var seam := _seam(cells, size, stride_y, stride_z, x, y, z, idx, src, protected)
 
-				if rust > 0.62:
-					var depth := clampf((rust - 0.62) * 2.5, 0.0, 1.0)
+				# Where rust starts. Noise only modulates it.
+				var source_strength := minf(crevice * crevice_bias * 1.6 + seam * seam_bias * 1.2 \
+						+ low * low * bottom_bias * 1.2 + edge * edge_bias, 1.0)
+				# Capped above, so noise can always break a source into patches.
+				var n := noise.get_noise_3d(x, y, z) * 0.5 + 0.5
+				var rust := source_strength * lerpf(1.0, n * 2.0, roughness)
+				if hash_b < pitting * 0.015:
+					rust = maxf(rust, 1.0)
+
+				# Rust running down from above. Each column drips a little differently.
+				var from_above := 0.0
+				if y + 1 < size.y and cells[idx + stride_y] != 0:
+					var column := 0.8 + 0.2 * _hash(x, 0, z, variant_seed + 303)
+					from_above = drip[idx + stride_y] * drip_keep * column
+				drip[idx] = maxf(rust, from_above)
+				var stain := from_above * streaks
+				var value := maxf(rust, stain)
+				value += (hash_a - 0.5) * feather * 2.0
+
+				var grime := (low * 0.8 + crevice * 0.9) * grime_amount + from_above * streaks * 0.35
+				grime += (hash_b - 0.5) * 0.12
+				var grime_level := 2 if grime > 0.7 else (1 if grime > 0.4 else 0)
+
+				if value > threshold:
+					var depth := clampf((value - threshold) * 2.0, 0.0, 1.0)
 					var rust_shade := clampi(int((1.0 - depth) * (_RUST_SHADES - 1) + (hash_b - 0.5) * 2.5), 0, _RUST_SHADES - 1)
-					var key := "r%d:%d" % [rust_shade, grime_level]
-					out_cells[idx] = builder.index_of(key, _grimed(gradient.sample(float(rust_shade) / (_RUST_SHADES - 1)), grime_level))
+					out_cells[idx] = builder.index_of("r%d:%d" % [rust_shade, grime_level],
+							_grimed(gradient.sample(float(rust_shade) / (_RUST_SHADES - 1)), grime_level))
 				elif edge > 0.5 and hash_b < chip_amount * edge:
 					out_cells[idx] = builder.index_of("m%d:%d" % [shade, grime_level], _grimed(_shaded(bare_metal, shade), grime_level))
+				elif stain + (hash_a - 0.5) * feather * 2.0 > threshold * 0.45:
+					# Rust-coloured stain running down from a rust source, below the rust itself.
+					var tint := clampi(int(stain / threshold * 3.0), 1, 2)
+					var stained := _shaded(_color(palette, src), shade).lerp(gradient.sample(0.7), 0.22 * tint)
+					out_cells[idx] = builder.index_of("s%d:%d:%d:%d" % [src, shade, tint, grime_level], _grimed(stained, grime_level))
 				else:
-					var base := palette[src] if src < palette.size() else Color.MAGENTA
-					out_cells[idx] = builder.index_of("c%d:%d:%d" % [src, shade, grime_level], _grimed(_shaded(base, shade), grime_level))
+					out_cells[idx] = builder.index_of("c%d:%d:%d" % [src, shade, grime_level],
+							_grimed(_shaded(_color(palette, src), shade), grime_level))
 
 	var result := VoxelGrid.new(size)
 	result.cells = out_cells
 	return [result, builder.palette]
+
+
+## Bit per open side: 1 -x, 2 +x, 4 -y, 8 +y, 16 -z, 32 +z. The ground below counts as closed.
+static func _open_mask(cells: PackedByteArray, size: Vector3i, stride_y: int, stride_z: int,
+		x: int, y: int, z: int, idx: int) -> int:
+	var mask := 0
+	if x == 0 or cells[idx - 1] == 0:
+		mask |= 1
+	if x == size.x - 1 or cells[idx + 1] == 0:
+		mask |= 2
+	if y > 0 and cells[idx - stride_y] == 0:
+		mask |= 4
+	if y == size.y - 1 or cells[idx + stride_y] == 0:
+		mask |= 8
+	if z == 0 or cells[idx - stride_z] == 0:
+		mask |= 16
+	if z == size.z - 1 or cells[idx + stride_z] == 0:
+		mask |= 32
+	return mask
+
+
+## How enclosed the open side of a surface voxel is, 0 (open, like a flat face) to 1 (deep
+## crevice). Short rays go out from each open side: straight out and tilted along both other
+## axes. The more of them hit solid voxels (or the ground) close by, the deeper the crevice.
+static func _crevice(cells: PackedByteArray, size: Vector3i, stride_y: int, stride_z: int,
+		x: int, y: int, z: int, open_mask: int) -> float:
+	var best := 0.0
+	for side in 6:
+		if open_mask & (1 << side) == 0:
+			continue
+		var axis := side >> 1
+		var dir_sign := -1 if side & 1 == 0 else 1
+		var d := Vector3i.ZERO
+		d[axis] = dir_sign
+		var t1 := Vector3i.ZERO
+		t1[(axis + 1) % 3] = 1
+		var t2 := Vector3i.ZERO
+		t2[(axis + 2) % 3] = 1
+		var hits := 0.0
+		for ray: Vector3i in [d, d + t1, d - t1, d + t2, d - t2]:
+			for step in range(1, _CREVICE_REACH + 1):
+				var p := Vector3i(x, y, z) + ray * step
+				if p.y < 0:
+					hits += 1.0 / step
+					break
+				if p.x < 0 or p.z < 0 or p.x >= size.x or p.y >= size.y or p.z >= size.z:
+					break
+				if cells[p.x + p.y * stride_y + p.z * stride_z] != 0:
+					hits += 1.0 / step
+					break
+		# Straight-out hits mean a gap in front of the surface; tilted ones an inside corner.
+		best = maxf(best, hits / 3.0)
+	return clampf(best, 0.0, 1.0)
+
+
+## 1 if a solid neighbour has a different (unprotected-or-not) colour: a seam in the model.
+static func _seam(cells: PackedByteArray, size: Vector3i, stride_y: int, stride_z: int,
+		x: int, y: int, z: int, idx: int, src: int, protected: Dictionary[int, bool]) -> float:
+	var neighbours: Array[int] = []
+	if x > 0:
+		neighbours.append(cells[idx - 1])
+	if x < size.x - 1:
+		neighbours.append(cells[idx + 1])
+	if y > 0:
+		neighbours.append(cells[idx - stride_y])
+	if y < size.y - 1:
+		neighbours.append(cells[idx + stride_y])
+	if z > 0:
+		neighbours.append(cells[idx - stride_z])
+	if z < size.z - 1:
+		neighbours.append(cells[idx + stride_z])
+	for n in neighbours:
+		if n != 0 and n != src:
+			return 1.0
+	return 0.0
 
 
 ## How much of an edge or corner this surface voxel is, 0 (flat) to 1 (sharp corner).
@@ -156,7 +275,6 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 static func _edge_factor(cells: PackedByteArray, size: Vector3i, stride_y: int, stride_z: int,
 		x: int, y: int, z: int, idx: int) -> float:
 	var solid := 0
-	var thin := false
 	for dz in range(-1, 2):
 		var zz := z + dz
 		if zz < 0 or zz >= size.z:
@@ -174,9 +292,12 @@ static func _edge_factor(cells: PackedByteArray, size: Vector3i, stride_y: int, 
 	var both_x := (x == 0 or cells[idx - 1] == 0) and (x == size.x - 1 or cells[idx + 1] == 0)
 	var both_y := (y == 0 or cells[idx - stride_y] == 0) and (y == size.y - 1 or cells[idx + stride_y] == 0)
 	var both_z := (z == 0 or cells[idx - stride_z] == 0) and (z == size.z - 1 or cells[idx + stride_z] == 0)
-	thin = both_x or both_y or both_z
-	var flat := 8.0 if thin else 17.0
+	var flat := 8.0 if (both_x or both_y or both_z) else 17.0
 	return clampf((flat - float(solid)) / (flat * 0.45), 0.0, 1.0)
+
+
+static func _color(palette: PackedColorArray, index: int) -> Color:
+	return palette[index] if index < palette.size() else Color.MAGENTA
 
 
 func _shaded(color: Color, shade: int) -> Color:

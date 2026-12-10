@@ -1,0 +1,15 @@
+diff a/world/look/rusty_metal.tres b/world/look/rusty_metal.tres	(rejected hunks)
+@@ -1,11 +1,10 @@
+-[gd_resource type="Resource" script_class="VoxelWeathering" format=3 uid="uid://btid1e5k3qcle"]
++[gd_resource type="Resource" script_class="VoxelWeathering" format=3]
+ 
+-[ext_resource type="Script" uid="uid://ci82b427dp2vu" path="res://voxel/voxel_weathering.gd" id="1_0hbqb"]
++[ext_resource type="Script" path="res://voxel/voxel_weathering.gd" id="1_0hbqb"]
+ 
+ [resource]
+ resource_name = "Rusty metal"
+ script = ExtResource("1_0hbqb")
+ rust_amount = 0.45
+-edge_bias = 0.65
+ chip_amount = 0.25
+ protected_indices = PackedInt32Array()

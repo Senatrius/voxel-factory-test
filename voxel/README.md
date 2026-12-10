@@ -83,19 +83,25 @@ Approximate time to melt the first voxel of the container wall with the defaults
 ## Look: weathering and lighting
 
 Model with flat colours; `VoxelWeathering` (`voxel/voxel_weathering.gd`) adds the wear when
-the object spawns:
+the object spawns. Rust only starts where real rust starts:
 
-- Rust patches from 3D noise, biased towards edges, corners and the bottom. Patch edges are
-  dithered per voxel (`feather`), which gives the speckled pixel fringe.
-- Chipped paint on exposed edges (bare metal), grime low down, faint vertical rust streaks.
-- Per-voxel shade variation. Voxels with no open side become bare metal, so cuts through
-  thick parts show clean steel.
-- Edges are found by counting solid neighbours against a flat surface of the same kind (thin
-  sheet or thick wall), so voxelized curves don't count as edges.
-- Colours that must not weather (glass, rubber, lights) go in the model source's
-  `protected_indices` (MagicaVoxel palette indices).
-- Each weathering resource makes `variants` looks per model; copies pick one at random.
-  Results are cached, and `JunkField` prepares all variants while the scene loads.
+- **Crevices** (`crevice_bias`): inside corners, gaps, recesses and ground contact, found by
+  short rays from each surface voxel; the more nearby solid they hit, the deeper the crevice.
+- **Seams** (`seam_bias`): where two colours of your model meet, which is usually where panels,
+  doors and trims join.
+- **Bottom** (`bottom_bias`) and, weakly, **exposed edges** (`edge_bias`).
+
+From there it runs down as streaks (`drip_length`, `streaks`), with a lighter rust stain below
+the rust itself. Noise never creates rust; it only breaks sources into patches (`roughness`,
+`rust_scale`). `pitting` adds a few isolated rust pits on clean faces. Patch edges are dithered
+per voxel (`feather`). On top: chipped paint on edges, grime low down and in crevices, per-voxel
+shade variation, and bare metal inside thick parts so cuts show clean steel.
+
+Colours that must not weather (glass, rubber, lights) go in the model source's
+`protected_indices` (MagicaVoxel palette indices). Each weathering resource makes `variants`
+looks per model; copies pick one at random. Results are cached, and `JunkField` prepares all
+variants while the scene loads (the weathering pass is 60-110 ms per variant for props, about
+3.5 s total load in the test scene; baking it at import is the next step).
 
 Two styles live in `world/look/`: `rusty_metal.tres` and `old_appliance.tres`. Use them on a
 `VoxelBodyPreset` (`weathering`) or a `VoxelSpawner`.
