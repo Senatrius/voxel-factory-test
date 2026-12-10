@@ -33,7 +33,8 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	camera.fov = FOV
 
-func _input(event: InputEvent) -> void:
+# Unhandled input, so menus get the first look at events (Esc closes a menu before it quits).
+func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_tree().quit()
 

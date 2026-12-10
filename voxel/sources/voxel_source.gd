@@ -10,3 +10,8 @@ extends Resource
 
 
 @abstract func get_palette() -> PackedColorArray
+
+
+## Palette indices that procedural weathering must leave alone (glass, rubber, lights).
+func get_protected_indices() -> PackedInt32Array:
+	return PackedInt32Array()

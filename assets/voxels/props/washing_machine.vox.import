@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cc4p5ivrdlv6b"
+path="res://.godot/imported/washing_machine.vox-e8c085a7a26ed32a2ec42b958aa909ba.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/washing_machine.vox"
+dest_files=["res://.godot/imported/washing_machine.vox-e8c085a7a26ed32a2ec42b958aa909ba.res"]
+
+[params]
+

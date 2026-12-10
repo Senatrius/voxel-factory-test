@@ -38,9 +38,10 @@ target_position = Vector3(0, 0, -4)
 [node name="HoldSpot" type="Marker3D" parent="Head/Eyes/Camera3D" unique_id=18831811]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -1.9909346)
 
-[node name="TorchTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=1213315692 node_paths=PackedStringArray("ignore")]
+[node name="TorchTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=1213315692 node_paths=PackedStringArray("ignore", "grab")]
 script = ExtResource("2_torch")
 ignore = NodePath("../../../..")
+grab = NodePath("../GrabTool")
 
 [node name="GrabTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=947395704 node_paths=PackedStringArray("hold_point", "ignore")]
 script = ExtResource("3_grab")

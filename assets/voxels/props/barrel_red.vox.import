@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://1ni5774celmc"
+path="res://.godot/imported/barrel_red.vox-58492af8c8168882d1477e27d576e0e2.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/barrel_red.vox"
+dest_files=["res://.godot/imported/barrel_red.vox-58492af8c8168882d1477e27d576e0e2.res"]
+
+[params]
+

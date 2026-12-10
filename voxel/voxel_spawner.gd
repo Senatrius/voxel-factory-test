@@ -4,6 +4,12 @@ extends Marker3D
 ## Place this in a scene to spawn a VoxelBody at runtime. In the editor it draws the bounds.
 ## The spawner itself is replaced by the body when the game starts.
 
+## If set, everything comes from the preset (source, size, density, value, weathering) and
+## the settings below are ignored.
+@export var preset: VoxelBodyPreset:
+	set(value):
+		preset = value
+		_refresh_preview()
 @export var source: VoxelSource:
 	set(value):
 		source = value
@@ -13,7 +19,13 @@ extends Marker3D
 		voxel_size = value
 		_refresh_preview()
 @export var density := 7850.0
+## Optional procedural wear (rust, grime, chipped paint) applied on top of the source.
+@export var weathering: VoxelWeathering
+## Which weathering variant to use; -1 picks one at random.
+@export var weathering_variant := -1
 @export var heat_resistance := 1.0
+@export var value_per_kg := 1.0
+@export var display_name := "Scrap"
 @export var anchored := false
 ## Put the origin at the bottom centre instead of the minimum corner.
 @export var pivot_bottom_center := true:
@@ -28,24 +40,42 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_refresh_preview()
 		return
-	if source == null:
-		push_warning("VoxelSpawner '%s' has no source." % name)
+	if source == null and preset == null:
+		push_warning("VoxelSpawner '%s' has no source or preset." % name)
 		return
 	spawn.call_deferred()
 
 
 func spawn() -> VoxelBody:
-	var grid := source.build_grid()
+	if preset != null:
+		return _place(preset.create_body())
+	var grid: VoxelGrid
+	var palette: PackedColorArray
+	if weathering != null:
+		var weathered := weathering.apply(source, weathering_variant)
+		grid = weathered[0]
+		palette = weathered[1]
+	else:
+		grid = source.build_grid()
+		palette = source.get_palette()
 	var body := VoxelBody.new()
 	body.name = name
 	body.voxel_size = voxel_size
 	body.density = density
 	body.heat_resistance = heat_resistance
+	body.value_per_kg = value_per_kg
+	body.display_name = display_name
 	body.anchored = anchored
-	body.setup(grid, source.get_palette())
+	body.setup(grid, palette)
+	return _place(body)
+
+
+func _place(body: VoxelBody) -> VoxelBody:
+	body.name = name
+	body.anchored = anchored
+	var extent := Vector3(body.grid.size) * body.voxel_size
 	var corner := Vector3.ZERO
 	if pivot_bottom_center:
-		var extent := Vector3(grid.size) * voxel_size
 		corner = Vector3(-extent.x * 0.5, 0.0, -extent.z * 0.5)
 	var target := global_transform * Transform3D(Basis.IDENTITY, corner)
 	var parent := get_parent()
@@ -62,12 +92,14 @@ func _refresh_preview() -> void:
 	if _preview == null:
 		_preview = MeshInstance3D.new()
 		add_child(_preview, false, Node.INTERNAL_MODE_FRONT)
-	if source == null:
+	var preview_source := preset.source if preset != null else source
+	var preview_size := preset.voxel_size if preset != null else voxel_size
+	if preview_source == null:
 		_preview.mesh = null
 		return
 	# Only the bounds are previewed; building the full mesh in the editor is not worth it here.
-	var grid := source.build_grid()
-	var extent := Vector3(grid.size) * voxel_size
+	var grid := preview_source.build_grid()
+	var extent := Vector3(grid.size) * preview_size
 	var box := BoxMesh.new()
 	box.size = extent
 	var material := StandardMaterial3D.new()

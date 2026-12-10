@@ -1,0 +1,46 @@
+diff a/ui/debug_hud.gd b/ui/debug_hud.gd	(rejected hunks)
+@@ -1,14 +1,21 @@
+ extends CanvasLayer
+-## Shows frame time and the cost of the most recent voxel edit.
+-
+-@export var torch: TorchTool
+-@export var grab: GrabTool
++## Developer overlay: frame time and the cost of the most recent voxel edit. Toggle with F3.
+ 
+ @onready var _label: Label = $Stats
+-@onready var _hint: Label = $Hint
++
++
++func _ready() -> void:
++	visible = false
++
++
++func _unhandled_input(event: InputEvent) -> void:
++	if event.is_action_pressed("debug"):
++		visible = not visible
+ 
+ 
+ func _process(_delta: float) -> void:
++	if not visible:
++		return
+ 	var edit_ms := (VoxelStats.carve_usec + VoxelStats.split_usec + VoxelStats.mesh_usec + VoxelStats.collision_usec) / 1000.0
+ 	var lines := PackedStringArray([
+ 		"FPS %d   frame %.1f ms   physics %.1f ms" % [
+@@ -30,15 +37,7 @@ func _process(_delta: float) -> void:
+ 			VoxelBudget.frame_budget_usec / 1000.0,
+ 		],
+ 		"Pieces cut loose %d" % VoxelStats.pieces_detached,
+-		"Melted %d pieces, %.1f kg" % [VoxelStats.melted_pieces, VoxelStats.melted_kg],
+-		"",
+-		"WASD move  Shift run  Space jump  LMB torch  E grab/drop  Esc quit",
++		"Melted %d pieces, %.1f kg   earned %s total" % [
++			VoxelStats.melted_pieces, VoxelStats.melted_kg, Wallet.format(Wallet.total_earned)],
+ 	])
+ 	_label.text = "\n".join(lines)
+-
+-	var hint := ""
+-	if grab != null and grab.hint != "":
+-		hint = grab.hint
+-	elif torch != null:
+-		hint = torch.hint
+-	_hint.text = hint

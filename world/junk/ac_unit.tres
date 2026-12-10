@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://codq4rr3j5q2r"]
+
+[ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/voxel_body_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
+[ext_resource type="Resource" uid="uid://dbhgyu2bnabq" path="res://assets/voxels/props/ac_unit.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://world/look/old_appliance.tres" id="4_weathering"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_model")
+model = ExtResource("3_vox")
+protected_indices = PackedInt32Array()
+
+[resource]
+script = ExtResource("1_preset")
+display_name = "AC unit"
+source = SubResource("Source")
+weathering = ExtResource("4_weathering")
+density = 1200.0
+weight = 0.35

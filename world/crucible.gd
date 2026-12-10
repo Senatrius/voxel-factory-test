@@ -11,6 +11,10 @@ extends Node3D
 
 signal melted(mass_kg: float)
 
+## Seconds between payouts; melting money is gathered and paid in small batches so the
+## floating "+$" text stays readable.
+const PAYOUT_INTERVAL := 0.5
+
 @export var melt_zone: Area3D
 @export var glow: OmniLight3D
 ## Height of the pool surface above this node's origin (meters).
@@ -28,6 +32,9 @@ signal melted(mass_kg: float)
 ## How quickly radiant heat fades with height above the surface (meters).
 @export var radiant_falloff := 0.3
 @export var radiant_rate := 0.4
+## Pieces sitting in the tank above the surface (on a pile, wedged on the rim) heat towards
+## melting over this many seconds, so nothing in the crucible can stall it.
+@export var cook_time := 12.0
 ## Voxels this far above the surface still melt like submerged ones (the melt creeps up the
 ## sides), so thin floating scraps finish melting.
 @export var wetted_height := 0.025
@@ -54,18 +61,31 @@ var _original_damp: Dictionary[int, Vector2] = {}
 ## Per body id: per chunk, Vector4(submerged count, sum x, sum y, sum z) from the last visit.
 var _submerged: Dictionary[int, Dictionary] = {}
 var _missing_frames: Dictionary[int, int] = {}
+var _pending_value := 0.0
+var _payout_timer := 0.0
 
 
 func get_surface_y() -> float:
 	return global_position.y + surface_height
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if glow != null:
 		glow.light_energy = 2.0 + sin(Time.get_ticks_msec() * 0.003) * 0.25
 	_track_bodies()
 	_heat_some_chunks()
 	_apply_liquid_forces()
+	_payout(delta)
+
+
+func _payout(delta: float) -> void:
+	_payout_timer += delta
+	if _payout_timer < PAYOUT_INTERVAL or _pending_value <= 0.0:
+		return
+	_payout_timer = 0.0
+	var spot := global_position + Vector3(randf_range(-0.2, 0.2), surface_height + 0.25, randf_range(-0.2, 0.2))
+	Wallet.earn(_pending_value, spot)
+	_pending_value = 0.0
 
 
 ## Polls the zone instead of trusting enter/exit signals (see FORGET_AFTER_FRAMES).
@@ -96,6 +116,7 @@ func _heat_some_chunks() -> void:
 		_refill()
 	var done := 0
 	var now := VoxelHeatField.now()
+	var heat_bonus := Upgrades.get_value(&"crucible_heat", 1.0)
 	while done < chunks_per_tick and not _work.is_empty():
 		var item: Array = _work.pop_back()
 		var body := item[0] as VoxelBody
@@ -108,8 +129,12 @@ func _heat_some_chunks() -> void:
 		var dt := clampf(now - since, 0.0, 0.5)
 		_last_heated[key] = now
 		done += 1
+		var cooked := clampf((now - _entered_at.get(id, now)) / cook_time, 0.0, 1.0)
+		var radiant := lerpf(radiant_target, 1.1, cooked)
+		var falloff := lerpf(radiant_falloff, 100.0, cooked)
 		var result := body.apply_crucible_heat(ci, get_surface_y(), submerged_target, depth_target,
-				submerged_rate, radiant_target, radiant_falloff, radiant_rate, dt, wetted_height)
+				submerged_rate * heat_bonus, radiant, falloff, radiant_rate * heat_bonus,
+				dt, wetted_height)
 		if _submerged.has(id):
 			var sum: Vector3 = result[2]
 			_submerged[id][ci] = Vector4(result[1], sum.x, sum.y, sum.z)
@@ -117,6 +142,7 @@ func _heat_some_chunks() -> void:
 		if count > 0:
 			var mass := count * body.get_voxel_mass()
 			VoxelStats.melted_kg += mass
+			_pending_value += count * body.get_voxel_value()
 			melted.emit(mass)
 			if body.solid_count == 0:
 				VoxelStats.melted_pieces += 1

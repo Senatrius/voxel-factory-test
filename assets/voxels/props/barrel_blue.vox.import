@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c3pkueusv1uf4"
+path="res://.godot/imported/barrel_blue.vox-449a320e830b047624573946a8e8bdbc.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/barrel_blue.vox"
+dest_files=["res://.godot/imported/barrel_blue.vox-449a320e830b047624573946a8e8bdbc.res"]
+
+[params]
+

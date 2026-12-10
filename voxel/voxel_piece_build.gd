@@ -137,6 +137,8 @@ func _create_body(source: VoxelBody) -> void:
 	body.voxel_size = source.voxel_size
 	body.density = source.density
 	body.heat_resistance = source.heat_resistance
+	body.value_per_kg = source.value_per_kg
+	body.display_name = source.display_name
 	body.physics_material_override = source.physics_material_override
 	body.collision_layer = source.collision_layer
 	body.collision_mask = source.collision_mask

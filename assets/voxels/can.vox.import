@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cce8wdyr6be20"
+path="res://.godot/imported/can.vox-95302f659e4732965705f53b911e81b7.res"
+
+[deps]
+
+source_file="res://assets/voxels/can.vox"
+dest_files=["res://.godot/imported/can.vox-95302f659e4732965705f53b911e81b7.res"]
+
+[params]
+

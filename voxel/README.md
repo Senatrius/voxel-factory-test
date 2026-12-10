@@ -1,7 +1,25 @@
 # Runtime voxel cutting
 
 Test scene: `scenes/cutting_test.tscn` (main scene). WASD move, Shift run, Space jump,
-LMB torch, E / RMB grab and drop, Esc quit. The HUD shows the cost of the last edit.
+LMB torch (or throw while holding), E / RMB grab and drop, Tab upgrades, F3 debug overlay,
+Esc quit.
+
+## Game loop prototype
+
+- `game/wallet.gd` (autoload `Wallet`): money. Everything pays through `Wallet.earn()`, which
+  applies the Scrap buyer upgrade and emits `earned(amount, world_position)` for feedback.
+- `game/upgrades.gd` (autoload `Upgrades`) with the catalog in `game/upgrades.tres`. Systems
+  read effects with `Upgrades.get_value(id, base)` and listen to `Upgrades.changed`. Add an
+  `UpgradeDef` to the catalog and it appears in the shop.
+- Value: every `VoxelBody` has `value_per_kg` and `display_name`; pieces inherit them.
+- Instant payoff: voxels melted by the torch burst out as slag beads (`world/slag_beads.gd`,
+  one MultiMesh) that fly to the player and pay on arrival. A piece shows its value when it
+  comes loose; the crucible pays as it melts, with floating "+$" text
+  (`world/feedback_layer.gd`). The HUD money counter rolls and pulses.
+- Next goal: the HUD always shows the cheapest upgrade and how close you are. The shop
+  (`ui/upgrade_menu.gd`) pauses the game.
+- Supply: `world/junk_field.gd` keeps small junk (`world/junk/*.tres` presets) around the
+  crucible and drops in replacements as it is used up.
 
 ## Pieces
 
@@ -50,6 +68,40 @@ The torch (`player/torch_tool.gd`) never removes voxels directly; it adds heat.
 
 Approximate time to melt the first voxel of the container wall with the defaults:
 0.3 s at 0.5 m, 0.45 s at 0.8 m, 0.8 s at 1 m, 1.9 s at 1.3 m, never beyond about 1.5 m.
+
+## Look: weathering and lighting
+
+Model with flat colours; `VoxelWeathering` (`voxel/voxel_weathering.gd`) adds the wear when
+the object spawns:
+
+- Rust patches from 3D noise, biased towards edges, corners and the bottom. Patch edges are
+  dithered per voxel (`feather`), which gives the speckled pixel fringe.
+- Chipped paint on exposed edges (bare metal), grime low down, faint vertical rust streaks.
+- Per-voxel shade variation. Voxels with no open side become bare metal, so cuts through
+  thick parts show clean steel.
+- Edges are found by counting solid neighbours against a flat surface of the same kind (thin
+  sheet or thick wall), so voxelized curves don't count as edges.
+- Colours that must not weather (glass, rubber, lights) go in the model source's
+  `protected_indices` (MagicaVoxel palette indices).
+- Each weathering resource makes `variants` looks per model; copies pick one at random.
+  Results are cached, and `JunkField` prepares all variants while the scene loads.
+
+Two styles live in `world/look/`: `rusty_metal.tres` and `old_appliance.tres`. Use them on a
+`VoxelBodyPreset` (`weathering`) or a `VoxelSpawner`.
+
+Lighting is `world/look/factory_environment.tres` (warm low sky, AgX tonemapping, SSAO,
+screen-space reflections, glow, volumetric fog) with a low warm sun in the test scene. The
+floor uses `world/look/voxel_floor.gdshader`: voxel-sized concrete cells, stains and wet
+patches that reflect. On a GTX 1050 Ti, volumetric fog and SSR are the first things to turn
+down if the frame rate suffers.
+
+Stand-in props in `assets/voxels/props/` (washing machine, two drums, AC unit, locker) are
+ordinary flat-colour `.vox` files, the same as hand-made models would be.
+
+Known cost: weathered surfaces have many colours, so greedy meshing merges fewer faces and
+edits are slower than on flat-coloured bodies (about 2 ms per torch tick on the container).
+The fix is to keep colours in a per-chunk texture, like heat, and mesh by solid only.
+Weathering also remaps palette indices, so `VoxelMaterialProfile` will need an index map.
 
 ## Crucible
 

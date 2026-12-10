@@ -10,28 +10,36 @@
 [ext_resource type="Resource" uid="uid://dlvp2txyrcuaq" path="res://assets/voxels/shipping_container_doors.vox" id="8_doors"]
 [ext_resource type="PackedScene" uid="uid://ivs6iocoeq3h" path="res://world/crucible.tscn" id="9_crucible"]
 [ext_resource type="Script" uid="uid://p0ajnstn8ew7" path="res://ui/debug_hud.gd" id="10_hud"]
-
-[sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
-sky_horizon_color = Color(0.66, 0.67, 0.69, 1)
-ground_horizon_color = Color(0.66, 0.67, 0.69, 1)
-
-[sub_resource type="Sky" id="Sky_main"]
-sky_material = SubResource("Sky_material")
-
-[sub_resource type="Environment" id="Environment_main"]
-background_mode = 2
-sky = SubResource("Sky_main")
-ambient_light_source = 3
-tonemap_mode = 2
-ssao_enabled = true
-glow_enabled = true
+[ext_resource type="Script" uid="uid://m0ixfoijv6t2" path="res://world/slag_beads.gd" id="11_beads"]
+[ext_resource type="Script" uid="uid://4310tnbdssm6" path="res://world/feedback_layer.gd" id="12_feedback"]
+[ext_resource type="Script" uid="uid://bxjrx4ipdq0e6" path="res://world/junk_field.gd" id="13_junk"]
+[ext_resource type="Resource" uid="uid://ba1becpic81ow" path="res://world/junk/tin_can.tres" id="14_can"]
+[ext_resource type="Resource" uid="uid://cat68gbuih0m0" path="res://world/junk/pipe.tres" id="15_pipe"]
+[ext_resource type="Resource" uid="uid://d36if1etjpp3x" path="res://world/junk/small_crate.tres" id="16_crate"]
+[ext_resource type="Resource" uid="uid://5p4ulo6t8n7d" path="res://world/junk/steel_plate.tres" id="17_plate"]
+[ext_resource type="Resource" uid="uid://dy2i1276l4d30" path="res://world/junk/oil_drum.tres" id="18_drum"]
+[ext_resource type="Script" uid="uid://jhemgm4a81dn" path="res://ui/game_hud.gd" id="19_game_hud"]
+[ext_resource type="Script" uid="uid://bj1ln77crhdma" path="res://ui/upgrade_menu.gd" id="20_menu"]
+[ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/voxel_body_preset.gd" id="21_preset"]
+[ext_resource type="Environment" uid="uid://bf3ljwkqmqa7r" path="res://world/look/factory_environment.tres" id="22_env"]
+[ext_resource type="Shader" uid="uid://befxy1prf6dpg" path="res://world/look/voxel_floor.gdshader" id="23_floor"]
+[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://world/look/rusty_metal.tres" id="24_rusty"]
+[ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://world/junk/chemical_drum.tres" id="25_chem"]
+[ext_resource type="Resource" uid="uid://c7dlt4kihsypv" path="res://world/junk/washing_machine.tres" id="26_washer"]
+[ext_resource type="Resource" uid="uid://codq4rr3j5q2r" path="res://world/junk/ac_unit.tres" id="27_ac"]
+[ext_resource type="Resource" uid="uid://7u5ug36vl6fo" path="res://world/junk/locker.tres" id="28_locker"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
 
-[sub_resource type="StandardMaterial3D" id="Floor_material"]
-albedo_color = Color(0.35, 0.34, 0.32, 1)
-roughness = 0.95
+[sub_resource type="ShaderMaterial" id="Floor_material"]
+render_priority = 0
+shader = ExtResource("23_floor")
+shader_parameter/concrete = null
+shader_parameter/stain = null
+shader_parameter/cell_size = null
+shader_parameter/stain_scale = null
+shader_parameter/wet_amount = null
 
 [sub_resource type="BoxMesh" id="Floor_mesh"]
 material = SubResource("Floor_material")
@@ -76,11 +84,15 @@ parts = Array[ExtResource("5_part")]([SubResource("Part_frame"), SubResource("Pa
 [node name="CuttingTest" type="Node3D" unique_id=97043590]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1938251086]
-environment = SubResource("Environment_main")
+environment = ExtResource("22_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1818701792]
-transform = Transform3D(-0.2, -0.34, 0.92, 0, 0.94, 0.34, -0.98, 0.07, -0.19, 0, 8, 0)
+transform = Transform3D(-0.7894, 0.1659, -0.5911, 0, 0.9628, 0.2702, 0.6139, 0.2133, -0.76, 0, 8, 0)
+light_color = Color(1, 0.8, 0.6, 1)
+light_energy = 2.2
+light_angular_distance = 1.0
 shadow_enabled = true
+directional_shadow_max_distance = 40.0
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1946317475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -92,35 +104,69 @@ shape = SubResource("Floor_shape")
 mesh = SubResource("Floor_mesh")
 
 [node name="Player" parent="." unique_id=1107581563 instance=ExtResource("1_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.05, 5)
 
 [node name="Safe" type="Marker3D" parent="." unique_id=1990324289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1)
 script = ExtResource("2_spawner")
 source = SubResource("Safe_source")
 voxel_size = 0.02
+weathering = ExtResource("24_rusty")
 heat_resistance = 2.0
+value_per_kg = 1.2
+display_name = "Old safe"
 
 [node name="Cube" type="Marker3D" parent="." unique_id=2052285409]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0, 2.6)
 script = ExtResource("2_spawner")
 source = SubResource("Cube_source")
 voxel_size = 0.02
+weathering = ExtResource("24_rusty")
 heat_resistance = 3.0
+display_name = "Steel block"
 
 [node name="Container" type="Marker3D" parent="." unique_id=431339156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3.5)
 script = ExtResource("2_spawner")
 source = SubResource("Container_source")
 density = 1050.0
+weathering = ExtResource("24_rusty")
+value_per_kg = 0.6
+display_name = "Shipping container"
 anchored = true
 
 [node name="Crucible" parent="." unique_id=1303227219 instance=ExtResource("9_crucible")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
 
-[node name="DebugHud" type="CanvasLayer" parent="." unique_id=1426069056 node_paths=PackedStringArray("torch", "grab")]
+[node name="Showcase" type="Node3D" parent="." unique_id=883646225]
+
+[node name="WashingMachine" type="Marker3D" parent="Showcase" unique_id=202825867]
+transform = Transform3D(0.342, 0, -0.94, 0, 1, 0, 0.94, 0, 0.342, 6.2, 0, 4.6)
+script = ExtResource("2_spawner")
+preset = ExtResource("26_washer")
+
+[node name="AcUnit" type="Marker3D" parent="Showcase" unique_id=1292421251]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.6, 0, 3.3)
+script = ExtResource("2_spawner")
+preset = ExtResource("27_ac")
+
+[node name="Locker" type="Marker3D" parent="Showcase" unique_id=166927641]
+transform = Transform3D(-0.342, 0, -0.94, 0, 1, 0, 0.94, 0, -0.342, 6.9, 0, 2.1)
+script = ExtResource("2_spawner")
+preset = ExtResource("28_locker")
+
+[node name="OilDrum" type="Marker3D" parent="Showcase" unique_id=1582954916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.9, 0, 5.7)
+script = ExtResource("2_spawner")
+preset = ExtResource("18_drum")
+
+[node name="ChemicalDrum" type="Marker3D" parent="Showcase" unique_id=905802195]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 6.6, 0, 6.2)
+script = ExtResource("2_spawner")
+preset = ExtResource("25_chem")
+
+[node name="DebugHud" type="CanvasLayer" parent="." unique_id=1426069056]
 script = ExtResource("10_hud")
-torch = NodePath("../Player/Head/Eyes/Camera3D/TorchTool")
-grab = NodePath("../Player/Head/Eyes/Camera3D/GrabTool")
 
 [node name="Stats" type="Label" parent="DebugHud" unique_id=1430249847]
 offset_left = 12.0
@@ -130,32 +176,25 @@ offset_bottom = 260.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 
-[node name="Crosshair" type="Label" parent="DebugHud" unique_id=1841494572]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -10.0
-offset_top = -14.0
-offset_right = 10.0
-offset_bottom = 14.0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-text = "+"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="SlagBeads" type="Node3D" parent="." unique_id=54287705 node_paths=PackedStringArray("collector")]
+script = ExtResource("11_beads")
+collector = NodePath("../Player")
 
-[node name="Hint" type="Label" parent="DebugHud" unique_id=181083714]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -300.0
-offset_top = -80.0
-offset_right = 300.0
-offset_bottom = -50.0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-horizontal_alignment = 1
+[node name="Feedback" type="Node3D" parent="." unique_id=993969413]
+script = ExtResource("12_feedback")
+
+[node name="JunkField" type="Node3D" parent="." unique_id=35384986 node_paths=PackedStringArray("keep_clear")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
+script = ExtResource("13_junk")
+presets = Array[ExtResource("21_preset")]([ExtResource("14_can"), ExtResource("15_pipe"), ExtResource("16_crate"), ExtResource("17_plate"), ExtResource("18_drum"), ExtResource("25_chem"), ExtResource("26_washer"), ExtResource("27_ac"), ExtResource("28_locker")])
+inner_radius = 1.0
+outer_radius = 3.0
+keep_clear = [NodePath("../Crucible"), NodePath("../Player")]
+
+[node name="GameHud" type="CanvasLayer" parent="." unique_id=86200371 node_paths=PackedStringArray("torch", "grab")]
+script = ExtResource("19_game_hud")
+torch = NodePath("../Player/Head/Eyes/Camera3D/TorchTool")
+grab = NodePath("../Player/Head/Eyes/Camera3D/GrabTool")
+
+[node name="UpgradeMenu" type="CanvasLayer" parent="." unique_id=751911670]
+script = ExtResource("20_menu")

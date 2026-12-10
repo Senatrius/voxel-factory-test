@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bfgqr74rdqg8l"
+path="res://.godot/imported/locker.vox-dcf4164068756cf37b45faafc5a0c89c.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/locker.vox"
+dest_files=["res://.godot/imported/locker.vox-dcf4164068756cf37b45faafc5a0c89c.res"]
+
+[params]
+

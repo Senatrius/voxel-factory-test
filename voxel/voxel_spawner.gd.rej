@@ -1,17 +1,19 @@
 diff a/voxel/voxel_spawner.gd b/voxel/voxel_spawner.gd	(rejected hunks)
-@@ -13,6 +13,7 @@ extends Marker3D
- 		voxel_size = value
+@@ -14,6 +14,8 @@ extends Marker3D
  		_refresh_preview()
  @export var density := 7850.0
-+@export var heat_resistance := 1.0
+ @export var heat_resistance := 1.0
++@export var value_per_kg := 1.0
++@export var display_name := "Scrap"
  @export var anchored := false
  ## Put the origin at the bottom centre instead of the minimum corner.
  @export var pivot_bottom_center := true:
-@@ -39,6 +40,7 @@ func spawn() -> VoxelBody:
- 	body.name = name
+@@ -41,6 +43,8 @@ func spawn() -> VoxelBody:
  	body.voxel_size = voxel_size
  	body.density = density
-+	body.heat_resistance = heat_resistance
+ 	body.heat_resistance = heat_resistance
++	body.value_per_kg = value_per_kg
++	body.display_name = display_name
  	body.anchored = anchored
  	body.setup(grid, source.get_palette())
  	var corner := Vector3.ZERO

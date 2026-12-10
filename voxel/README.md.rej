@@ -1,25 +1,28 @@
 diff a/voxel/README.md b/voxel/README.md	(rejected hunks)
-@@ -51,6 +51,23 @@ The torch (`player/torch_tool.gd`) never removes voxels directly; it adds heat.
- Approximate time to melt the first voxel of the container wall with the defaults:
- 0.3 s at 0.5 m, 0.45 s at 0.8 m, 0.8 s at 1 m, 1.9 s at 1.3 m, never beyond about 1.5 m.
+@@ -1,7 +1,25 @@
+ # Runtime voxel cutting
  
-+## Crucible
+ Test scene: `scenes/cutting_test.tscn` (main scene). WASD move, Shift run, Space jump,
+-LMB torch, E / RMB grab and drop, Esc quit. The HUD shows the cost of the last edit.
++LMB torch (or throw while holding), E / RMB grab and drop, Tab upgrades, F3 debug overlay,
++Esc quit.
 +
-+`world/crucible.tscn` melts loose pieces with the same heat system instead of deleting them.
++## Game loop prototype
 +
-+- The pool is denser than the pieces (`buoyancy`), so they float with their bottom in the melt.
-+  Buoyancy is computed from the submerged voxels and acts at their center, so pieces settle
-+  and tilt naturally. Thick liquid damping keeps them from bobbing.
-+- Submerged voxels heat towards a target that rises with depth, so the bottom melts first and
-+  the piece shrinks down into the pool. Voxels just above the surface (`wetted_height`) still
-+  melt, so thin scraps finish.
-+- Above the surface, radiant heat makes the rest of the piece glow without melting it.
-+- `heat_resistance` slows all of this, so tough pieces take longer.
-+- Work is spread over frames (`chunks_per_tick`). Melted mass is added to `VoxelStats`.
-+
-+With the defaults a cut container panel glows for about 4 s and is gone by about 8 s; the
-+solid 20 cm cube glows for about 7 s, then sinks into the pool over about 15 s.
-+
- ## Cutting and splitting
++- `game/wallet.gd` (autoload `Wallet`): money. Everything pays through `Wallet.earn()`, which
++  applies the Scrap buyer upgrade and emits `earned(amount, world_position)` for feedback.
++- `game/upgrades.gd` (autoload `Upgrades`) with the catalog in `game/upgrades.tres`. Systems
++  read effects with `Upgrades.get_value(id, base)` and listen to `Upgrades.changed`. Add an
++  `UpgradeDef` to the catalog and it appears in the shop.
++- Value: every `VoxelBody` has `value_per_kg` and `display_name`; pieces inherit them.
++- Instant payoff: voxels melted by the torch burst out as slag beads (`world/slag_beads.gd`,
++  one MultiMesh) that fly to the player and pay on arrival. A piece shows its value when it
++  comes loose; the crucible pays as it melts, with floating "+$" text
++  (`world/feedback_layer.gd`). The HUD money counter rolls and pulses.
++- Next goal: the HUD always shows the cheapest upgrade and how close you are. The shop
++  (`ui/upgrade_menu.gd`) pauses the game.
++- Supply: `world/junk_field.gd` keeps small junk (`world/junk/*.tres` presets) around the
++  crucible and drops in replacements as it is used up.
  
- 1. `apply_heat()` (or `carve_sphere()` in tests) removes voxels and rebuilds the touched chunks right away, so the cut is
+ ## Pieces
+ 

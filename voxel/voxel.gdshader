@@ -8,7 +8,7 @@ shader_type spatial;
 
 global uniform float voxel_time;
 
-uniform float cell_noise : hint_range(0.0, 0.5) = 0.08;
+uniform float cell_noise : hint_range(0.0, 0.5) = 0.05;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.75;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.25;
 
@@ -18,7 +18,7 @@ uniform vec3 chunk_origin;
 uniform float cooling_rate = 0.35;
 // Temperature at heat 1.0 (melting), in kelvin.
 uniform float melt_temperature = 1800.0;
-uniform float glow_energy = 8.0;
+uniform float glow_energy = 12.0;
 
 varying vec3 local_pos;
 varying vec3 local_normal;
@@ -68,7 +68,8 @@ void fragment() {
 		ivec3 lc = clamp(ivec3(cell - chunk_origin), ivec3(0), ivec3(15));
 		vec2 state = texelFetch(heat_tex, ivec2(lc.x, lc.y + lc.z * 16), 0).rg;
 		float h = clamp(state.x * exp(-cooling_rate * max(voxel_time - state.y, 0.0)), 0.0, 1.0);
-		float temperature = mix(300.0, melt_temperature, h);
+		// Curved so partly heated metal around a cut already glows orange, as it does for real.
+		float temperature = mix(300.0, melt_temperature, pow(h, 0.6));
 		// Steel starts to glow visibly around 750-800 K; radiance grows with T^4.
 		float visible = smoothstep(750.0, 1050.0, temperature);
 		float radiance = pow(temperature / melt_temperature, 4.0);

@@ -17,6 +17,8 @@ extends RigidBody3D
 ##   that changed and adds the new ones.
 
 signal carved(removed_count: int)
+## A loose piece was cut off this body and is now its own VoxelBody in the tree.
+signal piece_detached(piece: VoxelBody)
 
 const CHUNK_SIZE := 16
 ## Loose pieces smaller than this are deleted (they become "slag") instead of simulated.
@@ -32,6 +34,10 @@ const _SHADER := preload("res://voxel/voxel.gdshader")
 ## How much heat it takes to melt a voxel, relative to the torch's reference (1 = thin sheet).
 ## Thick plate or solid blocks should be higher.
 @export var heat_resistance := 1.0
+## Money per kilogram when melted down.
+@export var value_per_kg := 1.0
+## Name shown to the player.
+@export var display_name := "Scrap"
 ## Anchored bodies are frozen in place. Pieces cut from them are always dynamic.
 @export var anchored := false:
 	set(value):
@@ -180,6 +186,16 @@ func get_solid_chunks() -> PackedInt32Array:
 ## Mass of a single voxel in kilograms.
 func get_voxel_mass() -> float:
 	return voxel_size * voxel_size * voxel_size * density
+
+
+## Money one voxel is worth when melted.
+func get_voxel_value() -> float:
+	return get_voxel_mass() * value_per_kg
+
+
+## Money the whole body is worth when melted.
+func get_value() -> float:
+	return solid_count * get_voxel_value()
 
 
 func get_chunk_dims() -> Vector3i:
@@ -452,6 +468,7 @@ func _commit_piece(piece: VoxelPieceBuild) -> void:
 		var lever := body.global_transform * body.center_of_mass - global_transform * center_of_mass
 		body.linear_velocity = linear_velocity + angular_velocity.cross(lever)
 		body.angular_velocity = angular_velocity
+	piece_detached.emit(body)
 
 
 ## Clears one cell and updates bookkeeping. For fix-ups, not bulk edits.
