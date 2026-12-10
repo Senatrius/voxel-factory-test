@@ -1,0 +1,199 @@
+class_name VoxelHeatField
+extends RefCounted
+## Per-voxel heat for one VoxelBody. Heat is 0 (cold) to 1 (melting point).
+##
+## Each voxel stores the heat it had at the time it was last heated: (h0, t0). Its heat at time t
+## is h0 * exp(-cooling_rate * (t - t0)), so nothing has to run per frame to cool voxels down.
+## The shader uses the same formula with the voxel_time global, so the glow fades on the GPU.
+## Data lives per hot chunk as a 16 x 256 RGF texture (x, y + z * 16) -> (h0, t0).
+
+const CHUNK := VoxelBody.CHUNK_SIZE
+## Hot voxels gain heat faster: gain is multiplied by (1 + PREHEAT_BONUS * heat).
+const PREHEAT_BONUS := 1.5
+## Heat below this counts as cold; a chunk is dropped once all of it is guaranteed below this.
+const COLD := 0.02
+## How fast the flame loses heating power with depth, per voxel.
+const DEPTH_FADE := 0.15
+const _GLOBAL_TIME := &"voxel_time"
+
+## Exponential cooling rate per second. Larger = glow fades faster.
+static var cooling_rate := 0.35
+static var _time_frame := -1
+
+var _body: VoxelBody
+var _data: Dictionary[int, PackedFloat32Array] = {}
+var _last_heated: Dictionary[int, float] = {}
+var _materials: Dictionary[int, ShaderMaterial] = {}
+var _textures: Dictionary[int, ImageTexture] = {}
+var _needs_upload: Dictionary[int, bool] = {}
+
+
+func _init(body: VoxelBody) -> void:
+	_body = body
+
+
+static func now() -> float:
+	return Time.get_ticks_usec() / 1000000.0
+
+
+## Keeps the shader's voxel_time global in sync. Cheap to call from every hot body.
+static func push_time() -> void:
+	var frame := Engine.get_process_frames()
+	if frame != _time_frame:
+		_time_frame = frame
+		RenderingServer.global_shader_parameter_set(_GLOBAL_TIME, now())
+
+
+func is_hot() -> bool:
+	return not _data.is_empty()
+
+
+## Current heat of the voxel at grid position p.
+func get_heat(p: Vector3i) -> float:
+	var ci := _body.chunk_index_of(p)
+	if not _data.has(ci):
+		return 0.0
+	var data := _data[ci]
+	var li := _local_index(p)
+	return data[li] * exp(-cooling_rate * (now() - data[li + 1]))
+
+
+## Adds heat along a short flame: a capsule from `start` along `direction` (unit vector) for
+## `depth` voxels, all in grid units. Heat fades with distance from the flame axis (spread) and
+## gently with depth. gain is the heat added to a cold voxel on the axis at the start.
+## Returns grid indices of voxels that reached melting point.
+func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, spread: float, gain: float) -> PackedInt32Array:
+	var melted := PackedInt32Array()
+	var grid := _body.grid
+	var cells := grid.cells
+	var end := start + direction * depth
+	var lo := Vector3i((start.min(end) - Vector3.ONE * radius).floor()).max(Vector3i.ZERO)
+	var hi := Vector3i((start.max(end) + Vector3.ONE * radius).ceil()).min(grid.size - Vector3i.ONE)
+	var r2 := radius * radius
+	var inv_spread2 := 1.0 / (spread * spread)
+	var t := now()
+	var cool := cooling_rate
+	var dims := _body.get_chunk_dims()
+	var cur_ci := -1
+	var cur := PackedFloat32Array()
+
+	for z in range(lo.z, hi.z + 1):
+		for y in range(lo.y, hi.y + 1):
+			var row := y * grid.stride_y + z * grid.stride_z
+			for x in range(lo.x, hi.x + 1):
+				var idx := row + x
+				if cells[idx] == 0:
+					continue
+				var v := Vector3(float(x) + 0.5, float(y) + 0.5, float(z) + 0.5) - start
+				var along := clampf(v.dot(direction), 0.0, depth)
+				var d2 := (v - direction * along).length_squared()
+				if d2 > r2:
+					continue
+				var ci := (x >> 4) + (y >> 4) * dims.x + (z >> 4) * dims.x * dims.y
+				if ci != cur_ci:
+					if cur_ci >= 0:
+						_data[cur_ci] = cur
+					cur_ci = ci
+					cur = _take(ci)
+					_needs_upload[ci] = true
+					_last_heated[ci] = t
+				var li := ((x & 15) + (y & 15) * 16 + (z & 15) * 256) * 2
+				var h := cur[li] * exp(-cool * (t - cur[li + 1]))
+				var w := exp(-d2 * inv_spread2) * exp(-along * DEPTH_FADE)
+				h += gain * w * (1.0 + PREHEAT_BONUS * h)
+				if h >= 1.0:
+					melted.append(idx)
+					h = 1.0
+				cur[li] = h
+				cur[li + 1] = t
+	if cur_ci >= 0:
+		_data[cur_ci] = cur
+	return melted
+
+
+## Writes one voxel's raw state (used when heat moves into a cut-off piece).
+func set_raw(p: Vector3i, h0: float, t0: float) -> void:
+	var ci := _body.chunk_index_of(p)
+	var data := _take(ci)
+	var li := _local_index(p)
+	data[li] = h0
+	data[li + 1] = t0
+	_data[ci] = data
+	_needs_upload[ci] = true
+	_last_heated[ci] = maxf(_last_heated.get(ci, 0.0), t0)
+
+
+## Copies heat of voxels now belonging to `piece` (whose grid starts at lo in this grid).
+func transfer_to(piece: VoxelBody, lo: Vector3i) -> void:
+	var t := now()
+	for ci: int in _data:
+		var data := _data[ci]
+		var origin := _body.get_chunk_origin(ci)
+		for i in CHUNK * CHUNK * CHUNK:
+			var h0 := data[i * 2]
+			if h0 * exp(-cooling_rate * (t - data[i * 2 + 1])) < COLD:
+				continue
+			var local := origin + Vector3i(i & 15, (i >> 4) & 15, i >> 8) - lo
+			if piece.grid.is_inside(local) and piece.grid.get_cell(local) != 0:
+				piece.heat.set_raw(local, h0, data[i * 2 + 1])
+
+
+## Uploads changed chunks to their textures and attaches heat materials to chunk meshes.
+func flush() -> void:
+	for ci: int in _needs_upload:
+		if not _data.has(ci):
+			continue
+		var image := Image.create_from_data(CHUNK, CHUNK * CHUNK, false, Image.FORMAT_RGF, _data[ci].to_byte_array())
+		var texture: ImageTexture = _textures.get(ci)
+		if texture == null:
+			texture = ImageTexture.create_from_image(image)
+			_textures[ci] = texture
+			var material := ShaderMaterial.new()
+			material.shader = VoxelBody.get_shader()
+			material.set_shader_parameter(&"has_heat", true)
+			material.set_shader_parameter(&"heat_tex", texture)
+			material.set_shader_parameter(&"chunk_origin", Vector3(_body.get_chunk_origin(ci)))
+			material.set_shader_parameter(&"cooling_rate", cooling_rate)
+			_materials[ci] = material
+		else:
+			texture.update(image)
+		attach(ci, _body.get_chunk_mesh(ci))
+	_needs_upload.clear()
+
+
+## Called when a chunk's MeshInstance3D is created, so a hot chunk keeps glowing.
+func attach(ci: int, instance: MeshInstance3D) -> void:
+	if instance != null and _materials.has(ci):
+		instance.material_override = _materials[ci]
+
+
+## Drops chunks that are guaranteed cold. Returns true while anything is still hot.
+func expire() -> bool:
+	var fade_time := log(1.0 / COLD) / cooling_rate
+	var t := now()
+	for ci: int in _last_heated.keys():
+		if t - _last_heated[ci] < fade_time:
+			continue
+		_last_heated.erase(ci)
+		_data.erase(ci)
+		_textures.erase(ci)
+		_materials.erase(ci)
+		var instance := _body.get_chunk_mesh(ci)
+		if instance != null:
+			instance.material_override = null
+	return is_hot()
+
+
+func _take(ci: int) -> PackedFloat32Array:
+	# Removing the array from the dictionary leaves one reference, so writes happen in place.
+	if _data.has(ci):
+		var data := _data[ci]
+		_data.erase(ci)
+		return data
+	var fresh := PackedFloat32Array()
+	fresh.resize(CHUNK * CHUNK * CHUNK * 2)
+	return fresh
+
+
+static func _local_index(p: Vector3i) -> int:
+	return ((p.x & 15) + (p.y & 15) * 16 + (p.z & 15) * 256) * 2

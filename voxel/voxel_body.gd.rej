@@ -1,0 +1,129 @@
+diff a/voxel/voxel_body.gd b/voxel/voxel_body.gd	(rejected hunks)
+@@ -29,6 +29,9 @@ const _SHADER := preload("res://voxel/voxel.gdshader")
+ @export var voxel_size := 0.03
+ ## Kilograms per cubic meter of voxel volume.
+ @export var density := 7850.0
++## How much heat it takes to melt a voxel, relative to the torch's reference (1 = thin sheet).
++## Thick plate or solid blocks should be higher.
++@export var heat_resistance := 1.0
+ ## Anchored bodies are frozen in place. Pieces cut from them are always dynamic.
+ @export var anchored := false:
+ 	set(value):
+@@ -61,7 +64,19 @@ var _preparing: Array[VoxelPieceBuild] = []
+ ## Cells carved while pieces were being prepared; the hand-over uses it to fix up the copies.
+ var _removed_log := PackedInt32Array()
+ 
++var heat: VoxelHeatField
++
+ static var _material: ShaderMaterial
++static var _physics_material: PhysicsMaterial
++var _heat_expire_timer := 0.0
++
++
++func _init() -> void:
++	heat = VoxelHeatField.new(self)
++
++
++static func get_shader() -> Shader:
++	return _SHADER
+ 
+ 
+ ## Call before adding the body to the tree.
+@@ -85,6 +100,60 @@ func _ready() -> void:
+ 		mark_all_dirty()
+ 	_rebuild_dirty_chunks()
+ 	_update_mass()
++	if physics_material_override == null:
++		if _physics_material == null:
++			# Heavy steel: grips, does not bounce.
++			_physics_material = PhysicsMaterial.new()
++			_physics_material.friction = 0.8
++			_physics_material.bounce = 0.0
++		physics_material_override = _physics_material
++	if heat.is_hot():
++		heat.flush()
++	set_process(heat.is_hot())
++
++
++func _process(delta: float) -> void:
++	VoxelHeatField.push_time()
++	_heat_expire_timer += delta
++	if _heat_expire_timer >= 0.5:
++		_heat_expire_timer = 0.0
++		if not heat.expire():
++			set_process(false)
++
++
++## Heats along a flame entering at world_point, heading along world_direction, reaching
++## `depth` meters in. gain_per_second is the heat a cold voxel on the flame axis gains per
++## second (1 = melting); heat_resistance divides it. radius and spread are in voxels.
++## Voxels that reach melting point are removed. Returns how many melted.
++func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, gain_per_second: float, delta: float, radius := 2.0, spread := 1.0) -> int:
++	if grid == null or gain_per_second <= 0.0:
++		return 0
++	var t0 := Time.get_ticks_usec()
++	var start := to_local(world_point) / voxel_size
++	var direction := (global_basis.inverse() * world_direction).normalized()
++	var melted := heat.add_heat(start, direction, depth / voxel_size, radius, spread, gain_per_second * delta / heat_resistance)
++	heat.flush()
++	set_process(true)
++	if melted.is_empty():
++		return 0
++	var cells := grid.cells
++	for idx in melted:
++		cells[idx] = 0
++	grid.cells = cells
++	_finish_removal(melted, t0)
++	return melted.size()
++
++
++func get_chunk_dims() -> Vector3i:
++	return _chunk_dims
++
++
++func get_chunk_origin(ci: int) -> Vector3i:
++	return _chunk_origin(ci)
++
++
++func get_chunk_mesh(ci: int) -> MeshInstance3D:
++	return _chunk_meshes[ci]
+ 
+ 
+ func _physics_process(_delta: float) -> void:
+@@ -201,6 +270,12 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
+ 	if removed.is_empty():
+ 		return 0
+ 	grid.cells = cells
++	_finish_removal(removed, t0)
++	return removed.size()
++
++
++## Shared tail of every removal: bookkeeping, immediate chunk rebuild, split work.
++func _finish_removal(removed: PackedInt32Array, t0: int) -> void:
+ 	_apply_removed(removed)
+ 	if not _preparing.is_empty():
+ 		_removed_log.append_array(removed)
+@@ -217,7 +292,6 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
+ 	carved.emit(removed.size())
+ 	if solid_count == 0:
+ 		queue_free()
+-	return removed.size()
+ 
+ 
+ func _has_split_work() -> bool:
+@@ -328,6 +402,7 @@ func _commit_piece(piece: VoxelPieceBuild) -> void:
+ 	if body.solid_count <= 0 or get_parent() == null:
+ 		body.free()
+ 		return
++	heat.transfer_to(body, lo)
+ 	get_parent().add_child(body, true)
+ 	body.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(lo) * voxel_size)
+ 	if not freeze:
+@@ -480,6 +555,7 @@ func _apply_chunk_mesh(ci: int, arrays: Array) -> void:
+ 		instance.name = "Chunk%d" % ci
+ 		_visual.add_child(instance)
+ 		_chunk_meshes[ci] = instance
++		heat.attach(ci, instance)
+ 	instance.mesh = mesh
+ 
+ 

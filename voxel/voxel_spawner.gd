@@ -11,6 +11,7 @@ extends Marker3D
 		voxel_size = value
 		_refresh_preview()
 @export var density := 7850.0
+@export var heat_resistance := 1.0
 @export var anchored := false
 ## Put the origin at the bottom centre instead of the minimum corner.
 @export var pivot_bottom_center := true:
@@ -37,6 +38,7 @@ func spawn() -> VoxelBody:
 	body.name = name
 	body.voxel_size = voxel_size
 	body.density = density
+	body.heat_resistance = heat_resistance
 	body.anchored = anchored
 	body.setup(grid, source.get_palette())
 	var corner := Vector3.ZERO
