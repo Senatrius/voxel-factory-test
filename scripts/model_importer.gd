@@ -124,6 +124,9 @@ func _fit_collision() -> void:
 		CollisionMode.TRIMESH:
 			if data.static_mesh == null:
 				return
+			var body := fit_collision_shape.get_parent() as RigidBody3D
+			if body != null and not body.freeze:
+				push_warning("%s: trimesh collision only works on static or frozen bodies; this RigidBody3D will fall through things." % name)
 
 			var raw_faces: PackedVector3Array = data.static_mesh.get_faces()
 			var scaled_faces := PackedVector3Array()

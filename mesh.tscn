@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bbp1smhunhq3o" path="res://scripts/model_importer.gd" id="1_j4i0m"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j4i0m"]
+resource_local_to_scene = true
 size = Vector3(6.3999996, 6.3999996, 7.04)
 
 [node name="Mesh" type="RigidBody3D" unique_id=1351550981 node_paths=PackedStringArray("fit_collision_shape")]

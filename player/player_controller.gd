@@ -21,6 +21,7 @@ const HEAD_BOB_RUN_INTENSITY := 0.15
 @onready var head: Node3D = $Head
 @onready var eyes: Node3D = $Head/Eyes
 @onready var camera: Camera3D = $Head/Eyes/Camera3D
+@onready var grab_tool: GrabTool = $Head/Eyes/Camera3D/GrabTool
 
 var player_state := PlayerState.IDLE
 var input_direction := Vector2.ZERO
@@ -36,6 +37,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_tree().quit()
 
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(deg_to_rad(-event.relative.x * CAM_SENSITIVITY))
 		head.rotate_x(deg_to_rad(-event.relative.y * CAM_SENSITIVITY))
@@ -44,17 +48,18 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var weight := 1.0 - exp(-LERP_SPEED * delta)
 
-	input_direction = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	input_direction = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	update_player_state()
 	update_camera(delta, weight)
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta * (FALL_GRAVITY_SCALE if velocity.y < 0.0 else RISE_GRAVITY_SCALE)
-	elif Input.is_action_just_pressed("ui_accept"):
+	elif Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP_VELOCITY
 
 	var speed := RUN_SPEED if player_state == PlayerState.RUNNING else WALK_SPEED
-
+	if grab_tool.is_holding():
+		speed *= CARRY_SPEED_SCALE
 
 	direction = direction.lerp((transform.basis * Vector3(input_direction.x, 0.0, input_direction.y)).normalized(), weight)
 	velocity.x = direction.x * speed

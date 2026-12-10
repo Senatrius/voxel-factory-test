@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://dv5kchxt306ea"]
 
 [ext_resource type="Script" uid="uid://c3dd6w6iym4v4" path="res://player/player_controller.gd" id="1_2anqx"]
+[ext_resource type="Script" path="res://player/torch_tool.gd" id="2_torch"]
+[ext_resource type="Script" path="res://player/grab_tool.gd" id="3_grab"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -35,3 +37,12 @@ target_position = Vector3(0, 0, -4)
 
 [node name="HoldSpot" type="Marker3D" parent="Head/Eyes/Camera3D" unique_id=18831811]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -1.9909346)
+
+[node name="TorchTool" type="Node3D" parent="Head/Eyes/Camera3D" node_paths=PackedStringArray("ignore")]
+script = ExtResource("2_torch")
+ignore = NodePath("../../../..")
+
+[node name="GrabTool" type="Node3D" parent="Head/Eyes/Camera3D" node_paths=PackedStringArray("hold_point", "ignore")]
+script = ExtResource("3_grab")
+hold_point = NodePath("../HoldSpot")
+ignore = NodePath("../../../..")
