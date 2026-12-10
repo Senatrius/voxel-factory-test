@@ -59,6 +59,14 @@ var _chunk_boxes: Array[Dictionary] = []
 var _chunk_trimesh: Array[ConcavePolygonShape3D] = []
 var _chunk_trimesh_owner := PackedInt32Array()
 var _dirty: Dictionary[int, bool] = {}
+## Neighbour chunks of an edit: a face may have been exposed, but their voxels (and so their
+## collision) did not change. Mesh only.
+var _mesh_dirty: Dictionary[int, bool] = {}
+## Chunks waiting for a rebuild within VoxelBudget (edits that don't need same-frame updates,
+## like melting in the crucible). Many edits to one chunk cost a single rebuild this way.
+var _deferred: Dictionary[int, bool] = {}
+## Chunks whose mesh is current but whose box collision still has to be rebuilt (budgeted).
+var _collision_queue: Dictionary[int, bool] = {}
 var _visual: Node3D
 var _tables_ready := false
 
@@ -170,7 +178,8 @@ func apply_crucible_heat(ci: int, surface_y: float, submerged_target: float, dep
 		for idx in melted:
 			cells[idx] = 0
 		grid.cells = cells
-		_finish_removal(melted, t0)
+		# Melting doesn't need same-frame updates: queue the rebuild within the frame budget.
+		_finish_removal(melted, t0, false)
 	return [melted.size(), result[1], result[2]]
 
 
@@ -211,6 +220,8 @@ func get_chunk_mesh(ci: int) -> MeshInstance3D:
 
 
 func _physics_process(_delta: float) -> void:
+	if not _deferred.is_empty() or not _collision_queue.is_empty():
+		_rebuild_deferred()
 	if _has_split_work():
 		_process_split_work()
 
@@ -329,7 +340,9 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
 
 
 ## Shared tail of every removal: bookkeeping, immediate chunk rebuild, split work.
-func _finish_removal(removed: PackedInt32Array, t0: int) -> void:
+## immediate: rebuild the touched chunks and run split work now (player edits, so the cut is
+## visible the same frame). Otherwise the chunks join the budgeted queue (crucible melting).
+func _finish_removal(removed: PackedInt32Array, t0: int, immediate := true) -> void:
 	_apply_removed(removed)
 	# Whatever held the body up may be gone; a sleeping body would hang in the air.
 	if not freeze:
@@ -337,8 +350,21 @@ func _finish_removal(removed: PackedInt32Array, t0: int) -> void:
 	if not _preparing.is_empty():
 		_removed_log.append_array(removed)
 	_pending_seeds.append_array(_solid_neighbours(removed))
+	if not immediate:
+		for ci: int in _dirty:
+			_deferred[ci] = true
+		for ci: int in _mesh_dirty:
+			_deferred[ci] = true
+		_dirty.clear()
+		_mesh_dirty.clear()
+		carved.emit(removed.size())
+		if solid_count == 0:
+			queue_free()
+		else:
+			_update_mass()
+		return
 	var t1 := Time.get_ticks_usec()
-	var timings := _rebuild_dirty_chunks()
+	var timings := _rebuild_dirty_chunks(true)
 	var t2 := Time.get_ticks_usec()
 
 	# Small splits usually finish here, so a little offcut drops on the same frame as the cut.
@@ -355,6 +381,27 @@ func _finish_removal(removed: PackedInt32Array, t0: int) -> void:
 
 func _has_split_work() -> bool:
 	return not _pending_seeds.is_empty() or _splitter.is_running() or not _preparing.is_empty()
+
+
+## Rebuilds queued work until this frame's VoxelBudget runs out: pending collision first (it
+## affects how things move), then queued chunks.
+func _rebuild_deferred() -> void:
+	var t0 := Time.get_ticks_usec()
+	var deadline := VoxelBudget.deadline()
+	var batch := _begin_shape_batch(_deferred.size())
+	for ci: int in _collision_queue.keys():
+		if Time.get_ticks_usec() >= deadline:
+			break
+		_collision_queue.erase(ci)
+		_rebuild_chunk_boxes(ci)
+	for ci: int in _deferred.keys():
+		if Time.get_ticks_usec() >= deadline:
+			break
+		_deferred.erase(ci)
+		_collision_queue.erase(ci)
+		_rebuild_chunk(ci)
+	_end_shape_batch(batch)
+	VoxelBudget.report_used(Time.get_ticks_usec() - t0)
 
 
 ## Advances the split search and piece preparation within this frame's VoxelBudget.
@@ -491,9 +538,11 @@ func _apply_removed(removed: PackedInt32Array) -> void:
 		_mark_dirty_around(p)
 
 
-## Marks the chunk holding p and any neighbouring chunk whose faces it could expose.
+## Marks the chunk holding p for a full rebuild, and neighbouring chunks whose faces it could
+## expose for a mesh-only rebuild.
 func _mark_dirty_around(p: Vector3i) -> void:
-	_chunks_around(p, _dirty)
+	_chunks_around(p, _mesh_dirty)
+	_dirty[chunk_index_of(p)] = true
 
 
 func _chunks_around(p: Vector3i, out: Dictionary[int, bool]) -> void:
@@ -532,16 +581,43 @@ func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
 	return seeds
 
 
-## Rebuilds meshes and colliders of dirty chunks. Returns (mesh usec, collision usec, chunk count).
-func _rebuild_dirty_chunks() -> Vector3i:
+## Rebuilds dirty chunks now. Returns (mesh usec, collision usec, chunk count).
+## defer_boxes: on dynamic bodies, queue box collision for the budget instead (the cut must be
+## visible this frame; collision a frame or two later is not noticeable).
+func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 	var mesh_time := 0
 	var collision_time := 0
 	var count := _dirty.size()
 	var batch := _begin_shape_batch(count)
+	for ci: int in _mesh_dirty:
+		if _dirty.has(ci):
+			continue
+		var t := Time.get_ticks_usec()
+		var arrays: Array = []
+		if _chunk_counts[ci] > 0:
+			arrays = build_chunk_arrays(grid, ci)
+		_apply_chunk_mesh(ci, arrays)
+		if freeze:
+			# Trimesh collision is built from the mesh, so keep it in step (cheap, in place).
+			_rebuild_chunk_trimesh(ci, arrays)
+		mesh_time += Time.get_ticks_usec() - t
+	_mesh_dirty.clear()
 	for ci: int in _dirty:
-		var times := _rebuild_chunk(ci)
-		mesh_time += times.x
-		collision_time += times.y
+		# Rebuilt now, so no longer waiting in the budgeted queue.
+		_deferred.erase(ci)
+		if defer_boxes and not freeze:
+			var t := Time.get_ticks_usec()
+			var arrays: Array = []
+			if _chunk_counts[ci] > 0:
+				arrays = build_chunk_arrays(grid, ci)
+			_apply_chunk_mesh(ci, arrays)
+			mesh_time += Time.get_ticks_usec() - t
+			_collision_queue[ci] = true
+		else:
+			var times := _rebuild_chunk(ci)
+			mesh_time += times.x
+			collision_time += times.y
+			_collision_queue.erase(ci)
 	_dirty.clear()
 	_end_shape_batch(batch)
 	return Vector3i(mesh_time, collision_time, count)

@@ -4,7 +4,7 @@
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j4i0m"]
 resource_local_to_scene = true
-size = Vector3(6.3999996, 6.3999996, 7.04)
+size = Vector3(5.6, 5.6, 6.16)
 
 [node name="Mesh" type="RigidBody3D" unique_id=1351550981 node_paths=PackedStringArray("fit_collision_shape")]
 script = ExtResource("1_j4i0m")

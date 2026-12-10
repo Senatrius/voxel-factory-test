@@ -37,6 +37,17 @@ Esc quit.
 | `voxel_spawner.gd` | Editor marker that turns into a VoxelBody at runtime. Draws its bounds in the editor. |
 | `sources/` | Where the voxels come from: one .vox model, an assembly of modules, or a procedural hollow box. |
 
+## Rebuild scheduling
+
+- Player edits (torch, `carve_sphere`) rebuild the meshes of touched chunks immediately, so the
+  cut is visible that frame. Neighbouring chunks get a mesh-only rebuild (their voxels did not
+  change). Box collision of dynamic bodies is queued and rebuilt within `VoxelBudget` a frame
+  or two later.
+- Crucible melting queues whole chunks for the budget instead: dozens of melts in one chunk
+  cost one rebuild.
+- Each physics frame a body spends its share of the budget on queued collision first, then
+  queued chunks, then split work.
+
 ## Collision
 
 Jolt rebuilds a body's compound shape on every shape add or remove, so the number of shape
