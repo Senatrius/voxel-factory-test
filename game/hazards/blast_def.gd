@@ -1,0 +1,24 @@
+@tool
+class_name BlastDef
+extends Resource
+## How big and how bad a blast is. Used by Blast.detonate(); one resource per kind of bang.
+
+## Reach of the push, heat and screen shake (meters).
+@export var radius := 2.0
+## Crater: voxels this close to the center are blown away (meters).
+@export var crater_radius := 0.1
+## Extra smaller craters around the first, for a jagged hole.
+@export_range(0, 16) var crater_lumps := 4
+## Push at the center (N·s), fading to nothing at `radius`.
+@export var impulse := 30.0
+## Cap on the speed change the push gives a body (m/s), so light scraps don't vanish.
+@export var max_speed_change := 16.0
+## Heat at the center (1 = melting a thin sheet), fading to nothing at heat_radius.
+@export var heat := 0.8
+@export var heat_radius := 0.6
+## Pressure added to hazards at the center (1 sets them off), fading with distance.
+@export var chain_pressure := 1.0
+## Size of the fireball, smoke and sparks (1 = a gas can).
+@export var visual_scale := 1.0
+## Screen shake for a player at the center; fades out to three times `radius`.
+@export_range(0.0, 1.0) var shake := 0.5

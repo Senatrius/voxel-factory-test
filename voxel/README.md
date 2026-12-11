@@ -90,7 +90,8 @@ pieces are being prepared: removals inside a piece in preparation are applied to
 hand-over, and split checks inside it move with it. `VoxelBody.validate()` checks the
 bookkeeping against the grid (used by the tests).
 
-Also on `VoxelBody`: `split_off(cells)` moves cells into a new body at once even though they are
+Also on `VoxelBody`: the `voxels_removed(cells)` signal after every removal (cut, melt, blast);
+`apply_heat_sphere(point, radius, amount)` for blasts and fires; `split_off(cells)` moves cells into a new body at once even though they are
 attached (a door taken out of its cabinet at spawn); `cells_connected(a, b)` flood-fills between
 two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
 
@@ -106,6 +107,8 @@ two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
 - `apply_bath_heat` moves each voxel's heat towards a target set by its height relative to the
   bath surface (see `VoxelBath`).
 - `heat_resistance` (per body) and `heat_resistance_multiplier` (per material) slow both.
+- `VoxelHeatField.get_chunk_peak(ci)` is the heat of the hottest voxel in a chunk (tracked as
+  voxels are heated, decaying the same way): a cheap way to ask "how hot is this part".
 - Glow colour is a black-body approximation from 300 K (cold) to 1800 K (melting), visible
   from about 750 K, with brightness following T^4. Pieces keep their heat when they come loose.
 

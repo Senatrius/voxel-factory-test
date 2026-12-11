@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://mwvaegfogqwr"]
+
+[ext_resource type="Script" uid="uid://bqnny7grd1qhy" path="res://world/hazards/effects/gas_jet_effect.gd" id="1_2k6xh"]
+[ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="2_khtr1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fo5dp"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_khtr1")
+billboard_mode = 3
+proximity_fade_enabled = true
+proximity_fade_distance = 0.25
+
+[sub_resource type="QuadMesh" id="QuadMesh_638ki"]
+material = SubResource("StandardMaterial3D_fo5dp")
+
+[sub_resource type="Curve" id="Curve_rfwyn"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_451pa"]
+offsets = PackedFloat32Array(0, 0.25, 0.6, 1)
+colors = PackedColorArray(0.35, 0.5, 1, 0.4, 1, 0.6, 0.2, 0.3, 0.9, 0.3, 0.08, 0.15, 0.3, 0.1, 0.05, 0)
+
+[node name="GasJet" type="Node3D" unique_id=2051265672 node_paths=PackedStringArray("light")]
+script = ExtResource("1_2k6xh")
+light = NodePath("Light")
+
+[node name="Flame" type="CPUParticles3D" parent="." unique_id=2122258745]
+amount = 45
+lifetime = 0.3
+mesh = SubResource("QuadMesh_638ki")
+emission_shape = 1
+emission_sphere_radius = 0.01
+direction = Vector3(0, 0, -1)
+spread = 6.0
+gravity = Vector3(0, 1, 0)
+initial_velocity_min = 4.0
+initial_velocity_max = 5.0
+scale_amount_min = 0.06
+scale_amount_max = 0.11
+scale_amount_curve = SubResource("Curve_rfwyn")
+color_ramp = SubResource("Gradient_451pa")
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=725011365]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.4)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 1.5
+light_volumetric_fog_energy = 0.15
+omni_range = 2.5

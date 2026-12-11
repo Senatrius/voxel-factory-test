@@ -16,6 +16,9 @@ extends RigidBody3D
 ## material and per part (see VoxelTags), and games read those counts.
 
 signal carved(removed_count: int)
+## Voxels were removed (cut, melted, blasted). cells: their grid indices; grid.materials and
+## grid.parts still describe them.
+signal voxels_removed(cells: PackedInt32Array)
 ## A loose piece was cut off this body and is now its own VoxelBody in the tree.
 signal piece_detached(piece: VoxelBody)
 
@@ -210,6 +213,22 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 	var direction := (global_basis.inverse() * world_direction).normalized()
 	var melted := heat.add_heat(start, direction, depth / voxel_size, radius, spread,
 			gain_per_second * delta / heat_resistance)
+	heat.flush()
+	set_process(true)
+	if not melted.is_empty():
+		_remove_cells(melted, t0, true)
+	return melted
+
+
+## Heats every voxel within radius (meters) of a world point: `amount` at the center, fading to
+## nothing at the edge, divided by heat_resistance. For blasts and fires. Voxels that reach
+## melting point are removed; returns their grid indices.
+func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> PackedInt32Array:
+	if grid == null or amount <= 0.0:
+		return PackedInt32Array()
+	var t0 := Time.get_ticks_usec()
+	var melted := heat.add_heat_sphere(to_local(world_center) / voxel_size, radius / voxel_size,
+			amount / heat_resistance)
 	heat.flush()
 	set_process(true)
 	if not melted.is_empty():
@@ -506,6 +525,7 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 		_dirty.clear()
 		_mesh_dirty.clear()
 	carved.emit(removed.size())
+	voxels_removed.emit(removed)
 	_after_shrink()
 
 

@@ -220,6 +220,42 @@ def cash_box():
     m.box(4, 6, 3, 7, 6, 5, dark)                                                      # handle
     return m
 
+def gas_can():
+    m = Model(16, 20, 8)
+    red, cap, handle = (m.color(c) for c in [(176, 36, 28), (40, 40, 40), (150, 28, 22)])
+    m.shell(0, 0, 0, 15, 16, 7, red)                                                   # can (index 1)
+    m.box(2, 17, 2, 4, 18, 5, cap)                                                     # spout cap
+    m.box(8, 17, 3, 13, 17, 4, handle); m.box(8, 18, 3, 13, 18, 4, handle)              # handle
+    for y in (4, 10): m.box(1, y, 7, 14, y, 7, handle)                                 # pressed ribs (index 3)
+    return m
+
+def ammo_box():
+    m = Model(15, 11, 8)
+    olive, brass, latch, lid = (m.color(c) for c in [(78, 86, 52), (196, 156, 72), (60, 60, 58), (70, 78, 46)])
+    m.shell(0, 0, 0, 14, 9, 7, olive)
+    m.box(0, 9, 0, 14, 10, 7, lid)
+    for x in range(2, 13, 2):                                                          # rounds (index 2)
+        for z in (2, 4):
+            m.box(x, 1, z, x, 7, z, brass)
+    m.box(6, 6, 7, 8, 8, 7, latch)                                                     # latch
+    m.box(4, 11, 3, 10, 11, 4, latch)                                                  # handle
+    return m
+
+def gas_cylinder():
+    m = Model(20, 76, 20)
+    shell, band, valve, foot = (m.color(c) for c in [(196, 128, 44), (60, 60, 64), (150, 150, 155), (40, 40, 42)])
+    for y in range(0, 66):
+        m.ring_y(10, 10, y, 9.6, 7.9, shell)                                           # wall, 2 voxels (index 1)
+    for y in range(66, 70):                                                            # shoulder, narrowing
+        r = 9.6 - (y - 65) * 1.6
+        m.ring_y(10, 10, y, r, 0, shell)
+    m.ring_y(10, 10, 0, 9.6, 0, shell)                                                 # bottom
+    for y in (52, 53): m.ring_y(10, 10, y, 9.7, 7.9, band)                             # band
+    m.box(8, 70, 8, 11, 73, 11, valve)                                                 # valve
+    m.box(6, 74, 9, 13, 75, 10, valve)                                                 # handwheel
+    m.ring_y(10, 10, 0, 10.0, 9.0, foot)
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -233,3 +269,6 @@ cash_box().save(os.path.join(out, "cash_box.vox"))
 generator().save(os.path.join(out, "generator.vox"))
 switch_post().save(os.path.join(out, "switch_post.vox"))
 lamp_post().save(os.path.join(out, "lamp_post.vox"))
+gas_can().save(os.path.join(out, "gas_can.vox"))
+ammo_box().save(os.path.join(out, "ammo_box.vox"))
+gas_cylinder().save(os.path.join(out, "gas_cylinder.vox"))

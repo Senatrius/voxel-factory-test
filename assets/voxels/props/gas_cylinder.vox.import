@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://btfv7nqjnorip"
+path="res://.godot/imported/gas_cylinder.vox-e618babcef187300de7ce1bce04fef84.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/gas_cylinder.vox"
+dest_files=["res://.godot/imported/gas_cylinder.vox-e618babcef187300de7ce1bce04fef84.res"]
+
+[params]
+

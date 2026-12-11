@@ -1,9 +1,10 @@
-[gd_scene format=3 uid="uid://b66ivf0088hv2"]
+[gd_scene format=3 uid="uid://bqkjw76h5lwmx"]
 
 [ext_resource type="Script" uid="uid://c3dd6w6iym4v4" path="res://player/player.gd" id="1_2anqx"]
 [ext_resource type="PackedScene" uid="uid://un6ecaavipx3" path="res://player/tools/torch_tool.tscn" id="2_g1dw6"]
 [ext_resource type="Script" uid="uid://8jhwg078rde6" path="res://player/tools/grab_tool.gd" id="3_grab"]
 [ext_resource type="Script" uid="uid://hye836stqax2" path="res://player/tools/interact_tool.gd" id="4_yw30f"]
+[ext_resource type="Script" uid="uid://brm2jle4qkpus" path="res://player/camera_shake.gd" id="5_qjkh3"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -43,3 +44,6 @@ ignore = NodePath("../../../..")
 [node name="InteractTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=688783156 node_paths=PackedStringArray("ignore")]
 script = ExtResource("4_yw30f")
 ignore = NodePath("../../../..")
+
+[node name="CameraShake" type="Node" parent="Head/Eyes/Camera3D" unique_id=594955102]
+script = ExtResource("5_qjkh3")

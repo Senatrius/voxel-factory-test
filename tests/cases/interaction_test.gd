@@ -24,6 +24,14 @@ func look_at_point(point: Vector3, from_direction := Vector3.BACK) -> void:
 	await frames(2)
 
 
+## What an exact ray along the interact tool's aim hits.
+func _aimed_body() -> Object:
+	var eye := player.interact
+	var ray := PhysicsRayQueryParameters3D.create(eye.global_position,
+			eye.global_position - eye.global_basis.z * eye.reach, eye.collision_mask, [player.get_rid()])
+	return player.get_world_3d().direct_space_state.intersect_ray(ray).get("collider")
+
+
 func run() -> void:
 	await load_level()
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
@@ -68,6 +76,21 @@ func _power() -> void:
 	PowerGrid.refresh()
 	check(not lamps[0].is_lit() and not lamps[1].is_lit(), "lamps start dark (switch off)")
 
+	# Aiming a hair beside the post still counts: the aim is a thin sphere, not a pixel. Turn
+	# from the handle until an exact ray just misses the post, then a little further.
+	await look_at_point(switch.get_node("Handle").global_position, switch.body.global_basis.z)
+	var base_yaw := player.rotation.y
+	var misses := 0
+	var step := 0
+	while misses < 4 and step < 120:
+		player.rotation.y = base_yaw - deg_to_rad(0.25 * step)
+		misses = misses + 1 if _aimed_body() != switch.body else 0
+		step += 1
+	# Back to the second step past the edge: about a centimetre beside the post.
+	player.rotation.y = base_yaw - deg_to_rad(0.25 * (step - 3))
+	await frames(2)
+	note("exact ray at the near miss: %s" % _aimed_body())
+	check(player.interact.focus != null, "a near miss beside the switch still finds it")
 	await look_at_point(switch.get_node("Handle").global_position, switch.body.global_basis.z)
 	check(player.interact.focus != null, "the switch can be used (%s)" % player.interact.get_prompt())
 	press(InputActions.INTERACT)

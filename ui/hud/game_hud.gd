@@ -87,13 +87,14 @@ func _describe_target() -> String:
 		return ""
 	if body.freeze:
 		return "%s  ·  %s of scrap  ·  fixed in place" % [body.get_display_name(), _worth(body)]
+	var danger := "  ·  explosive!" if Hazard.find_on(body) != null else ""
 	var action := "[hold RMB]"
 	if not grab.can_drag(body):
 		action = "too heavy to move - cut it"
 	elif not grab.can_lift(body):
 		action = "[hold RMB to drag]  too heavy to lift"
-	return "%s  ·  %.1f kg  ·  %s   %s%s" % [
-		body.get_display_name(), body.mass, _worth(body), action, _describe_parts(body)]
+	return "%s  ·  %.1f kg  ·  %s%s   %s%s" % [
+		body.get_display_name(), body.mass, _worth(body), danger, action, _describe_parts(body)]
 
 
 func _worth(body: VoxelBody) -> String:

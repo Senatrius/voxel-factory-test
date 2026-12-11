@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bhkioa3pspk3n"]
+
+[ext_resource type="Script" uid="uid://dwqytadk5xpbf" path="res://game/hazards/cook_off_hazard.gd" id="1_a1y35"]
+[ext_resource type="Resource" uid="uid://60g8xmtmjcla" path="res://data/blasts/ammo_pop.tres" id="2_vbgwa"]
+[ext_resource type="Resource" uid="uid://daymp63udcu2h" path="res://data/parts/ammunition.tres" id="3_r7xcv"]
+
+[node name="AmmoBoxHazard" type="Node3D" unique_id=42873187]
+script = ExtResource("1_a1y35")
+pop = ExtResource("2_vbgwa")
+pop_count = 18
+kick = 2.5
+part = ExtResource("3_r7xcv")
+trigger_heat = 0.3
+pressure_rate = 0.7
+warning_pressure = 0.5
+shudder = 0.1

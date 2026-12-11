@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://pihdtfgi5xqi"]
+
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="1_r6si7"]
+
+[resource]
+script = ExtResource("1_r6si7")
+display_name = "Fuel"

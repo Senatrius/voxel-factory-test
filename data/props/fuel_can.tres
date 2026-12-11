@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://63supxdbb0y4"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_6l3ta"]
+[ext_resource type="PackedScene" path="res://world/hazards/fuel_can_hazard.tscn" id="2_tjsip"]
+[ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="3_gok5u"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_jtgik"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="5_8ds6p"]
+[ext_resource type="Resource" uid="uid://c66yudc6cqj1y" path="res://assets/voxels/props/gas_can.vox" id="6_u1irl"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_rjbvu"]
+[ext_resource type="Resource" uid="uid://pihdtfgi5xqi" path="res://data/parts/fuel_can.tres" id="8_4qqdn"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="9_vjq7x"]
+[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="10_8tvsn"]
+
+[sub_resource type="Resource" id="Resource_e1q1i"]
+script = ExtResource("3_gok5u")
+scene = ExtResource("2_tjsip")
+
+[sub_resource type="Resource" id="Resource_20lud"]
+script = ExtResource("9_vjq7x")
+model = ExtResource("6_u1irl")
+protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("7_rjbvu")]({
+1: ExtResource("8_4qqdn"),
+3: ExtResource("8_4qqdn")
+})
+
+[resource]
+script = ExtResource("4_jtgik")
+features = Array[ExtResource("1_6l3ta")]([SubResource("Resource_e1q1i")])
+display_name = "Fuel can"
+source = SubResource("Resource_20lud")
+weathering = ExtResource("10_8tvsn")
+density = 900.0
+heat_resistance = 0.8

@@ -1,0 +1,139 @@
+[gd_scene format=3 uid="uid://d16p8mua5xqcm"]
+
+[ext_resource type="Script" uid="uid://c7mciimi4nul3" path="res://world/hazards/effects/explosion_effect.gd" id="1_frwox"]
+[ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="2_xbn6p"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fb1bm"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_xbn6p")
+billboard_mode = 3
+proximity_fade_enabled = true
+proximity_fade_distance = 0.25
+
+[sub_resource type="QuadMesh" id="QuadMesh_7vm4n"]
+material = SubResource("StandardMaterial3D_fb1bm")
+
+[sub_resource type="Curve" id="Curve_bkprr"]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.7), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_413yq"]
+offsets = PackedFloat32Array(0, 0.25, 0.6, 1)
+colors = PackedColorArray(1, 0.9, 0.65, 0.9, 1, 0.55, 0.15, 0.8, 0.5, 0.13, 0.04, 0.5, 0.1, 0.04, 0.02, 0)
+
+[sub_resource type="Gradient" id="Gradient_frwox"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.6, 0.56, 0.52, 0, 0.5, 0.47, 0.44, 0.3, 0.6, 0.58, 0.56, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_xbn6p"]
+gradient = SubResource("Gradient_frwox")
+
+[sub_resource type="Curve" id="Curve_fb1bm"]
+_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_7vm4n"]
+curve = SubResource("Curve_fb1bm")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_bkprr"]
+emission_shape = 1
+emission_sphere_radius = 0.4
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 1.5
+initial_velocity_max = 3.5
+gravity = Vector3(0, 1.2, 0)
+damping_min = 1.5
+damping_max = 2.5
+scale_min = 0.6
+scale_curve = SubResource("CurveTexture_7vm4n")
+color_ramp = SubResource("GradientTexture1D_xbn6p")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_413yq"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_xbn6p")
+billboard_mode = 3
+proximity_fade_enabled = true
+proximity_fade_distance = 0.25
+
+[sub_resource type="QuadMesh" id="QuadMesh_s28me"]
+material = SubResource("StandardMaterial3D_413yq")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_txnmo"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+billboard_mode = 2
+proximity_fade_enabled = true
+proximity_fade_distance = 0.25
+
+[sub_resource type="QuadMesh" id="QuadMesh_d2uet"]
+material = SubResource("StandardMaterial3D_txnmo")
+size = Vector2(0.015, 0.12)
+
+[sub_resource type="Gradient" id="Gradient_yjckx"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 0.95, 0.7, 1, 1, 0.5, 0.15, 1, 0.6, 0.15, 0.05, 0)
+
+[node name="Explosion" type="Node3D" unique_id=42950336]
+script = ExtResource("1_frwox")
+
+[node name="Fireball" type="CPUParticles3D" parent="." unique_id=153385599]
+emitting = false
+amount = 40
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+mesh = SubResource("QuadMesh_7vm4n")
+emission_shape = 1
+emission_sphere_radius = 0.15
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 1.5, 0)
+initial_velocity_min = 1.0
+initial_velocity_max = 3.0
+damping_min = 3.0
+damping_max = 5.0
+scale_amount_min = 0.4
+scale_amount_max = 0.7
+scale_amount_curve = SubResource("Curve_bkprr")
+color_ramp = SubResource("Gradient_413yq")
+
+[node name="Smoke" type="GPUParticles3D" parent="." unique_id=1265025988]
+emitting = false
+amount = 10
+lifetime = 2.5
+one_shot = true
+explosiveness = 0.8
+visibility_aabb = AABB(-4, -2, -4, 8, 10, 8)
+process_material = SubResource("ParticleProcessMaterial_bkprr")
+draw_pass_1 = SubResource("QuadMesh_s28me")
+
+[node name="Sparks" type="CPUParticles3D" parent="." unique_id=351816027]
+emitting = false
+amount = 50
+lifetime = 0.9
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("QuadMesh_d2uet")
+emission_shape = 1
+emission_sphere_radius = 0.05
+particle_flag_align_y = true
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 4.0
+initial_velocity_max = 9.0
+color_ramp = SubResource("Gradient_yjckx")
+
+[node name="Flash" type="OmniLight3D" parent="." unique_id=1988702974]
+light_color = Color(1, 0.7, 0.35, 1)
+light_energy = 8.0
+omni_range = 4.0

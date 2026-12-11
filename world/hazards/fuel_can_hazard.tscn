@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://byovb1y75yek"]
+
+[ext_resource type="Script" uid="uid://ddmbokllfptbh" path="res://game/hazards/explosive_hazard.gd" id="1_ndjqe"]
+[ext_resource type="Resource" uid="uid://6mvpckqvskcm" path="res://data/blasts/fuel_can.tres" id="2_u5jrn"]
+[ext_resource type="Resource" uid="uid://pihdtfgi5xqi" path="res://data/parts/fuel_can.tres" id="3_75fmc"]
+[ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="4_0me5w"]
+
+[sub_resource type="Gradient" id="Gradient_ndjqe"]
+colors = PackedColorArray(1, 1, 1, 0.5, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_u5jrn"]
+gradient = SubResource("Gradient_ndjqe")
+
+[sub_resource type="Curve" id="Curve_75fmc"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_0me5w"]
+curve = SubResource("Curve_75fmc")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ne77w"]
+emission_shape = 1
+emission_sphere_radius = 0.01
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 1.2
+initial_velocity_max = 2.0
+gravity = Vector3(0, 0.5, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_max = 1.8
+scale_curve = SubResource("CurveTexture_0me5w")
+color_ramp = SubResource("GradientTexture1D_u5jrn")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gu03x"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("4_0me5w")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_ctd70"]
+material = SubResource("StandardMaterial3D_gu03x")
+size = Vector2(0.05, 0.05)
+
+[node name="FuelCanHazard" type="Node3D" unique_id=387469594 node_paths=PackedStringArray("warning_effect")]
+script = ExtResource("1_ndjqe")
+blast = ExtResource("2_u5jrn")
+breach_fuse = 0.2
+part = ExtResource("3_75fmc")
+trigger_heat = 0.35
+pressure_rate = 0.9
+warning_pressure = 0.4
+warning_effect = NodePath("Vent")
+shudder = 0.15
+
+[node name="Vent" type="GPUParticles3D" parent="." unique_id=1732171021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.38, 0.07)
+amount = 16
+lifetime = 0.8
+visibility_aabb = AABB(-1, -0.5, -1, 2, 3, 2)
+process_material = SubResource("ParticleProcessMaterial_ne77w")
+draw_pass_1 = SubResource("QuadMesh_ctd70")

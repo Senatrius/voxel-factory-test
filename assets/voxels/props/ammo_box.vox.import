@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bmlqvnghesrk1"
+path="res://.godot/imported/ammo_box.vox-1bf541f13223be588c2e0330a89f425e.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/ammo_box.vox"
+dest_files=["res://.godot/imported/ammo_box.vox-1bf541f13223be588c2e0330a89f425e.res"]
+
+[params]
+

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://b20bot6syi84l"]
+[gd_scene format=3 uid="uid://by0cthjsrvc6r"]
 
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/spawning/voxel_spawner.gd" id="2_spawner"]
@@ -14,8 +14,11 @@
 [ext_resource type="Resource" uid="uid://dwp0um42gu24e" path="res://data/props/switch_post.tres" id="19_6w0oj"]
 [ext_resource type="Resource" uid="uid://du6to8iayf33g" path="res://data/props/lamp_post.tres" id="20_0mpif"]
 [ext_resource type="Script" uid="uid://gkvle5eovyxm" path="res://game/power/wire.gd" id="21_8uvjw"]
+[ext_resource type="Resource" uid="uid://bae4eouqsxhs1" path="res://data/props/gas_cylinder.tres" id="22_8uvjw"]
 [ext_resource type="Environment" uid="uid://bf3ljwkqmqa7r" path="res://world/environment/factory_environment.tres" id="22_env"]
 [ext_resource type="Shader" uid="uid://befxy1prf6dpg" path="res://world/environment/voxel_floor.gdshader" id="23_floor"]
+[ext_resource type="Resource" uid="uid://63supxdbb0y4" path="res://data/props/fuel_can.tres" id="23_i3n1b"]
+[ext_resource type="Resource" uid="uid://x1jvh3y81o6c" path="res://data/props/ammo_box.tres" id="24_tvg7o"]
 [ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://data/props/chemical_drum.tres" id="25_chem"]
 [ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="26_washer"]
 [ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="27_ac"]
@@ -180,3 +183,25 @@ script = ExtResource("21_8uvjw")
 [node name="CableLampLamp" type="Path3D" parent="Power" unique_id=471798254]
 curve = SubResource("Curve3D_w5dan")
 script = ExtResource("21_8uvjw")
+
+[node name="Hazards" type="Node3D" parent="." unique_id=1709249385]
+
+[node name="GasCylinder" type="Marker3D" parent="Hazards" unique_id=1771505788]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, 6.6)
+script = ExtResource("2_spawner")
+preset = ExtResource("22_8uvjw")
+
+[node name="FuelCanA" type="Marker3D" parent="Hazards" unique_id=531585419]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -1, 0, 7.1)
+script = ExtResource("2_spawner")
+preset = ExtResource("23_i3n1b")
+
+[node name="FuelCanB" type="Marker3D" parent="Hazards" unique_id=1515298689]
+transform = Transform3D(0.81915206, 0, -0.57357645, 0, 1, 0, 0.57357645, 0, 0.81915206, -2.4, 0, 6.1)
+script = ExtResource("2_spawner")
+preset = ExtResource("23_i3n1b")
+
+[node name="AmmoBox" type="Marker3D" parent="Hazards" unique_id=1378637515]
+transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, -0.9, 0, 6.3)
+script = ExtResource("2_spawner")
+preset = ExtResource("24_tvg7o")

@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://wnxqhgjl4d7v"]
+
+[ext_resource type="Script" uid="uid://o2wvraav6drj" path="res://game/hazards/gas_tank_hazard.gd" id="1_npfv6"]
+[ext_resource type="PackedScene" path="res://world/hazards/effects/gas_jet.tscn" id="2_30iyk"]
+[ext_resource type="Resource" uid="uid://gl6u220ghxvc" path="res://data/blasts/gas_cylinder.tres" id="3_tvdsx"]
+[ext_resource type="Resource" uid="uid://bvs5laoe23lvb" path="res://data/parts/gas_cylinder.tres" id="4_nyrb5"]
+[ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="5_r0ooo"]
+
+[sub_resource type="Gradient" id="Gradient_npfv6"]
+colors = PackedColorArray(1, 1, 1, 0.5, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_30iyk"]
+gradient = SubResource("Gradient_npfv6")
+
+[sub_resource type="Curve" id="Curve_tvdsx"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_nyrb5"]
+curve = SubResource("Curve_tvdsx")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_r0ooo"]
+emission_shape = 1
+emission_sphere_radius = 0.01
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 1.2
+initial_velocity_max = 2.0
+gravity = Vector3(0, 0.5, 0)
+damping_min = 1.0
+damping_max = 2.0
+scale_max = 1.8
+scale_curve = SubResource("CurveTexture_nyrb5")
+color_ramp = SubResource("GradientTexture1D_30iyk")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5s5cw"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("5_r0ooo")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_f52jj"]
+material = SubResource("StandardMaterial3D_5s5cw")
+size = Vector2(0.08, 0.08)
+
+[node name="GasCylinderHazard" type="Node3D" unique_id=502736533 node_paths=PackedStringArray("warning_effect")]
+script = ExtResource("1_npfv6")
+jet_scene = ExtResource("2_30iyk")
+blast = ExtResource("3_tvdsx")
+blast_point_voxels = Vector3(10, 55, 10)
+part = ExtResource("4_nyrb5")
+trigger_heat = 0.3
+pressure_rate = 0.5
+warning_pressure = 0.3
+warning_effect = NodePath("Vent")
+shudder = 2.5
+
+[node name="Vent" type="GPUParticles3D" parent="." unique_id=791034064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.5, 0.2)
+amount = 40
+lifetime = 0.8
+visibility_aabb = AABB(-1, -0.5, -1, 2, 3, 2)
+process_material = SubResource("ParticleProcessMaterial_r0ooo")
+draw_pass_1 = SubResource("QuadMesh_f52jj")

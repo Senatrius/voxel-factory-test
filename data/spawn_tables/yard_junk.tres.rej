@@ -1,0 +1,19 @@
+diff a/data/spawn_tables/yard_junk.tres b/data/spawn_tables/yard_junk.tres	(rejected hunks)
+@@ -57,6 +59,16 @@ script = ExtResource("1_wk4j2")
+ preset = ExtResource("10_tyq57")
+ weight = 0.3
+ 
++[sub_resource type="Resource" id="Resource_oskr1"]
++script = ExtResource("1_wk4j2")
++preset = ExtResource("11_ficxw")
++weight = 0.25
++
++[sub_resource type="Resource" id="Resource_83tbo"]
++script = ExtResource("1_wk4j2")
++preset = ExtResource("12_xar8l")
++weight = 0.15
++
+ [resource]
+ script = ExtResource("11_mympt")
+-entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml")])
++entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml"), SubResource("Resource_oskr1"), SubResource("Resource_83tbo")])

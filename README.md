@@ -22,6 +22,8 @@ game/                  Game rules that are not tied to one scene:
   economy/               Wallet and Upgrades autoloads, upgrade definitions, UpgradeId.
   features/              PropFeature: what a prop gets when it spawns (contents, a hinged
                          door, an attached scene such as a device).
+  hazards/               Hazard (heat builds pressure, then it goes off) and its kinds:
+                         ExplosiveHazard, CookOffHazard, GasTankHazard; Blast and BlastDef.
   interaction/           Interactable: anything usable with E.
   power/                 PowerGrid autoload, devices (source, switch, lamp), sockets, wires.
   scrap/                 What scrap is worth: Appraisal, ScrapMaterial, ScrapPart, ScrapPreset.
@@ -32,12 +34,13 @@ data/                  Content, as resources. No code.
   props/                 One ScrapPreset per kind of object (junk, containers, loot).
   materials/  parts/     ScrapMaterial and ScrapPart definitions.
   spawn_tables/          What the junk field drops, what lockers and safes hold.
+  blasts/                BlastDef per kind of bang (fuel can, ammo pop, gas cylinder).
   weathering/            Weathering styles.
   upgrades.tres          The upgrade catalog (shop order).
 player/                Player scene and controller; tools/ holds the torch and grab tool.
 world/                 Things in the world, one folder each: crucible/, parts_bin/,
-                       junk_field/, slag/, power/ (device scenes), environment/ (sky, light,
-                       floor shader).
+                       junk_field/, slag/, power/ (device scenes), hazards/ (hazard scenes,
+                       effects/ explosion and gas jet), environment/ (sky, light, floor shader).
 ui/                    hud/, shop/, debug/, feedback/ (floating world text), theme/.
 levels/                Playable levels, one folder each.
 tests/                 Headless test suite (see Testing).
@@ -72,6 +75,14 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
   player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`.
+- **Hazards.** A hazard scene attached to a prop watches the heat of its dangerous part (cheap:
+  the hottest voxel per chunk, kept by the heat field). Above `trigger_heat`, pressure builds;
+  past `warning_pressure` it vents and shudders; at 1 it goes off. Cutting into the part is a
+  breach: a fuel can blows, ammo cooks off, a cold gas cylinder becomes a rocket (a pressurised
+  one blows). Every bang is a `Blast` (data: `BlastDef`): a crater in nearby voxel bodies, heat
+  that makes things glow, melt and other hazards build pressure (chain reactions), a push on
+  bodies (and on pieces that break off afterwards), knockback and screen shake for the player,
+  and the fireball effect.
 - **Power.** `PowerGrid` (autoload) links `PowerSocket`s: inside devices that conduct (a closed
   switch, a lamp you can chain), and through `Wire`s whose two ends sit on sockets. Sources feed
   the network; everything reached gets `set_powered(true)`. A device only works while its body
@@ -109,6 +120,12 @@ line in voxels, and the axis (right-hand rule: left edge of a front door opens a
 `_on_powered_changed()`), `PowerSocket` markers where cables plug in, and an `Interactable` if
 the player uses it. Its origin is the model's minimum corner, so positions match the voxels.
 Add it to a prop with an `AttachSceneFeature` and set `required_part`. See `world/power/`.
+
+**A hazard.** Give the dangerous part its own colours, map them to a `VoxelPart`, then make a
+scene with an `ExplosiveHazard`, `CookOffHazard` or `GasTankHazard` at its root (origin = the
+model's minimum corner), set its `part`, a `BlastDef` from `data/blasts/` (or a new one), and
+optionally a warning effect node. Attach it with an `AttachSceneFeature`. See
+`world/hazards/`. The HUD marks objects with a live hazard as "explosive!".
 
 **A cable.** Add a `Wire` (a Path3D) to the level and draw it with its first and last points on
 sockets (within 10 cm). It uses `data/props/cable.tres` unless you give it another preset with

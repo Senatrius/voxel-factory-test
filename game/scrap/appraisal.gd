@@ -67,9 +67,15 @@ static func parts(body: VoxelBody) -> Array[PartCondition]:
 	return out
 
 
-## True once the body's parts have been cut free (see SALVAGED_SHARE).
+## True once the body's parts have been cut free (see SALVAGED_SHARE). Only ScrapParts count;
+## other parts (a door, a fuel tank) are worth nothing on their own.
 static func is_salvaged(body: VoxelBody) -> bool:
-	var part_voxels := body.solid_count - body.get_part_count(0)
+	if body.tags == null:
+		return false
+	var part_voxels := 0
+	for slot in range(1, body.tags.parts.size()):
+		if body.tags.parts[slot] is ScrapPart:
+			part_voxels += body.get_part_count(slot)
 	return part_voxels > 0 and part_voxels >= body.solid_count * SALVAGED_SHARE
 
 

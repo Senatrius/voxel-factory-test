@@ -28,6 +28,8 @@ var _last_heated: Dictionary[int, float] = {}
 var _materials: Dictionary[int, ShaderMaterial] = {}
 var _textures: Dictionary[int, ImageTexture] = {}
 var _needs_upload: Dictionary[int, bool] = {}
+## Hottest voxel per chunk as (h0, t0), decaying like a voxel: a cheap "how hot is this chunk".
+var _peaks: Dictionary[int, Vector2] = {}
 
 
 func _init(body: VoxelBody) -> void:
@@ -60,6 +62,76 @@ func get_heat(p: Vector3i) -> float:
 	return data[li] * exp(-cooling_rate * (now() - data[li + 1]))
 
 
+## Heat of the hottest voxel in chunk ci right now (approximate: the hottest written, cooled
+## since). Cheap; for things that react to heat, like hazards.
+func get_chunk_peak(ci: int) -> float:
+	if not _peaks.has(ci):
+		return 0.0
+	var peak := _peaks[ci]
+	return peak.x * exp(-cooling_rate * (now() - peak.y))
+
+
+## Adds heat to every voxel within radius of center (grid units): heat * (1 - distance / radius),
+## so the middle gets all of it. Hot voxels absorb more (PREHEAT_BONUS), materials resist.
+## Returns grid indices of voxels that reached melting point.
+func add_heat_sphere(center: Vector3, radius: float, heat: float) -> PackedInt32Array:
+	var melted := PackedInt32Array()
+	var grid := _body.grid
+	var cells := grid.cells
+	var layout := _body.chunks
+	var lo := Vector3i((center - Vector3.ONE * radius).floor()).max(Vector3i.ZERO)
+	var hi := Vector3i((center + Vector3.ONE * radius).ceil()).min(grid.size - Vector3i.ONE)
+	if lo.x > hi.x or lo.y > hi.y or lo.z > hi.z:
+		return melted
+	var t := now()
+	var cool := cooling_rate
+	var tagged := grid.has_tags()
+	var mats := grid.materials
+	var inv_resist := _inverse_resistance()
+	# Chunk by chunk, skipping empty ones: blasts are big, and most of a hollow object is air.
+	for cz in range(lo.z >> _SHIFT, (hi.z >> _SHIFT) + 1):
+		for cy in range(lo.y >> _SHIFT, (hi.y >> _SHIFT) + 1):
+			for cx in range(lo.x >> _SHIFT, (hi.x >> _SHIFT) + 1):
+				var ci := layout.index(Vector3i(cx, cy, cz))
+				if _body.get_chunk_count(ci) == 0:
+					continue
+				var origin := Vector3i(cx, cy, cz) * _CHUNK
+				var c_lo := origin.max(lo)
+				var c_hi := (origin + Vector3i.ONE * (_CHUNK - 1)).min(hi)
+				var had_data := _data.has(ci)
+				var data := _take(ci)
+				var peak := 0.0
+				var touched := false
+				for z in range(c_lo.z, c_hi.z + 1):
+					for y in range(c_lo.y, c_hi.y + 1):
+						var row := y * grid.stride_y + z * grid.stride_z
+						for x in range(c_lo.x, c_hi.x + 1):
+							var idx := row + x
+							if cells[idx] == VoxelGrid.EMPTY:
+								continue
+							var d := (Vector3(float(x) + 0.5, float(y) + 0.5, float(z) + 0.5) - center).length()
+							if d >= radius:
+								continue
+							var li := ((x & _MASK) + ((y & _MASK) << _SHIFT) + ((z & _MASK) << (_SHIFT * 2))) * 2
+							var h := data[li] * exp(-cool * (t - data[li + 1]))
+							var gain := heat * (1.0 - d / radius) * (inv_resist[mats[idx]] if tagged else 1.0)
+							h += gain * (1.0 + PREHEAT_BONUS * h)
+							if h >= 1.0:
+								melted.append(idx)
+								h = 1.0
+							data[li] = h
+							data[li + 1] = t
+							peak = maxf(peak, h)
+							touched = true
+				if had_data or touched:
+					_data[ci] = data
+				if touched:
+					_needs_upload[ci] = true
+					_last_heated[ci] = t
+					_note_peak(ci, peak, t)
+	return melted
+
+
 ## Adds heat along a short flame: a capsule from `start` along `direction` (unit vector) for
 ## `depth` voxels, all in grid units. Heat fades with distance from the flame axis (spread) and
 ## gently with depth. gain is the heat added to a cold voxel on the axis at the start.
@@ -78,6 +150,7 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 	var dims := _body.chunks.dims
 	var cur_ci := -1
 	var cur := PackedFloat32Array()
+	var cur_peak := 0.0
 	var tagged := grid.has_tags()
 	var mats := grid.materials
 	var inv_resist := _inverse_resistance()
@@ -98,6 +171,8 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 				if ci != cur_ci:
 					if cur_ci >= 0:
 						_data[cur_ci] = cur
+						_note_peak(cur_ci, cur_peak, t)
+					cur_peak = 0.0
 					cur_ci = ci
 					cur = _take(ci)
 					_needs_upload[ci] = true
@@ -111,10 +186,12 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 				if h >= 1.0:
 					melted.append(idx)
 					h = 1.0
+				cur_peak = maxf(cur_peak, h)
 				cur[li] = h
 				cur[li + 1] = t
 	if cur_ci >= 0:
 		_data[cur_ci] = cur
+		_note_peak(cur_ci, cur_peak, t)
 	return melted
 
 
@@ -142,6 +219,7 @@ func add_bath_heat(ci: int, base_y: float, y_per_voxel: Vector3, bath: VoxelBath
 	var wetted := -bath.wetted_height
 	var data := _take(ci)
 	var touched := false
+	var peak := 0.0
 
 	for lz in extent.z:
 		var z := origin.z + lz
@@ -176,12 +254,14 @@ func add_bath_heat(ci: int, base_y: float, y_per_voxel: Vector3, bath: VoxelBath
 				if h >= 1.0:
 					result.melted.append(idx)
 					h = 1.0
+				peak = maxf(peak, h)
 				data[li] = h
 				data[li + 1] = t
 				touched = true
 	if touched:
 		_needs_upload[ci] = true
 		_last_heated[ci] = t
+		_note_peak(ci, peak, t)
 	_data[ci] = data
 
 
@@ -195,6 +275,7 @@ func set_raw(p: Vector3i, h0: float, t0: float) -> void:
 	_data[ci] = data
 	_needs_upload[ci] = true
 	_last_heated[ci] = maxf(_last_heated.get(ci, 0.0), t0)
+	_note_peak(ci, h0, t0)
 
 
 ## Copies heat of voxels now belonging to `piece` (whose grid starts at lo in this grid).
@@ -249,6 +330,7 @@ func expire() -> bool:
 		if t - _last_heated[ci] < fade_time:
 			continue
 		_last_heated.erase(ci)
+		_peaks.erase(ci)
 		_data.erase(ci)
 		_textures.erase(ci)
 		_materials.erase(ci)
@@ -256,6 +338,12 @@ func expire() -> bool:
 		if instance != null:
 			instance.material_override = null
 	return is_hot()
+
+
+## Records heat h written at time t in chunk ci, if it beats the chunk's current peak.
+func _note_peak(ci: int, h: float, t: float) -> void:
+	if h * exp(-cooling_rate * (now() - t)) > get_chunk_peak(ci):
+		_peaks[ci] = Vector2(h, t)
 
 
 ## 1 / heat_resistance_multiplier per material slot of the body (slot 0 = default = 1).

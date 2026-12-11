@@ -2,7 +2,8 @@ class_name Player
 extends CharacterBody3D
 ## First-person player: walking, running, jumping, mouse look and head bob. The tools under the
 ## camera (TorchTool, GrabTool) do the work; other systems find the player through GROUP.
-## Dragging something heavy slows the player down (GrabTool.get_speed_scale).
+## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
+## camera (add_shake) and push the player (knockback).
 
 enum State { IDLE, WALKING, RUNNING, AIR }
 
@@ -23,6 +24,9 @@ const HEAD_BOB_WALK_SPEED := 14.0
 const HEAD_BOB_RUN_SPEED := 22.0
 const HEAD_BOB_WALK_INTENSITY := 0.05
 const HEAD_BOB_RUN_INTENSITY := 0.15
+## How quickly a knockback wears off on the ground and in the air (1/s).
+const KNOCKBACK_GROUND_DECAY := 6.0
+const KNOCKBACK_AIR_DECAY := 0.8
 
 var state := State.IDLE
 
@@ -30,12 +34,14 @@ var _input_direction := Vector2.ZERO
 var _direction := Vector3.ZERO
 var _head_bob_index := 0.0
 var _head_bob_intensity := 0.0
+var _knockback := Vector3.ZERO
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Eyes/Camera3D
 @onready var torch: TorchTool = $Head/Eyes/Camera3D/TorchTool
 @onready var grab: GrabTool = $Head/Eyes/Camera3D/GrabTool
 @onready var interact: InteractTool = $Head/Eyes/Camera3D/InteractTool
+@onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
 @onready var _eyes: Node3D = $Head/Eyes
 
 
@@ -43,6 +49,17 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	camera.fov = FOV
+
+
+## Screen shake, 0..1 (adds up, wears off).
+func add_shake(amount: float) -> void:
+	shake.add_trauma(amount)
+
+
+## Shoves the player (m/s), e.g. away from a blast.
+func knockback(velocity_change: Vector3) -> void:
+	_knockback += Vector3(velocity_change.x, 0.0, velocity_change.z)
+	velocity.y = maxf(velocity.y, 0.0) + velocity_change.y
 
 
 # Unhandled input, so menus see events first.
@@ -74,8 +91,9 @@ func _physics_process(delta: float) -> void:
 
 	var wish := (transform.basis * Vector3(_input_direction.x, 0.0, _input_direction.y)).normalized()
 	_direction = _direction.lerp(wish, weight)
-	velocity.x = _direction.x * speed
-	velocity.z = _direction.z * speed
+	velocity.x = _direction.x * speed + _knockback.x
+	velocity.z = _direction.z * speed + _knockback.z
+	_knockback *= exp(-(KNOCKBACK_GROUND_DECAY if is_on_floor() else KNOCKBACK_AIR_DECAY) * delta)
 
 	move_and_slide()
 
