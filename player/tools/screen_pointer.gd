@@ -52,6 +52,11 @@ func _process(_delta: float) -> void:
 	if screen != null and not is_instance_valid(screen):
 		screen = null
 		_pressing = false
+	elif screen != null and not screen.powered:
+		# Switched off under the cursor, even mid-press.
+		screen.pointer_exit()
+		screen = null
+		_pressing = false
 	if not _pressing and _under_view != screen:
 		if screen != null:
 			screen.pointer_exit()

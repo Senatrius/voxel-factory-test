@@ -68,6 +68,8 @@ func _describe_target() -> String:
 	var body := grab.looked_at
 	if body == null:
 		return ""
+	if body.indestructible:
+		return body.get_display_name()
 	if body.freeze:
 		return "%s  ·  %s of scrap  ·  fixed in place" % [body.get_display_name(), _worth(body)]
 	var danger := "  ·  explosive!" if Hazard.find_on(body) != null else ""

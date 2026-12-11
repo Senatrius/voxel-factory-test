@@ -508,6 +508,7 @@ func create_piece_body() -> VoxelBody:
 	body.density = density
 	body.heat_resistance = heat_resistance
 	body.collision_cell = collision_cell
+	body.indestructible = indestructible
 	body.physics_material_override = physics_material_override
 	body.collision_layer = collision_layer
 	body.collision_mask = collision_mask

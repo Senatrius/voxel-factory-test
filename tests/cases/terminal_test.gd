@@ -1,8 +1,10 @@
 extends TestCase
 ## Screens in the world, with the real player and input: looking at the workshop terminal puts
 ## its cursor on the screen and slows mouse look; the torch button clicks its buttons (buying an
-## upgrade) instead of lighting the torch; a press dragged off the screen doesn't click; and the
-## terminal and the generator can't be cut, blasted or grabbed.
+## upgrade) instead of lighting the torch; a press dragged off the screen doesn't click. The
+## terminal runs on generator power through armoured cables and a junction box, and has its own
+## mains switch behind its cabinet doors. The terminal, its doors, the generator, junction box and
+## armoured cables can't be cut, blasted or grabbed.
 
 var player: Player
 var screen: WorldScreen
@@ -23,8 +25,11 @@ func run() -> void:
 	if screen == null:
 		return
 	await frames(30)
+	check(screen.powered and screen.get_power_level() == 1.0, "the terminal powers up at the start")
 	await use_screen()
 	await drag_off()
+	await generator_power()
+	await mains_switch()
 	await fixtures()
 
 
@@ -89,6 +94,73 @@ func use_screen() -> void:
 	Upgrades.set_level(id, 0)
 
 
+func press_interact() -> void:
+	press(InputActions.INTERACT, true)
+	await frames(2)
+	press(InputActions.INTERACT, false)
+	await frames(2)
+
+
+func generator_power() -> void:
+	var generator := level.find_children("*", "PowerSource", true, false).front() as PowerSource
+	await stand_in_front(0.75)
+	await look_at_uv(Vector2(0.5, 0.5))
+	generator.running = false
+	await frames(30)
+	check(not screen.powered and screen.get_power_level() == 0.0, "stopping the generator turns the screen off")
+	check(not player.pointer.is_pointing() and not screen.is_pointed_at(), "a dark screen can't be pointed at")
+	generator.running = true
+	await frames(40)
+	check(screen.powered and screen.get_power_level() == 1.0 and player.pointer.is_pointing(),
+			"starting it again brings the screen back")
+
+
+## The terminal's own switch sits behind its cabinet doors.
+func mains_switch() -> void:
+	var device := screen.get_parent() as ScreenDevice
+	var terminal := device.get_parent() as VoxelBody
+	var lever := device.get_node("MainsSwitch") as Node3D
+	var doors: Array[HingedDoor] = []
+	for node in terminal.find_children("*", "HingedDoor", false, false):
+		doors.append(node)
+	check(doors.size() == 2, "the terminal has two cabinet doors")
+	await stand_in_front(0.75)
+	# Looking at the screen housing doesn't offer the switch, closed doors hide it.
+	player.head.look_at(terminal.to_global(Vector3(20.0, 84.0, 21.5) * terminal.voxel_size))
+	await frames(3)
+	check(player.interact.focus == null or player.interact.focus.get_parent() != lever,
+			"the switch isn't offered from elsewhere on the terminal")
+	player.head.look_at(lever.global_position)
+	await frames(3)
+	check(player.interact.get_prompt() == "[E] Open", "with the doors shut you see a door ('%s')" % player.interact.get_prompt())
+	for door in doors:
+		player.head.look_at(door.door.global_transform * (door.door.get_extent() * 0.5))
+		await frames(3)
+		await press_interact()
+	await frames(90)
+	var angles := []
+	for door in doors:
+		angles.append(roundi(rad_to_deg(door.get_angle())))
+	note("doors open to %s degrees" % [angles])
+	check(doors.all(func(door: HingedDoor) -> bool: return door.get_angle() > deg_to_rad(80.0)),
+			"both doors open and stay open")
+
+	player.head.look_at(lever.global_position)
+	await frames(3)
+	check(player.interact.get_prompt() == "[E] Switch terminal off", "the switch is behind the doors ('%s')" % player.interact.get_prompt())
+	await press_interact()
+	await frames(20)
+	check(not device.mains_on and not screen.powered and device.powered,
+			"switching it off darkens the screen while power is there")
+	check(player.interact.get_prompt() == "[E] Switch terminal on", "and offers to switch it back on")
+	await press_interact()
+	await frames(40)
+	check(device.mains_on and screen.powered and screen.get_power_level() == 1.0, "switching it on again brings it back")
+	for door in doors:
+		door.close()
+	await frames(60)
+
+
 ## A press on a button that ends off the screen doesn't click it.
 func drag_off() -> void:
 	var pointer := player.pointer
@@ -108,7 +180,7 @@ func drag_off() -> void:
 
 
 func fixtures() -> void:
-	var terminal := screen.get_parent() as VoxelBody
+	var terminal := screen.get_parent().get_parent() as VoxelBody
 	check(terminal != null and terminal.indestructible, "the terminal is indestructible")
 	if terminal == null:
 		return
@@ -135,8 +207,14 @@ func fixtures() -> void:
 	check(is_equal_approx(terminal.mass, mass) and terminal.carve_sphere(door, 0.3) == 0,
 			"blasts and carving leave it whole")
 
-	var generator: VoxelBody = null
+	var fixed := {}
 	for body in bodies():
-		if body.preset != null and body.preset.resource_path == "res://data/props/generator.tres":
-			generator = body
-	check(generator != null and generator.indestructible, "the generator is indestructible")
+		if body.preset != null and body.preset.resource_path.get_file() in ["generator.tres", "junction_box.tres"]:
+			fixed[body.preset.resource_path.get_file()] = body.indestructible
+	check(fixed.get("generator.tres", false) and fixed.get("junction_box.tres", false),
+			"the generator and the junction box are indestructible")
+	for name in ["CableGeneratorJunction", "CableJunctionTerminal"]:
+		var wire := level.find_child(name, true, false) as Wire
+		var middle := wire.global_transform * wire.curve.sample_baked(wire.curve.get_baked_length() * 0.5)
+		check(wire.body.indestructible and wire.body.carve_sphere(middle, 0.1) == 0 and wire.conducts(),
+				"the armoured cable %s can't be cut" % name)

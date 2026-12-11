@@ -11,7 +11,8 @@ to grab and drag (release to drop, release mid-swing to throw, mouse wheel for c
 further), E to use things (switches, doors, the generator), F3 debug overlay, Esc quit. The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
-scrolls.
+scrolls. The terminal runs on the generator (armoured cable through a junction box); its own
+mains switch is behind its cabinet doors.
 
 ## Project layout
 
@@ -46,7 +47,7 @@ player/                Player scene and controller; tools/ holds the torch, grab
 world/                 Things in the world, one folder each: crucible/, parts_bin/,
                        junk_field/, slag/, power/ (device scenes), hazards/ (hazard scenes,
                        effects/ explosion and gas jet), environment/ (sky, light, floor shader),
-                       terminals/ (screen scenes attached to terminal props).
+                       terminals/ (terminal device scenes: screen, mains switch, socket).
 ui/                    hud/, world_screen/ (screens in the world), terminal/ (what terminals
                        show: upgrade panel, money), debug/, feedback/ (floating world text),
                        theme/.
@@ -83,7 +84,9 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   E), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
-  player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`.
+  player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`. Give a
+  small control on a big body a `reach` (meters), so it is only offered when the crosshair hits
+  near it (the terminal's mains switch).
 - **Hazards.** A hazard scene attached to a prop watches the heat of its dangerous part (cheap:
   the hottest voxel per chunk, kept by the heat field). Above `trigger_heat`, pressure builds;
   past `warning_pressure` it vents and shudders; at 1 it goes off. Cutting into the part is a
@@ -108,9 +111,11 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   released. While pointing, the torch stays off and mouse look slows to
   `ScreenPointer.look_sensitivity` (inspector, on the player's ScreenPointer). The world keeps
   running; nothing pauses. The HUD only keeps the crosshair, hints and "+$" gains.
-- **Fixtures** the game can't do without (the workshop terminal, the starting generator) are
-  `indestructible` presets: the torch doesn't light on them, blasts don't carve them and they
-  can't be grabbed. The generator can still be switched off.
+- **Fixtures** the game can't do without (the workshop terminal and its doors, the starting
+  generator, the junction box and armoured cable feeding the terminal) are `indestructible`
+  presets: the torch doesn't light on them, blasts don't carve them and they can't be grabbed.
+  The generator and the terminal can still be switched off. A screen with no power (or switched
+  off) is dark glass and can't be pointed at.
 
 ## Adding things
 
@@ -140,7 +145,10 @@ in the parts bin.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
 line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN;
 a lid hinged on the back top edge opens around LEFT, see `data/props/chest.tres`). Open lids
-should go past 90 degrees so they rest open. A driven door that stops turning (someone in the way) lets go of its motor and swings free;
+should go past 90 degrees so they rest open. Vertical doors bounce off their open stop and drift;
+`hinge_friction` (0.5 is plenty for a small door) holds a stopped door where it was left, while
+a shove still moves it. Keep doors narrow (or use a pair) where the player stands right in
+front of them, or they swing into the player. A driven door that stops turning (someone in the way) lets go of its motor and swings free;
 the player pushes loose bodies they walk into (`Player.PUSH_FORCE`). If the part of the
 cabinet holding the hinge is cut loose (a sawn-off gate post), the hinge moves to that piece
 and the door goes with it. `locked` doors don't open; they have to be cut,
@@ -170,16 +178,25 @@ optionally a warning effect node. Attach it with an `AttachSceneFeature`. See
 **A cable.** Add a `Wire` (a Path3D) to the level and draw it with its first and last points on
 sockets (within 10 cm). It uses `data/props/cable.tres` unless you give it another preset with
 a `VoxelPathSource`. Keep single cables to a few meters; long runs cost memory because the
-cable's grid spans its whole bounding box.
+cable's grid spans its whole bounding box. Straight runs along an axis are cheap however long;
+to turn a corner, end the cable on a junction box (`data/props/junction_box.tres`, two sockets)
+and start the next one there. Lines the game can't do without (the terminal's feed) use
+`data/props/armoured_cable.tres`, which is indestructible.
 
 **A screen.** Make the content as a normal Control scene (its root fills the screen; lay it out
 for the screen's `resolution`, 800x600 by default, with text about 20 px and up). Make a scene
 that instances `ui/world_screen/world_screen.tscn` with `content` set and `screen_size` matching
 the model's screen recess (keep the aspect of `resolution`), and attach it to the prop with an
 `AttachSceneFeature` at the recess, slightly in front of its back face; the screen faces the
-model's +Z. Mark the prop's preset `indestructible` if the game needs it. To offer only some
+model's +Z. Mark the prop's preset `indestructible` if the game needs it. For a screen that
+needs power, make the root of that scene a `ScreenDevice` (a PowerDevice) with the screen as a
+child, a `PowerSocket` where its cable plugs in, and optionally a mains switch: an
+`Interactable` child with a short `reach`, a lever node and an indicator mesh (an OmniLight3D
+under the indicator glows with it). See `world/terminals/workshop_terminal_device.tscn`. The
+screen's look (glass, glow, faint scanlines, CRT power on/off) is
+`ui/world_screen/world_screen.gdshader`. To offer only some
 upgrades, instance `ui/terminal/upgrade_panel.tscn` and fill `upgrade_ids`. See
-`world/terminals/workshop_screen.tscn` and `data/props/workshop_terminal.tres`.
+`world/terminals/workshop_terminal_device.tscn` and `data/props/workshop_terminal.tres`.
 
 **An upgrade.** Add an `UpgradeDef` to `data/upgrades.tres` (it shows up on the terminal). If code
 needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with

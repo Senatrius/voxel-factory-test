@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://bddesvpyhu5h1"]
+
+[ext_resource type="Script" uid="uid://ctdsd11tdn7pj" path="res://game/power/power_device.gd" id="1_device"]
+[ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="2_socket"]
+
+[node name="JunctionDevice" type="Node3D" unique_id=1516780812]
+script = ExtResource("1_device")
+
+[node name="SocketLeft" type="Marker3D" parent="." unique_id=2038397710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0.08)
+script = ExtResource("2_socket")
+
+[node name="SocketRight" type="Marker3D" parent="." unique_id=2130967341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.03, 0.08)
+script = ExtResource("2_socket")

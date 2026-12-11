@@ -8,8 +8,12 @@ extends Node3D
 ##
 ## The screen faces +Z and is centred on this node. Content is laid out for `resolution` pixels;
 ## keep text large enough to read at arm's length (about 20 px and up at 800x600).
+##
+## `powered` switches it on and off (a ScreenDevice does that from the power network): off, it is
+## dark glass that can't be pointed at, and its content stops rendering.
 
 const GROUP := &"world_screen"
+const SHADER := preload("res://ui/world_screen/world_screen.gdshader")
 
 ## Control scene shown on the screen. Its root fills the screen.
 @export var content: PackedScene
@@ -22,6 +26,16 @@ const GROUP := &"world_screen"
 @export var max_update_distance := 12.0
 ## Physics layer of the hit area that ScreenPointer aims at. Only rays look for it.
 @export_flags_3d_physics var hit_layer := 128
+## Seconds the picture takes to open up when power comes, and to collapse when it goes.
+@export var power_on_time := 0.45
+@export var power_off_time := 0.2
+
+## Whether the screen is on. Setting it plays the power on/off effect (see set_powered).
+var powered: bool:
+	get:
+		return _powered
+	set(value):
+		set_powered(value)
 
 ## The instanced content, or null without content.
 var content_root: Control
@@ -29,7 +43,11 @@ var content_root: Control
 ## Where the pointer is on the content (pixels), or off-screen.
 var _pointer_position := Vector2(-1.0, -1.0)
 var _buttons: int = 0
-var _material := StandardMaterial3D.new()
+var _powered := true
+var _material := ShaderMaterial.new()
+## Shown power level, 0..1 (animated towards powered).
+var _power_level := 1.0
+var _power_tween: Tween
 
 @onready var _viewport: SubViewport = $Viewport
 @onready var _surface: MeshInstance3D = $Surface
@@ -50,10 +68,9 @@ func _ready() -> void:
 	var quad := QuadMesh.new()
 	quad.size = screen_size
 	_surface.mesh = quad
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material.albedo_texture = _viewport.get_texture()
-	# Viewport textures have no mipmaps.
-	_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	_material.shader = SHADER
+	_material.set_shader_parameter(&"content", _viewport.get_texture())
+	_material.set_shader_parameter(&"resolution", Vector2(resolution))
 	_surface.material_override = _material
 
 	var box := BoxShape3D.new()
@@ -62,12 +79,28 @@ func _ready() -> void:
 	_hit_shape.position = Vector3(0.0, 0.0, -0.004)
 	_hit.collision_layer = hit_layer
 	_cursor.visible = false
+	_apply_power(false)
 
 
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var near := camera != null and camera.global_position.distance_to(global_position) <= max_update_distance
-	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if near else SubViewport.UPDATE_DISABLED
+	var showing := _power_level > 0.0
+	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if near and showing else SubViewport.UPDATE_DISABLED
+
+
+## Turns the screen on or off; animate false skips the power on/off effect.
+func set_powered(value: bool, animate := true) -> void:
+	if value == _powered and (animate or _power_level == (1.0 if value else 0.0)):
+		return
+	_powered = value
+	if is_node_ready():
+		_apply_power(animate)
+
+
+## Shown power level, 0 (dark) to 1 (fully on); between while switching.
+func get_power_level() -> float:
+	return _power_level
 
 
 ## The point on the screen (0..1 from the top left corner) under a world position on its plane.
@@ -138,6 +171,25 @@ func pointer_wheel(up: bool) -> void:
 	var button := MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
 	pointer_button(button, true)
 	pointer_button(button, false)
+
+
+func _apply_power(animate: bool) -> void:
+	# Can't be pointed at while off; the pointer lets go on its next check.
+	_hit_shape.disabled = not _powered
+	if _power_tween != null:
+		_power_tween.kill()
+	var target := 1.0 if _powered else 0.0
+	if not animate:
+		_set_power_level(target)
+		return
+	var duration := (power_on_time if _powered else power_off_time) * absf(target - _power_level)
+	_power_tween = create_tween()
+	_power_tween.tween_method(_set_power_level, _power_level, target, duration)
+
+
+func _set_power_level(value: float) -> void:
+	_power_level = value
+	_material.set_shader_parameter(&"power", value)
 
 
 func pointer_exit() -> void:

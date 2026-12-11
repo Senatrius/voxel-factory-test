@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bj1e5i54y2twl"
+path="res://.godot/imported/junction_box.vox-f697744d22d23b5347b190b2f7707883.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/junction_box.vox"
+dest_files=["res://.godot/imported/junction_box.vox-f697744d22d23b5347b190b2f7707883.res"]
+
+[params]

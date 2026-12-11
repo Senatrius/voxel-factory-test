@@ -31,6 +31,9 @@ const MIN_HINGE_SHARE := 0.25
 var door: VoxelBody
 var open_angle := deg_to_rad(105.0)
 var locked := false
+## Impulse per physics step the hinge resists turning with when not driven (see
+## HingedDoorFeature.hinge_friction). 0: swings freely.
+var friction := 0.0
 
 var _joint: HingeJoint3D
 var _interactable: Interactable
@@ -156,18 +159,24 @@ func _drive(direction: int) -> void:
 	_stall_angle = get_angle()
 	_stall_time = 0.0
 	_joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, true)
+	_joint.set_param(HingeJoint3D.PARAM_MOTOR_MAX_IMPULSE, MOTOR_IMPULSE)
 	_joint.set_param(HingeJoint3D.PARAM_MOTOR_TARGET_VELOCITY, MOTOR_SPEED * direction)
 	door.sleeping = false
 	(get_parent() as VoxelBody).sleeping = false
 	_update_prompt()
 
 
-## Leaves an open door swinging freely within its limits.
+## Leaves an open door swinging within its limits: freely, or held by the hinge's friction.
 func _stop() -> void:
 	_moving = 0
 	if not is_attached():
 		return
-	_joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, false)
+	if friction > 0.0:
+		# A motor that wants no motion and gives up past `friction`: friction in the hinge.
+		_joint.set_param(HingeJoint3D.PARAM_MOTOR_TARGET_VELOCITY, 0.0)
+		_joint.set_param(HingeJoint3D.PARAM_MOTOR_MAX_IMPULSE, friction)
+	else:
+		_joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, false)
 	_update_prompt()
 
 

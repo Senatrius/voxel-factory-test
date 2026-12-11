@@ -2,27 +2,52 @@
 
 [ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_feat"]
 [ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="2_attach"]
-[ext_resource type="PackedScene" uid="uid://dqo40s4fgdlrq" path="res://world/terminals/workshop_screen.tscn" id="3_screen"]
+[ext_resource type="PackedScene" uid="uid://dr8767yfe00b1" path="res://world/terminals/workshop_terminal_device.tscn" id="3_device"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_preset"]
-[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="5_rg3yc"]
 [ext_resource type="Resource" uid="uid://c5k075gnsn0kv" path="res://assets/voxels/props/workshop_terminal.vox" id="5_vox"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_src"]
-[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_2gq24"]
 [ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="7_weather"]
+[ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="8_door"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="8_yxv3q"]
+[ext_resource type="Resource" uid="uid://3cup2dhyul5d" path="res://data/parts/terminal_door_left.tres" id="9_door_part"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="10_part"]
+[ext_resource type="Resource" uid="uid://c27fnowfgycdc" path="res://data/parts/terminal_door_right.tres" id="11_door_right"]
 
-[sub_resource type="Resource" id="Screen"]
+[sub_resource type="Resource" id="Device"]
 script = ExtResource("2_attach")
-scene = ExtResource("3_screen")
-position_voxels = Vector3(20, 70, 21.1)
+scene = ExtResource("3_device")
+
+[sub_resource type="Resource" id="DoorLeft"]
+script = ExtResource("8_door")
+door_part = ExtResource("9_door_part")
+hinge_voxels = Vector3(5, 0, 22)
+open_degrees = 95.0
+hinge_friction = 0.5
+
+[sub_resource type="Resource" id="DoorRight"]
+script = ExtResource("8_door")
+door_part = ExtResource("11_door_right")
+hinge_voxels = Vector3(35, 0, 22)
+hinge_axis = Vector3(0, 1, 0)
+open_degrees = 95.0
+hinge_friction = 0.5
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")
 model = ExtResource("5_vox")
 protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("10_part")]({
+8: ExtResource("9_door_part"),
+9: ExtResource("9_door_part"),
+10: ExtResource("9_door_part"),
+15: ExtResource("11_door_right"),
+16: ExtResource("11_door_right"),
+17: ExtResource("11_door_right")
+})
 
 [resource]
 script = ExtResource("4_preset")
-features = Array[ExtResource("1_feat")]([SubResource("Screen")])
+features = Array[ExtResource("1_feat")]([SubResource("Device"), SubResource("DoorLeft"), SubResource("DoorRight")])
 display_name = "Workshop terminal"
 source = SubResource("Source")
 weathering = ExtResource("7_weather")

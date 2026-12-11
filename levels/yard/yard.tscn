@@ -29,6 +29,8 @@
 [ext_resource type="Resource" uid="uid://b4yfj51rk70i2" path="res://data/props/pylon.tres" id="42_pylon"]
 [ext_resource type="Resource" uid="uid://b6qxa7pp7x05f" path="res://data/props/fence.tres" id="43_fence"]
 [ext_resource type="Resource" uid="uid://hc0075nrm3fc" path="res://data/props/workshop_terminal.tres" id="44_terminal"]
+[ext_resource type="Resource" uid="uid://btqlf2l7hr1mc" path="res://data/props/junction_box.tres" id="45_junction"]
+[ext_resource type="Resource" uid="uid://b3l6aks4gh58g" path="res://data/props/armoured_cable.tres" id="46_armoured"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -66,6 +68,20 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_terminal_feed_a"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 2.6, 0.03, 6.1, 0, 0, 0, 0, 0, 0, 5.13, 0.03, 6.4),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_terminal_feed_b"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.37, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.62, 0.03, 2.8, 0, 0, 0, 0, 0, 0, 5.84, 0.03, -0.7, 0, 0, 0, 0, 0, 0, 5.87, 0.12, -0.905),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
 
 [node name="Yard" type="Node3D" unique_id=97043590]
 
@@ -246,3 +262,19 @@ transform = Transform3D(0.656059, 0, -0.75471, 0, 1, 0, 0.75471, 0, 0.656059, 5.
 script = ExtResource("2_spawner")
 preset = ExtResource("44_terminal")
 anchored = true
+
+[node name="TerminalJunction" type="Marker3D" parent="Terminals" unique_id=423643593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.25, 0, 6.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("45_junction")
+anchored = true
+
+[node name="CableGeneratorJunction" type="Path3D" parent="Terminals" unique_id=214505688]
+curve = SubResource("Curve3D_terminal_feed_a")
+script = ExtResource("21_8uvjw")
+preset = ExtResource("46_armoured")
+
+[node name="CableJunctionTerminal" type="Path3D" parent="Terminals" unique_id=295688847]
+curve = SubResource("Curve3D_terminal_feed_b")
+script = ExtResource("21_8uvjw")
+preset = ExtResource("46_armoured")

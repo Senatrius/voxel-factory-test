@@ -430,20 +430,45 @@ def fence_gate():
 
 
 def workshop_terminal():
-    # A kiosk: cabinet, desk ledge, upright screen housing. The screen (a WorldScreen scene, see
-    # data/props/workshop_terminal.tres) sits on the back of a shallow recess, x 4-35, y 58-81,
-    # front face at z 21, centre about 1.4 m up so it is read looking only a little down.
+    # A kiosk: cabinet with a door, desk ledge, upright screen housing. The screen (a WorldScreen
+    # in world/terminals/workshop_terminal_device.tscn) sits on the back of a shallow recess,
+    # x 4-35, y 58-81, front face at z 21, centre about 1.4 m up. Two cabinet doors, each its own
+    # part (left: indices 8 to 10, right: 15 to 17), sit on the front of the frame overlapping the
+    # opening by a voxel, hinged on their back outer edges so they swing clear; narrow, so they
+    # don't sweep into the player standing at the desk. Behind them the mains breaker panel
+    # (index 12) with a warning label (index 14). Power comes in through the conduit stub on the
+    # right side (index 13).
     m = Model(40, 88, 26)
-    body, dark, bezel, steel, stripe, key, back = (m.color(c) for c in [
-        (66, 82, 74), (34, 36, 38), (44, 47, 48), (122, 124, 128), (200, 168, 42), (150, 150, 146), (10, 12, 12)])
+    body, dark, bezel, steel, stripe, key, back, door, door_trim, handle, inside, breaker, conduit, label, door_r, door_r_trim, handle_r = (m.color(c) for c in [
+        (66, 82, 74), (34, 36, 38), (44, 47, 48), (122, 124, 128), (200, 168, 42), (150, 150, 146), (10, 12, 12),
+        (70, 87, 79), (40, 50, 46), (150, 152, 156), (52, 56, 56), (170, 176, 180), (24, 24, 26), (214, 180, 40),
+        (70, 87, 80), (40, 50, 47), (150, 152, 157)])
     m.box(1, 0, 1, 38, 3, 24, dark)                                                    # plinth
     for x in range(1, 39, 6): m.box(x, 1, 24, x + 2, 2, 24, stripe)                    # warning stripes
-    m.box(2, 4, 2, 37, 47, 21, body)                                                   # cabinet
-    m.box(4, 8, 22, 35, 43, 22, body)                                                  # door panel
-    m.ring(4, 8, 22, 35, 22, dark); m.ring(4, 43, 22, 35, 22, dark)
-    m.box(4, 8, 22, 4, 43, 22, dark); m.box(35, 8, 22, 35, 43, 22, dark)
-    m.box(31, 24, 23, 32, 28, 23, steel)                                               # handle
-    for y in range(12, 40, 3): m.box(0 + 1, y, 6, 1, y, 17, dark); m.box(38, y, 6, 38, y, 17, dark)   # side vents
+    # Cabinet: 2-thick walls around a cavity, a front frame round the door opening.
+    m.box(2, 4, 2, 37, 47, 21, body)
+    for x in range(4, 36):
+        for y in range(6, 46):
+            for z in range(4, 22): m.clear(x, y, z)
+    m.box(4, 6, 20, 5, 45, 21, body); m.box(34, 6, 20, 35, 45, 21, body)              # frame sides
+    m.box(4, 6, 20, 35, 7, 21, body); m.box(4, 44, 20, 35, 45, 21, body)               # frame bottom, top
+    m.box(4, 6, 3, 35, 45, 3, inside)                                                  # inner faces
+    m.box(4, 5, 4, 35, 5, 19, inside); m.box(4, 46, 4, 35, 46, 19, inside)
+    m.box(3, 6, 4, 3, 45, 19, inside); m.box(36, 6, 4, 36, 45, 19, inside)
+    for y in range(12, 40, 3): m.box(1, y, 6, 1, y, 17, dark); m.box(38, y, 6, 38, y, 17, dark)   # side vents
+    # Doors (parts): on the frame's face, trimmed edges, vent slots, handles by the middle.
+    for (x0, x1, fill, trim, grip, hx) in ((5, 19, door, door_trim, handle, 17), (20, 34, door_r, door_r_trim, handle_r, 22)):
+        m.box(x0, 7, 22, x1, 44, 22, fill)
+        for x in range(x0, x1 + 1): m.set(x, 7, 22, trim); m.set(x, 44, 22, trim)
+        for y in range(7, 45): m.set(x0, y, 22, trim); m.set(x1, y, 22, trim)
+        for y in range(34, 41, 2): m.box(x0 + 3, y, 22, x1 - 3, y, 22, trim)
+        m.box(hx, 22, 23, hx, 29, 23, grip)
+    # Inside: the mains breaker panel on the back wall, and the feed from the side inlet.
+    # Low on the wall, where it can be seen past the desk ledge from standing height.
+    m.box(13, 12, 4, 26, 27, 6, breaker)
+    m.box(15, 24, 7, 24, 26, 7, label)                                                 # warning label
+    m.box(27, 16, 4, 35, 17, 5, conduit)
+    m.box(38, 5, 11, 39, 7, 13, conduit)                                               # inlet stub, right side
     m.box(0, 48, 0, 39, 50, 25, steel)                                                 # desk ledge
     m.box(6, 51, 15, 15, 51, 21, dark)                                                 # keypad
     for kx in range(7, 15, 3):
@@ -452,7 +477,18 @@ def workshop_terminal():
     for x in range(4, 36):
         for y in range(58, 82):
             m.clear(x, y, 21); m.set(x, y, 20, back)
+    m.box(3, 57, 21, 36, 57, 21, steel); m.box(3, 82, 21, 36, 82, 21, steel)           # bezel rims
+    m.box(3, 57, 21, 3, 82, 21, steel); m.box(36, 57, 21, 36, 82, 21, steel)
     m.box(1, 86, 4, 38, 87, 24, body)                                                  # hood
+    return m
+
+def junction_box():
+    # A small box on the ground joining two cables; conduit stubs on both sides at socket height.
+    m = Model(12, 10, 8)
+    box, lid, conduit = (m.color(c) for c in [(150, 128, 52), (120, 102, 42), (24, 24, 26)])
+    m.box(2, 0, 1, 9, 8, 6, box)
+    m.box(2, 9, 1, 9, 9, 6, lid)
+    m.box(0, 0, 3, 1, 2, 4, conduit); m.box(10, 0, 3, 11, 2, 4, conduit)
     return m
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
@@ -475,6 +511,7 @@ shelving().save(os.path.join(out, "shelving.vox"))
 chest().save(os.path.join(out, "chest.vox"))
 cash_wad().save(os.path.join(out, "cash_wad.vox"))
 workshop_terminal().save(os.path.join(out, "workshop_terminal.vox"))
+junction_box().save(os.path.join(out, "junction_box.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

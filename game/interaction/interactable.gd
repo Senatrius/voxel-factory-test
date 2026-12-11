@@ -13,6 +13,10 @@ const _META := &"interactables"
 ## Text shown with the key, e.g. "Turn on".
 @export var prompt := "Use"
 @export var enabled := true
+## Only used when the crosshair hits its body within this distance of it (meters); 0 = anywhere
+## on the body. For a small control on a big body (a switch inside a cabinet), so looking at
+## the rest of the body doesn't offer it.
+@export var reach := 0.0
 
 var _body: CollisionObject3D
 
@@ -27,6 +31,8 @@ static func find(collider: Object, point: Vector3) -> Interactable:
 		if not is_instance_valid(item) or not item.enabled:
 			continue
 		var distance := item.global_position.distance_squared_to(point)
+		if item.reach > 0.0 and distance > item.reach * item.reach:
+			continue
 		if distance < best_distance:
 			best = item
 			best_distance = distance
