@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dlvp2txyrcuaq"
+path="res://.godot/imported/shipping_container_doors.vox-c626eaeb793aa82da6464965b1688151.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/shipping_container_doors.vox"
+dest_files=["res://.godot/imported/shipping_container_doors.vox-c626eaeb793aa82da6464965b1688151.res"]
+
+[params]
+

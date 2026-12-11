@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://qd6w1bhexsbj"]
+
+[ext_resource type="Script" uid="uid://bj1ln77crhdma" path="res://ui/shop/upgrade_menu.gd" id="1_dnplb"]
+
+[node name="UpgradeMenu" type="CanvasLayer" unique_id=1098127526]
+process_mode = 3
+layer = 10
+visible = false
+script = ExtResource("1_dnplb")
+
+[node name="Shade" type="ColorRect" parent="." unique_id=1302158421]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="Panel" type="PanelContainer" parent="Shade" unique_id=284496850]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_right = 380.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Shade/Panel" unique_id=1979065900]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Column" type="VBoxContainer" parent="Shade/Panel/Margin" unique_id=322981358]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Shade/Panel/Margin/Column" unique_id=1020711261]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Shade/Panel/Margin/Column/Header" unique_id=1759799723]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ShopTitle"
+text = "Workshop"
+
+[node name="Money" type="Label" parent="Shade/Panel/Margin/Column/Header" unique_id=1118286390]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ShopMoney"
+
+[node name="Separator" type="HSeparator" parent="Shade/Panel/Margin/Column" unique_id=2099286570]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Shade/Panel/Margin/Column" unique_id=1403577340]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Footer" type="Label" parent="Shade/Panel/Margin/Column" unique_id=1989512409]
+layout_mode = 2
+theme_type_variation = &"ShopFooter"
+text = "Tab or Esc to close"
+horizontal_alignment = 1

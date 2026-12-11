@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://ckd353j2kulep"]
+
+[ext_resource type="Script" uid="uid://p0ajnstn8ew7" path="res://ui/debug/debug_overlay.gd" id="1_uomc5"]
+
+[node name="DebugOverlay" type="CanvasLayer" unique_id=186404683]
+script = ExtResource("1_uomc5")
+
+[node name="Stats" type="Label" parent="." unique_id=862572982]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 700.0
+offset_bottom = 260.0
+theme_type_variation = &"DebugText"

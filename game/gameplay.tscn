@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://bq14wv2qy4r0v"]
+
+[ext_resource type="Script" uid="uid://ctpu03mv6w0et" path="res://game/gameplay.gd" id="1_tstrk"]
+[ext_resource type="Script" uid="uid://m0ixfoijv6t2" path="res://world/slag/slag_beads.gd" id="2_4r71l"]
+[ext_resource type="Script" uid="uid://4310tnbdssm6" path="res://ui/feedback/feedback_layer.gd" id="3_o5wf0"]
+[ext_resource type="PackedScene" path="res://ui/hud/game_hud.tscn" id="4_l3qh0"]
+[ext_resource type="PackedScene" path="res://ui/shop/upgrade_menu.tscn" id="5_fqi3m"]
+[ext_resource type="PackedScene" path="res://ui/debug/debug_overlay.tscn" id="6_clu3b"]
+
+[node name="Gameplay" type="Node" unique_id=2112101781]
+script = ExtResource("1_tstrk")
+
+[node name="SlagBeads" type="Node3D" parent="." unique_id=2091614549]
+script = ExtResource("2_4r71l")
+
+[node name="Feedback" type="Node3D" parent="." unique_id=949062661]
+script = ExtResource("3_o5wf0")
+
+[node name="GameHud" parent="." unique_id=1208419539 instance=ExtResource("4_l3qh0")]
+
+[node name="UpgradeMenu" parent="." unique_id=1098127526 instance=ExtResource("5_fqi3m")]
+
+[node name="DebugOverlay" parent="." unique_id=186404683 instance=ExtResource("6_clu3b")]

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://e0f12vhwo1wu"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_073rj"]
+
+[resource]
+script = ExtResource("1_073rj")
+value = 28.0
+display_name = "Washer motor"

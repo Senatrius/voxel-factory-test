@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://bd0xujtxd6d1q"]
+
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="1_7adeo"]
+[ext_resource type="Resource" uid="uid://cc5astu8bykus" path="res://data/props/toolbox.tres" id="2_ymvau"]
+[ext_resource type="Resource" uid="uid://cf5pwgf20257w" path="res://data/props/radio.tres" id="3_jm5jl"]
+[ext_resource type="Resource" uid="uid://sp1lh2lpvc3i" path="res://data/props/cash_box.tres" id="4_dkl6j"]
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="5_nk12t"]
+
+[sub_resource type="Resource" id="Resource_8x4mt"]
+script = ExtResource("1_7adeo")
+preset = ExtResource("2_ymvau")
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_t4540"]
+script = ExtResource("1_7adeo")
+preset = ExtResource("3_jm5jl")
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_53f08"]
+script = ExtResource("1_7adeo")
+preset = ExtResource("4_dkl6j")
+weight = 0.6
+
+[resource]
+script = ExtResource("5_nk12t")
+entries = Array[ExtResource("1_7adeo")]([SubResource("Resource_8x4mt"), SubResource("Resource_t4540"), SubResource("Resource_53f08")])
+empty_chance = 0.4

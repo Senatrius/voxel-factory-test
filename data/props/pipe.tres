@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://cat68gbuih0m0"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://2hpmhfmfh006" path="res://voxel/sources/voxel_cylinder_source.gd" id="2_cylinder"]
+[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="9_weathering"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_cylinder")
+height = 28
+cap_bottom = false
+cap_top = false
+color = Color(0.45, 0.3, 0.2, 1)
+bands = PackedFloat32Array()
+
+[resource]
+script = ExtResource("1_preset")
+display_name = "Rusty pipe"
+source = SubResource("Source")
+weathering = ExtResource("9_weathering")
+density = 1800.0

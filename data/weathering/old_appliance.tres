@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="VoxelWeathering" format=3 uid="uid://bk1qdhi44g5ci"]
+
+[ext_resource type="Script" uid="uid://ci82b427dp2vu" path="res://voxel/weathering/voxel_weathering.gd" id="1_tcg2j"]
+
+[resource]
+resource_name = "Old appliance"
+script = ExtResource("1_tcg2j")
+seed = 11
+rust_amount = 0.34
+crevice_bias = 0.55
+seam_bias = 0.45
+edge_bias = 0.15
+roughness = 0.75
+chip_amount = 0.45
+grime_amount = 0.6
+protected_indices = PackedInt32Array()

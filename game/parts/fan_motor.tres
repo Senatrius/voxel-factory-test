@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://dyc67g68dx736"]
-
-[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/voxel_part.gd" id="1_ep5bg"]
-
-[resource]
-script = ExtResource("1_ep5bg")
-display_name = "Fan motor"
-value = 15.0

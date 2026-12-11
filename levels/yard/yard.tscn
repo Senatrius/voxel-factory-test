@@ -1,0 +1,119 @@
+[gd_scene format=3 uid="uid://bw2ulvmopd3ms"]
+
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/spawning/voxel_spawner.gd" id="2_spawner"]
+[ext_resource type="Resource" uid="uid://eh0wep4vgopd" path="res://data/props/old_safe.tres" id="5_hd45g"]
+[ext_resource type="Resource" uid="uid://bst1yqoenvjpa" path="res://data/props/steel_block.tres" id="6_08nny"]
+[ext_resource type="Resource" uid="uid://btm6xxgvnr62u" path="res://data/props/shipping_container.tres" id="7_abo15"]
+[ext_resource type="PackedScene" uid="uid://ivs6iocoeq3h" path="res://world/crucible/crucible.tscn" id="9_crucible"]
+[ext_resource type="Script" uid="uid://bxjrx4ipdq0e6" path="res://world/junk_field/junk_field.gd" id="13_junk"]
+[ext_resource type="Resource" uid="uid://b0olkaaj5hd7m" path="res://data/spawn_tables/yard_junk.tres" id="16_qfcnn"]
+[ext_resource type="PackedScene" uid="uid://bq14wv2qy4r0v" path="res://game/gameplay.tscn" id="17_mnn08"]
+[ext_resource type="Resource" uid="uid://dy2i1276l4d30" path="res://data/props/oil_drum.tres" id="18_drum"]
+[ext_resource type="Environment" uid="uid://bf3ljwkqmqa7r" path="res://world/environment/factory_environment.tres" id="22_env"]
+[ext_resource type="Shader" uid="uid://befxy1prf6dpg" path="res://world/environment/voxel_floor.gdshader" id="23_floor"]
+[ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://data/props/chemical_drum.tres" id="25_chem"]
+[ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="26_washer"]
+[ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="27_ac"]
+[ext_resource type="Resource" uid="uid://bv7ixpwg82uve" path="res://data/props/locker.tres" id="28_locker"]
+[ext_resource type="PackedScene" uid="uid://bd07qu0pxfdx0" path="res://world/parts_bin/parts_bin.tscn" id="30_bin"]
+
+[sub_resource type="BoxShape3D" id="Floor_shape"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="ShaderMaterial" id="Floor_material"]
+render_priority = 0
+shader = ExtResource("23_floor")
+shader_parameter/concrete = null
+shader_parameter/stain = null
+shader_parameter/cell_size = null
+shader_parameter/stain_scale = null
+shader_parameter/wet_amount = null
+
+[sub_resource type="BoxMesh" id="Floor_mesh"]
+material = SubResource("Floor_material")
+size = Vector3(40, 1, 40)
+
+[node name="Yard" type="Node3D" unique_id=97043590]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1938251086]
+environment = ExtResource("22_env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1818701792]
+transform = Transform3D(-0.7894, 0.1659, -0.5911, 0, 0.9628, 0.2702, 0.6139, 0.2133, -0.76, 0, 8, 0)
+light_color = Color(1, 0.8, 0.6, 1)
+light_energy = 2.2
+light_angular_distance = 1.0
+shadow_enabled = true
+directional_shadow_max_distance = 40.0
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1946317475]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=440061429]
+shape = SubResource("Floor_shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=750628593]
+mesh = SubResource("Floor_mesh")
+
+[node name="Player" parent="." unique_id=1107581563 instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.05, 5)
+
+[node name="Safe" type="Marker3D" parent="." unique_id=279867746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1)
+script = ExtResource("2_spawner")
+preset = ExtResource("5_hd45g")
+
+[node name="Cube" type="Marker3D" parent="." unique_id=179309325]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0, 2.6)
+script = ExtResource("2_spawner")
+preset = ExtResource("6_08nny")
+
+[node name="Container" type="Marker3D" parent="." unique_id=972491572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -3.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("7_abo15")
+anchored = true
+
+[node name="Crucible" parent="." unique_id=1303227219 instance=ExtResource("9_crucible")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
+
+[node name="PartsBin" parent="." unique_id=221269804 instance=ExtResource("30_bin")]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 4.1, 0, 3.7)
+
+[node name="Showcase" type="Node3D" parent="." unique_id=883646225]
+
+[node name="WashingMachine" type="Marker3D" parent="Showcase" unique_id=202825867]
+transform = Transform3D(0.342, 0, -0.94, 0, 1, 0, 0.94, 0, 0.342, 6.2, 0, 4.6)
+script = ExtResource("2_spawner")
+preset = ExtResource("26_washer")
+
+[node name="AcUnit" type="Marker3D" parent="Showcase" unique_id=1292421251]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.6, 0, 3.3)
+script = ExtResource("2_spawner")
+preset = ExtResource("27_ac")
+
+[node name="Locker" type="Marker3D" parent="Showcase" unique_id=166927641]
+transform = Transform3D(-0.342, 0, -0.94, 0, 1, 0, 0.94, 0, -0.342, 6.9, 0, 2.1)
+script = ExtResource("2_spawner")
+preset = ExtResource("28_locker")
+
+[node name="OilDrum" type="Marker3D" parent="Showcase" unique_id=1582954916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.9, 0, 5.7)
+script = ExtResource("2_spawner")
+preset = ExtResource("18_drum")
+
+[node name="ChemicalDrum" type="Marker3D" parent="Showcase" unique_id=905802195]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 6.6, 0, 6.2)
+script = ExtResource("2_spawner")
+preset = ExtResource("25_chem")
+
+[node name="JunkField" type="Node3D" parent="." unique_id=35384986 node_paths=PackedStringArray("keep_clear")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
+script = ExtResource("13_junk")
+table = ExtResource("16_qfcnn")
+inner_radius = 1.0
+outer_radius = 3.0
+keep_clear = [NodePath("../Crucible"), NodePath("../Player"), NodePath("../PartsBin")]
+
+[node name="Gameplay" parent="." unique_id=2112101781 instance=ExtResource("17_mnn08")]

@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://cja0vw80wlg12"]
-
-[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/voxel_part.gd" id="1_yw14w"]
-
-[resource]
-script = ExtResource("1_yw14w")
-display_name = "Cash box"
-value = 60.0
-min_integrity = 0.5

@@ -1,7 +1,7 @@
-[gd_scene format=3 uid="uid://ivs6iocoeq3h"]
+[gd_scene format=3 uid="uid://k8er382eul1t"]
 
-[ext_resource type="Script" uid="uid://bng1wxyanahbu" path="res://world/crucible.gd" id="1_crucible"]
-[ext_resource type="Shader" uid="uid://gov4g6ivs80r" path="res://world/molten_metal.gdshader" id="2_molten"]
+[ext_resource type="Script" path="res://world/crucible.gd" id="1_crucible"]
+[ext_resource type="Shader" path="res://world/molten_metal.gdshader" id="2_molten"]
 
 [sub_resource type="BoxShape3D" id="Side_shape"]
 size = Vector3(0.1, 1, 1)
@@ -28,11 +28,11 @@ size = Vector3(1, 0.1, 1)
 [sub_resource type="ShaderMaterial" id="Molten_material"]
 render_priority = 0
 shader = ExtResource("2_molten")
-shader_parameter/hot_color = null
-shader_parameter/crust_color = null
-shader_parameter/energy = null
-shader_parameter/scale = null
-shader_parameter/flow_speed = null
+shader_parameter/hot_color = Color(1, 0.42, 0.08, 1)
+shader_parameter/crust_color = Color(0.35, 0.08, 0.02, 1)
+shader_parameter/energy = 1.8
+shader_parameter/scale = 6.0
+shader_parameter/flow_speed = 0.06
 
 [sub_resource type="PlaneMesh" id="Molten_mesh"]
 material = SubResource("Molten_material")

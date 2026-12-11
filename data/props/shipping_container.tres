@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://btm6xxgvnr62u"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_r48so"]
+[ext_resource type="Script" uid="uid://2ev58cj6nxfv" path="res://voxel/sources/voxel_assembly_part.gd" id="2_21l76"]
+[ext_resource type="Resource" uid="uid://dakfc2ddpxpgf" path="res://assets/voxels/structures/shipping_container_end_frame.vox" id="3_iar4k"]
+[ext_resource type="Resource" uid="uid://c3qr3afovs8oc" path="res://assets/voxels/structures/shipping_container_section.vox" id="4_s6bf3"]
+[ext_resource type="Resource" uid="uid://dlvp2txyrcuaq" path="res://assets/voxels/structures/shipping_container_doors.vox" id="5_8nyyh"]
+[ext_resource type="Script" uid="uid://c8oksfm5auxml" path="res://voxel/sources/voxel_assembly_source.gd" id="6_xw4h0"]
+[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="7_vh1b1"]
+
+[sub_resource type="Resource" id="Resource_yld7f"]
+script = ExtResource("2_21l76")
+model = ExtResource("3_iar4k")
+
+[sub_resource type="Resource" id="Resource_7m8ib"]
+script = ExtResource("2_21l76")
+model = ExtResource("4_s6bf3")
+offset = Vector3i(0, 0, 8)
+
+[sub_resource type="Resource" id="Resource_bn6oa"]
+script = ExtResource("2_21l76")
+model = ExtResource("4_s6bf3")
+offset = Vector3i(0, 0, 96)
+
+[sub_resource type="Resource" id="Resource_0mhac"]
+script = ExtResource("2_21l76")
+model = ExtResource("5_8nyyh")
+offset = Vector3i(0, 0, 184)
+
+[sub_resource type="Resource" id="Resource_awfe6"]
+script = ExtResource("6_xw4h0")
+parts = Array[ExtResource("2_21l76")]([SubResource("Resource_yld7f"), SubResource("Resource_7m8ib"), SubResource("Resource_bn6oa"), SubResource("Resource_0mhac")])
+
+[resource]
+script = ExtResource("1_r48so")
+value_per_kg = 0.6
+display_name = "Shipping container"
+source = SubResource("Resource_awfe6")
+weathering = ExtResource("7_vh1b1")
+voxel_size = 0.03
+density = 1050.0

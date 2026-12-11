@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://dyc67g68dx736"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_ep5bg"]
+
+[resource]
+script = ExtResource("1_ep5bg")
+value = 15.0
+display_name = "Fan motor"

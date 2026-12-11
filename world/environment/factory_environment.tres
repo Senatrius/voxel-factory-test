@@ -1,0 +1,42 @@
+[gd_resource type="Environment" format=3 uid="uid://bf3ljwkqmqa7r"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_5frwj"]
+sky_top_color = Color(0.26, 0.37, 0.55, 1)
+sky_horizon_color = Color(0.93, 0.66, 0.45, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.12, 0.1, 0.09, 1)
+ground_horizon_color = Color(0.7, 0.5, 0.36, 1)
+sun_angle_max = 12.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_jmhu3"]
+sky_material = SubResource("ProceduralSkyMaterial_5frwj")
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_jmhu3")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.05
+ssr_enabled = true
+ssr_max_steps = 48
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.2
+ssao_detail = 0.6
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_intensity = 0.8
+glow_bloom = 0.06
+glow_blend_mode = 2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.012
+volumetric_fog_albedo = Color(0.95, 0.78, 0.62, 1)
+volumetric_fog_anisotropy = 0.55
+volumetric_fog_length = 48.0
+volumetric_fog_sky_affect = 0.25
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.08

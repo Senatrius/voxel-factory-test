@@ -1,0 +1,18 @@
+diff a/ui/feedback/feedback_layer.gd b/ui/feedback/feedback_layer.gd	(rejected hunks)
+@@ -49,13 +49,13 @@ func _on_node_added(node: Node) -> void:
+ 
+ func _on_piece_detached(piece: VoxelBody) -> void:
+ 	var center := piece.global_transform * piece.center_of_mass
+-	var part_value := piece.get_part_value() * Upgrades.get_value(&"scrap_price", 1.0)
++	var part_value := Wallet.sale_price(Appraisal.salvage_value(piece))
+ 	if part_value > 0.0:
+ 		# Freed a component in one piece: celebrate it, it's the bigger payday.
+-		show_text(center + Vector3.UP * 0.15, "%s  %s" % [PartsBin.describe(piece), Wallet.format(part_value)],
++		show_text(center + Vector3.UP * 0.15, "%s  %s" % [Appraisal.label(piece), Wallet.format(part_value)],
+ 				part_color, 1.4)
+ 		return
+-	var value := piece.get_value() * Upgrades.get_value(&"scrap_price", 1.0)
++	var value := Wallet.sale_price(Appraisal.melt_value(piece))
+ 	if value < 0.01:
+ 		return
+ 	var size := clampf(0.9 + log(1.0 + value) * 0.12, 0.9, 1.8)

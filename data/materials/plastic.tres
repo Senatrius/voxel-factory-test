@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ScrapMaterial" format=3 uid="uid://dr3vqxy4b20je"]
+
+[ext_resource type="Script" uid="uid://di1bt2ldd7ny4" path="res://game/scrap/scrap_material.gd" id="1_qeir5"]
+
+[resource]
+script = ExtResource("1_qeir5")
+value_multiplier = 0.0
+display_name = "Plastic"
+heat_resistance_multiplier = 0.3
+rusts = false

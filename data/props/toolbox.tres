@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://cc5astu8bykus"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_k1ui6"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="2_2a6fl"]
+[ext_resource type="Resource" uid="uid://c00k6fye7o5t8" path="res://assets/voxels/props/toolbox.vox" id="3_x70ld"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="4_y4a3m"]
+[ext_resource type="Resource" uid="uid://4vftmj0qp2jf" path="res://data/parts/toolbox.tres" id="5_etfro"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_eokex"]
+[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="7_0y15q"]
+
+[sub_resource type="Resource" id="Resource_1fn20"]
+script = ExtResource("6_eokex")
+model = ExtResource("3_x70ld")
+protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("4_y4a3m")]({
+1: ExtResource("5_etfro"),
+2: ExtResource("5_etfro"),
+3: ExtResource("5_etfro")
+})
+
+[resource]
+script = ExtResource("1_k1ui6")
+display_name = "Toolbox"
+source = SubResource("Resource_1fn20")
+weathering = ExtResource("7_0y15q")
+density = 900.0

@@ -2,7 +2,7 @@
 @abstract
 class_name VoxelSource
 extends Resource
-## Something that can produce a voxel grid and its palette for a VoxelSpawner.
+## Something that can produce a voxel grid and its palette, for a VoxelBodyPreset.
 
 
 ## Builds a new grid. Called once per spawn, so each body gets its own copy.

@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://dv5kchxt306ea"]
+[gd_scene format=3 uid="uid://6jvnwxlyvbn2"]
 
-[ext_resource type="Script" uid="uid://c3dd6w6iym4v4" path="res://player/player_controller.gd" id="1_2anqx"]
-[ext_resource type="Script" uid="uid://b7lgtrs65fojg" path="res://player/torch_tool.gd" id="2_torch"]
-[ext_resource type="Script" uid="uid://8jhwg078rde6" path="res://player/grab_tool.gd" id="3_grab"]
+[ext_resource type="Script" uid="uid://c3dd6w6iym4v4" path="res://player/player.gd" id="1_2anqx"]
+[ext_resource type="PackedScene" path="res://player/tools/torch_tool.tscn" id="2_g1dw6"]
+[ext_resource type="Script" uid="uid://8jhwg078rde6" path="res://player/tools/grab_tool.gd" id="3_grab"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -32,14 +32,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22955292)
 current = true
 
-[node name="RayCast3D" type="RayCast3D" parent="Head/Eyes/Camera3D" unique_id=1730777856]
-target_position = Vector3(0, 0, -4)
-
 [node name="HoldSpot" type="Marker3D" parent="Head/Eyes/Camera3D" unique_id=18831811]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -1.9909346)
 
-[node name="TorchTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=1213315692 node_paths=PackedStringArray("ignore", "grab")]
-script = ExtResource("2_torch")
+[node name="TorchTool" parent="Head/Eyes/Camera3D" unique_id=1899156425 node_paths=PackedStringArray("ignore", "grab") instance=ExtResource("2_g1dw6")]
 ignore = NodePath("../../../..")
 grab = NodePath("../GrabTool")
 

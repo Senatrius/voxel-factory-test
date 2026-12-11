@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://b2lhm7d7k1dpq"]
-
-[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/voxel_part.gd" id="1_2eqap"]
-
-[resource]
-script = ExtResource("1_2eqap")
-display_name = "Stainless drum"
-value = 22.0
-min_integrity = 0.7

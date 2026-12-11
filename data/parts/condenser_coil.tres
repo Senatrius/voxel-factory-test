@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://b7vpxea68f3f0"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_4q57f"]
+
+[resource]
+script = ExtResource("1_4q57f")
+value = 18.0
+min_integrity = 0.7
+display_name = "Condenser coil"

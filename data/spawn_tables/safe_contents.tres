@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://urg61gqo4ntr"]
+
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="1_6pw26"]
+[ext_resource type="Resource" uid="uid://cf5pwgf20257w" path="res://data/props/radio.tres" id="2_42aiu"]
+[ext_resource type="Resource" uid="uid://sp1lh2lpvc3i" path="res://data/props/cash_box.tres" id="3_xrfc2"]
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="4_ajmsl"]
+
+[sub_resource type="Resource" id="Resource_sq44m"]
+script = ExtResource("1_6pw26")
+preset = ExtResource("2_42aiu")
+
+[sub_resource type="Resource" id="Resource_sc24q"]
+script = ExtResource("1_6pw26")
+preset = ExtResource("3_xrfc2")
+weight = 4.0
+
+[resource]
+script = ExtResource("4_ajmsl")
+entries = Array[ExtResource("1_6pw26")]([SubResource("Resource_sq44m"), SubResource("Resource_sc24q")])

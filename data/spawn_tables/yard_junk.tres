@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://b0olkaaj5hd7m"]
+
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="1_wk4j2"]
+[ext_resource type="Resource" uid="uid://ba1becpic81ow" path="res://data/props/tin_can.tres" id="2_f6jbs"]
+[ext_resource type="Resource" uid="uid://cat68gbuih0m0" path="res://data/props/pipe.tres" id="3_ficxw"]
+[ext_resource type="Resource" uid="uid://d36if1etjpp3x" path="res://data/props/small_crate.tres" id="4_xar8l"]
+[ext_resource type="Resource" uid="uid://5p4ulo6t8n7d" path="res://data/props/steel_plate.tres" id="5_oskr1"]
+[ext_resource type="Resource" uid="uid://dy2i1276l4d30" path="res://data/props/oil_drum.tres" id="6_83tbo"]
+[ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://data/props/chemical_drum.tres" id="7_xj2wv"]
+[ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="8_xc04c"]
+[ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="9_5arxt"]
+[ext_resource type="Resource" uid="uid://bv7ixpwg82uve" path="res://data/props/locker.tres" id="10_tyq57"]
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="11_mympt"]
+
+[sub_resource type="Resource" id="Resource_naif5"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("2_f6jbs")
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_nila2"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("3_ficxw")
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_rr2ig"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("4_xar8l")
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_7c4nb"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("5_oskr1")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_v47km"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("6_83tbo")
+weight = 0.5
+
+[sub_resource type="Resource" id="Resource_wekjh"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("7_xj2wv")
+weight = 0.4
+
+[sub_resource type="Resource" id="Resource_n8vx2"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("8_xc04c")
+weight = 0.35
+
+[sub_resource type="Resource" id="Resource_ik7y1"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("9_5arxt")
+weight = 0.35
+
+[sub_resource type="Resource" id="Resource_iycml"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("10_tyq57")
+weight = 0.3
+
+[resource]
+script = ExtResource("11_mympt")
+entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml")])

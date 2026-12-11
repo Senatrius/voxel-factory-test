@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VoxelWeathering" format=3 uid="uid://btid1e5k3qcle"]
+
+[ext_resource type="Script" uid="uid://ci82b427dp2vu" path="res://voxel/weathering/voxel_weathering.gd" id="1_0hbqb"]
+
+[resource]
+resource_name = "Rusty metal"
+script = ExtResource("1_0hbqb")
+rust_amount = 0.45
+chip_amount = 0.25
+protected_indices = PackedInt32Array()

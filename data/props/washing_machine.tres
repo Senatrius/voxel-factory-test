@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://cy25cuknf2xkp"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="2_k5d8a"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
+[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="3_epmbw"]
+[ext_resource type="Resource" uid="uid://cc4p5ivrdlv6b" path="res://assets/voxels/props/washing_machine.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://bu5f0v6j6bk4s" path="res://data/materials/glass.tres" id="4_e5mh6"]
+[ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://data/weathering/old_appliance.tres" id="4_weathering"]
+[ext_resource type="Resource" uid="uid://8n4maqo7nuap" path="res://data/materials/rubber.tres" id="5_6lwdc"]
+[ext_resource type="Resource" uid="uid://be4xld0253en2" path="res://data/materials/stainless.tres" id="6_87k7q"]
+[ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://data/materials/copper.tres" id="7_nidka"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="9_a0ypt"]
+[ext_resource type="Resource" uid="uid://b2lhm7d7k1dpq" path="res://data/parts/washer_drum.tres" id="10_tminc"]
+[ext_resource type="Resource" uid="uid://e0f12vhwo1wu" path="res://data/parts/washer_motor.tres" id="11_1rfdy"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_model")
+model = ExtResource("3_vox")
+protected_indices = PackedInt32Array(4)
+materials = Dictionary[int, ExtResource("2_k5d8a")]({
+2: ExtResource("3_epmbw"),
+3: ExtResource("3_epmbw"),
+4: ExtResource("4_e5mh6"),
+5: ExtResource("3_epmbw"),
+6: ExtResource("5_6lwdc"),
+7: ExtResource("6_87k7q"),
+10: ExtResource("7_nidka")
+})
+parts = Dictionary[int, ExtResource("9_a0ypt")]({
+7: ExtResource("10_tminc"),
+9: ExtResource("11_1rfdy"),
+10: ExtResource("11_1rfdy")
+})
+
+[resource]
+script = ExtResource("1_preset")
+display_name = "Washing machine"
+source = SubResource("Source")
+weathering = ExtResource("4_weathering")
+density = 1100.0

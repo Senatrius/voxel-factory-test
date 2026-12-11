@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bst1yqoenvjpa"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_1jfga"]
+[ext_resource type="Script" uid="uid://cymtcc12w0mqx" path="res://voxel/sources/voxel_hollow_box_source.gd" id="2_chyk7"]
+[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="3_wqhe1"]
+
+[sub_resource type="Resource" id="Resource_02xjy"]
+script = ExtResource("2_chyk7")
+size = Vector3i(10, 10, 10)
+wall_thickness = 1
+color = Color(0.55, 0.55, 0.58, 1)
+trim_color = Color(0.7, 0.3, 0.2, 1)
+solid = true
+
+[resource]
+script = ExtResource("1_1jfga")
+display_name = "Steel block"
+source = SubResource("Resource_02xjy")
+weathering = ExtResource("3_wqhe1")
+heat_resistance = 3.0

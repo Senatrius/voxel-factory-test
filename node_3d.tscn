@@ -1,10 +1,11 @@
-[gd_scene format=3 uid="uid://dy534jl0vb6ju"]
+[gd_scene format=3 uid="uid://b5an5vc1hgcfe"]
 
-[ext_resource type="PackedScene" uid="uid://dv5kchxt306ea" path="res://player/player.tscn" id="1_a202f"]
+[ext_resource type="PackedScene" uid="uid://6jvnwxlyvbn2" path="res://player/player.tscn" id="1_a202f"]
+[ext_resource type="Script" path="res://player/player_controller.gd" id="2_i5arm"]
 [ext_resource type="PackedScene" uid="uid://dw8ehr5duucwd" path="res://mesh.tscn" id="2_jka67"]
-[ext_resource type="Resource" uid="uid://dlvp2txyrcuaq" path="res://assets/voxels/shipping_container_doors.vox" id="3_i5arm"]
-[ext_resource type="Resource" uid="uid://dakfc2ddpxpgf" path="res://assets/voxels/shipping_container_end_frame.vox" id="4_wc5p8"]
-[ext_resource type="Resource" uid="uid://c3qr3afovs8oc" path="res://assets/voxels/shipping_container_section.vox" id="5_jsk3o"]
+[ext_resource type="Resource" path="res://assets/voxels/shipping_container_doors.vox" id="3_i5arm"]
+[ext_resource type="Resource" path="res://assets/voxels/shipping_container_end_frame.vox" id="4_wc5p8"]
+[ext_resource type="Resource" path="res://assets/voxels/shipping_container_section.vox" id="5_jsk3o"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_jka67"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -30,6 +31,7 @@ size = Vector3(42.059708, 1.7822266, 25.703003)
 
 [node name="Player" parent="." unique_id=1371910591 instance=ExtResource("1_a202f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0700774, 3.2159848, 3.1237326)
+script = ExtResource("2_i5arm")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1684554567]
 transform = Transform3D(-0.2020969, -0.33625644, 0.9198307, 0, 0.93921083, 0.3433411, -0.9793655, 0.06938817, -0.18981159, 0, 7.083439, 1.9870807)
