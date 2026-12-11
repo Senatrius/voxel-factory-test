@@ -4,6 +4,12 @@ extends Resource
 ## One kind of voxel object: its voxels (source plus optional weathering) and its physical
 ## properties. VoxelSpawner, spawn tables and code all create bodies from presets.
 ## Games extend it with their own data (see ScrapPreset).
+##
+## Weathered variants are baked to disk (bake(), saved under res://baked/ beside the preset's
+## path), so the game loads them instead of weathering at start-up. Editor runs re-bake a preset
+## whose model, settings or weathering style changed; Project > Tools > Bake Voxel Weathering
+## bakes them all. Each variant becomes a VoxelSpawnTemplate the first time it is needed, and
+## every copy starts from it.
 
 ## Which point of the body's bounds goes at the placement origin.
 enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER }
@@ -20,31 +26,55 @@ enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER }
 ## How hard it is to cut and melt (1 = thin sheet). See VoxelBody.heat_resistance.
 @export var heat_resistance := 1.0
 
+const BAKE_FOLDER := "res://baked/"
+
+## Variant -> template; made on first use.
+var _templates: Dictionary[int, VoxelSpawnTemplate] = {}
+## The baked variants, once loaded (null: none usable, weather at runtime).
+var _bake: VoxelWeatheringBake
+var _bake_checked := false
+
 
 ## Returns a new body that is not in the tree yet. Its origin is the grid's minimum corner.
 ## source_override: build from this source instead of `source` (e.g. a cable along a path made
-## at runtime), keeping everything else.
-func create_body(source_override: VoxelSource = null) -> VoxelBody:
-	var from := source_override if source_override != null else source
+## at runtime), keeping everything else; such bodies are built from scratch, not a template.
+## variant: which weathered variant (< 0: a random one).
+func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBody:
 	var body := VoxelBody.new()
 	body.name = display_name.to_pascal_case()
 	body.preset = self
 	body.voxel_size = voxel_size
 	body.density = density
 	body.heat_resistance = heat_resistance
-	var grid: VoxelGrid
-	var palette: PackedColorArray
-	var colors: VoxelColors = null
-	if weathering != null:
-		var weathered := weathering.apply(from)
-		grid = weathered.grid
-		palette = weathered.palette
-		colors = weathered.colors
-	else:
-		grid = from.build_grid()
-		palette = from.get_palette()
-	body.setup(grid, palette, VoxelTags.tag(grid, from), colors)
+	if source_override != null:
+		var grid := source_override.build_grid()
+		var palette := source_override.get_palette()
+		if weathering != null:
+			var weathered := weathering.weather(grid, palette, weathering.seed_for(0),
+					source_override.get_protected_indices())
+			grid = weathered.grid
+			palette = weathered.palette
+		body.setup(grid, palette, VoxelTags.tag(grid, source_override))
+		return body
+	var template := get_template(variant if variant >= 0 else randi() % get_variant_count())
+	var copy := template.copy_grid()
+	var tags := template.tags.copy() if template.tags != null else null
+	body.setup(copy, template.palette, tags, template.colors)
+	body.template = template
 	return body
+
+
+## How many different looks copies of this preset can have.
+func get_variant_count() -> int:
+	return weathering.variants if weathering != null else 1
+
+
+## What copies of a variant start from (made on first use; see VoxelSpawnTemplate).
+func get_template(variant: int) -> VoxelSpawnTemplate:
+	if not _templates.has(variant):
+		var weathered := _weathered(variant)
+		_templates[variant] = VoxelSpawnTemplate.new(weathered.grid, weathered.palette, source)
+	return _templates[variant]
 
 
 ## Creates a body and places it under parent. placement: where the pivot point goes, and the
@@ -61,10 +91,98 @@ func place(body: VoxelBody, parent: Node, placement: Transform3D, pivot := Pivot
 	return body
 
 
-## Does the slow work of creating bodies (weathering every variant) now, e.g. while loading.
+## Does the work of creating bodies up front (loading baked variants, making templates), e.g.
+## while loading, instead of on the first spawn of each variant.
 func prewarm() -> void:
-	if weathering != null and source != null:
-		weathering.prewarm(source)
+	if source == null:
+		return
+	for variant in get_variant_count():
+		get_template(variant)
+
+
+## Where this preset's bake lives, or "" if it has none (presets not saved as their own file).
+func get_bake_path() -> String:
+	if weathering == null or resource_path.is_empty() or resource_path.contains("::"):
+		return ""
+	return BAKE_FOLDER + resource_path.trim_prefix("res://").get_basename() + ".weathering.res"
+
+
+## Weathers every variant and saves them to get_bake_path(). Editor only (writes res://).
+func bake() -> Error:
+	var path := get_bake_path()
+	if path.is_empty() or source == null:
+		return ERR_UNAVAILABLE
+	var data := VoxelWeatheringBake.new()
+	data.key = weathering.fingerprint(source)
+	var grid := source.build_grid()
+	data.size = grid.size
+	for variant in weathering.variants:
+		var weathered := weathering.weather(grid, source.get_palette(), weathering.seed_for(variant),
+				source.get_protected_indices())
+		data.cells.append(weathered.grid.cells)
+		data.palettes.append(weathered.palette)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var err := ResourceSaver.save(data, path, ResourceSaver.FLAG_COMPRESS)
+	if err == OK:
+		_bake = data
+		_bake_checked = true
+	return err
+
+
+## Bakes every preset saved under `folder` (default: the whole project but addons). Returns
+## how many were baked.
+static func bake_all(folder := "res://") -> int:
+	var baked := 0
+	for path in _preset_files(folder):
+		var preset := load(path) as VoxelBodyPreset
+		if preset != null and not preset.get_bake_path().is_empty() and preset.bake() == OK:
+			baked += 1
+	return baked
+
+
+## Variant `variant` of the source, weathered: from the bake when there is a current one.
+func _weathered(variant: int) -> VoxelWeathering.Result:
+	if weathering == null:
+		return VoxelWeathering.Result.new(source.build_grid(), source.get_palette())
+	_check_bake()
+	if _bake != null and variant < _bake.get_variant_count():
+		return VoxelWeathering.Result.new(_bake.get_grid(variant), _bake.palettes[variant])
+	return weathering.weather(source.build_grid(), source.get_palette(), weathering.seed_for(variant),
+			source.get_protected_indices())
+
+
+## Loads the bake once. In editor runs, a missing or out-of-date bake is redone and saved; in
+## an exported game it is used as it is (or, if missing, variants are weathered at runtime).
+func _check_bake() -> void:
+	if _bake_checked:
+		return
+	_bake_checked = true
+	var path := get_bake_path()
+	if path.is_empty():
+		return
+	if ResourceLoader.exists(path):
+		_bake = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as VoxelWeatheringBake
+	if not OS.has_feature("editor"):
+		if _bake == null:
+			push_warning("No baked weathering for %s; weathering at runtime." % resource_path)
+		return
+	if _bake == null or _bake.key != weathering.fingerprint(source) \
+			or _bake.get_variant_count() != weathering.variants:
+		_bake = null
+		if bake() != OK:
+			push_warning("Could not bake weathering for %s." % resource_path)
+
+
+static func _preset_files(folder: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for file in DirAccess.get_files_at(folder):
+		if file.get_extension() == "tres" and ResourceLoader.exists(folder.path_join(file)):
+			out.append(folder.path_join(file))
+	for dir in DirAccess.get_directories_at(folder):
+		if dir.begins_with(".") or dir == "addons" or folder.path_join(dir) == BAKE_FOLDER.trim_suffix("/"):
+			continue
+		out.append_array(_preset_files(folder.path_join(dir)))
+	return out
 
 
 ## Called after a body made from this preset was placed in the tree. Override to add what comes

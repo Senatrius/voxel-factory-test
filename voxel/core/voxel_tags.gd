@@ -42,6 +42,16 @@ static func tag(grid: VoxelGrid, source: VoxelSource) -> VoxelTags:
 	return tags
 
 
+## A new tags object for another spawn of the same source: the same (read-only) lists, but its
+## own identity, so pieces of one spawn can be told from pieces of another.
+func copy() -> VoxelTags:
+	var other := VoxelTags.new()
+	other.materials = materials
+	other.parts = parts
+	other.part_original = part_original
+	return other
+
+
 ## Adds each distinct resource of `map` (palette index -> resource) to `list` and returns
 ## palette index -> slot in `list`.
 static func _slots(map: Dictionary, list: Array) -> Dictionary[int, int]:

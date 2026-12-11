@@ -164,8 +164,31 @@ cuts show clean steel.
 
 Colours that must not weather go in the source's `protected_indices`, or get a material with
 `rusts = false`. Each weathering resource makes `variants` looks per model; copies pick one at
-random. Results are cached; `VoxelBodyPreset.prewarm()` makes all variants up front (60-110 ms
-per variant for props), so do it while loading.
+random.
+
+### Baking and spawn templates
+
+Weathering is slow (60-110 ms per variant for props, 1 s for the container), so it is baked:
+`VoxelBodyPreset.bake()` saves every variant to `res://baked/<preset path>.weathering.res`
+(`VoxelWeatheringBake`, compressed; all props together are under 1 MB). The game loads bakes
+instead of weathering.
+
+- Each bake stores a fingerprint (`VoxelWeathering.fingerprint()`): the weathering settings,
+  `VoxelWeathering.VERSION`, and the model's voxels, palette and protected colours. Running
+  the game from the editor re-bakes any preset whose bake is missing or out of date, and saves
+  it; an exported game uses bakes as they are (and weathers at runtime, with a warning, if one
+  is missing). Bump `VERSION` when changing `weather()`.
+- Project > Tools > Bake Voxel Weathering (addon `voxel_tools`) bakes everything, e.g. before
+  an export. From the command line: `godot --headless --path . res://voxel/tools/bake_weathering.tscn`.
+- Commit `baked/` with the presets.
+
+Each variant becomes a `VoxelSpawnTemplate` the first time it is needed (`prewarm()` does all
+of them while loading): the weathered grid, materials and parts, colour textures, and, filled
+by the first copy, its voxel counts, chunk meshes and collision boxes. Later copies copy arrays
+and share the finished meshes until they are cut (an edit always gives a body new meshes). A
+body's first build also adds all its collision shapes outside the physics space, so Jolt builds
+its compound shape once. Spawning an oil drum went from about 10 ms to 1 ms; the yard from
+about 3.9 s of loading to 0.85 s.
 
 ## Modules
 
@@ -184,7 +207,6 @@ volume, so cuts go across module seams.
   and only become VoxelBodies when the torch touches them.
 - Perforated sheet makes many boxes too: a loose 1 m perforated shelf is about 125.
 - Large dynamic bodies have many box shapes, and edits on them get slower as the count grows.
-- Baking weathering at import would remove its load time.
 - The colour texture is one 3D texture per grid; GPUs allow at least 2048 voxels per side
   (41 m at 2 cm), far beyond what a dense grid can hold anyway.
 - Density is one value per body; materials change cutting resistance (and, in the game, value),

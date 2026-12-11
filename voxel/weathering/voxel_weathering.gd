@@ -15,9 +15,9 @@ extends Resource
 ## On top: chipped paint on edges, grime low down and in crevices, per-voxel shade variation,
 ## and bare metal inside thick parts so cuts show clean steel.
 ##
-## apply() returns a new grid and palette. Results are cached per source and variant, so
-## spawning many copies costs one weathering pass per variant; prewarm() does all of them up
-## front (at load) instead of as hitches the first time each variant spawns.
+## weather() is a pure function of the grid, the palette and the settings. Presets bake its
+## results to disk in the editor (VoxelBodyPreset.bake), so the game only loads them;
+## fingerprint() tells when a bake is out of date.
 
 @export var seed := 1
 ## Different looks per source; spawned copies pick one at random.
@@ -74,36 +74,34 @@ const _RUST_SHADES := 8
 ## How far the crevice test looks from a surface, in voxels.
 const _CREVICE_REACH := 3
 
-var _cache: Dictionary[String, Result] = {}
+## Bump when weather() changes what it produces, so every bake is redone.
+const VERSION := 1
 
 
-## Weathers the source. variant < 0 picks one at random. The grid is a fresh copy (bodies edit
-## their grid); the palette and the colour textures are shared by every copy of the variant.
-func apply(source: VoxelSource, variant := -1) -> Result:
-	if variant < 0:
-		variant = randi() % variants
-	var cached := _cached(source, variant)
-	if cached.colors == null:
-		cached.colors = VoxelColors.build(cached.grid, cached.palette)
-	var copy := VoxelGrid.new(cached.grid.size)
-	copy.cells = cached.grid.cells.duplicate()
-	var result := Result.new(copy, cached.palette)
-	result.colors = cached.colors
-	return result
+## The seed weather() uses for a variant.
+func seed_for(variant: int) -> int:
+	return seed * 7919 + variant
 
 
-## Weathers every variant of the source now, so later apply() calls are cheap.
-func prewarm(source: VoxelSource) -> void:
-	for variant in variants:
-		_cached(source, variant)
-
-
-func _cached(source: VoxelSource, variant: int) -> Result:
-	var key := "%d:%d" % [source.get_instance_id(), variant]
-	if not _cache.has(key):
-		_cache[key] = weather(source.build_grid(), source.get_palette(), seed * 7919 + variant,
-				source.get_protected_indices())
-	return _cache[key]
+## Hash of everything weathering `source` depends on: this algorithm's VERSION, these settings,
+## and the source's voxels, palette and protected colours. Equal fingerprints, equal results.
+func fingerprint(source: VoxelSource) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	var settings := "v%d" % VERSION
+	for property in get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.usage & PROPERTY_USAGE_STORAGE:
+			var value: Variant = get(property.name)
+			if value is Gradient:
+				value = [value.offsets, value.colors, value.interpolation_mode]
+			settings += "|%s=%s" % [property.name, var_to_str(value)]
+	ctx.update(settings.to_utf8_buffer())
+	var grid := source.build_grid()
+	ctx.update(var_to_str(grid.size).to_utf8_buffer())
+	ctx.update(grid.cells)
+	ctx.update(var_to_str(source.get_palette()).to_utf8_buffer())
+	ctx.update(var_to_str(source.get_protected_indices()).to_utf8_buffer())
+	return ctx.finish().hex_encode()
 
 
 ## Weathers a grid. Pure function of its inputs and the given seed.
@@ -368,11 +366,10 @@ class _PaletteBuilder:
 		return best
 
 
-## A weathered grid, its palette and (once a body uses it) its colour textures.
+## A weathered grid and its palette.
 class Result:
 	var grid: VoxelGrid
 	var palette: PackedColorArray
-	var colors: VoxelColors
 
 	func _init(p_grid: VoxelGrid, p_palette: PackedColorArray) -> void:
 		grid = p_grid

@@ -35,12 +35,13 @@ func resize(chunk_count: int) -> void:
 
 
 ## Rebuilds chunk ci's collision. mesh_arrays: the chunk's current mesh ([] if empty), which
-## frozen bodies use as their trimesh.
-func rebuild_chunk(ci: int, mesh_arrays: Array) -> void:
+## frozen bodies use as their trimesh. boxes: the chunk's boxes if known (from a template),
+## else they are worked out. Returns the boxes used (dynamic bodies), for templates to keep.
+func rebuild_chunk(ci: int, mesh_arrays: Array, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
 	if _body.freeze:
 		rebuild_trimesh(ci, mesh_arrays)
-	else:
-		rebuild_boxes(ci)
+		return []
+	return rebuild_boxes(ci, boxes)
 
 
 func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
@@ -65,12 +66,14 @@ func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
 	_trimesh_owner[ci] = owner_id
 
 
-func rebuild_boxes(ci: int) -> void:
+## Rebuilds chunk ci's boxes (worked out unless given). Returns them.
+func rebuild_boxes(ci: int, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
 	var old: Dictionary = _boxes[ci]
 	var fresh := {}
 	if _body.get_chunk_count(ci) > 0:
 		var voxel_size := _body.voxel_size
-		var boxes := VoxelBoxBuilder.build(_body.grid, _body.chunks.origin(ci), _body.chunks.extent(ci))
+		if boxes.is_empty():
+			boxes = VoxelBoxBuilder.build(_body.grid, _body.chunks.origin(ci), _body.chunks.extent(ci))
 		for i in range(0, boxes.size(), 2):
 			var key := _box_key(boxes[i], boxes[i + 1])
 			if old.has(key):
@@ -88,15 +91,18 @@ func rebuild_boxes(ci: int) -> void:
 	for key: int in old:
 		_body.remove_shape_owner(old[key])
 	_boxes[ci] = fresh
+	return boxes
 
 
 ## Jolt rebuilds the compound shape after every change while the body is in the physics space,
 ## but defers it while the body is outside. For many changes on a frozen body, step outside the
-## space and back (end_batch). Only frozen bodies: they have no velocity to lose, and this runs
-## before the physics step, so contacts are unaffected. Returns the space to restore, or an
-## invalid RID when batching does not apply.
-func begin_batch(chunk_count: int) -> RID:
-	if not _body.freeze or chunk_count < BATCH_MIN_CHUNKS or not _body.is_inside_tree():
+## space and back (end_batch). Only frozen bodies, or any body on its first build (force): they
+## have no velocity to lose, and this runs before the physics step, so contacts are unaffected.
+## Returns the space to restore, or an invalid RID when batching does not apply.
+func begin_batch(chunk_count: int, force := false) -> RID:
+	if not _body.is_inside_tree():
+		return RID()
+	if not force and (not _body.freeze or chunk_count < BATCH_MIN_CHUNKS):
 		return RID()
 	var space := PhysicsServer3D.body_get_space(_body.get_rid())
 	PhysicsServer3D.body_set_space(_body.get_rid(), RID())

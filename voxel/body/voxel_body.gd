@@ -77,6 +77,9 @@ var preset: VoxelBodyPreset
 var pinned_cells := PackedInt32Array()
 var grid: VoxelGrid
 var palette: PackedColorArray
+## What this body was spawned from, if it came from a preset variant: its first build copies
+## the template's counts, meshes and boxes instead of working them out (see VoxelSpawnTemplate).
+var template: VoxelSpawnTemplate
 ## Colour textures (shared with copies and pieces) and where this grid starts in them.
 var colors: VoxelColors
 var color_offset := Vector3i.ZERO
@@ -133,6 +136,10 @@ var _preparing: Array[VoxelPieceBuild] = []
 var _removed_log := PackedInt32Array()
 
 var _heat_expire_timer := 0.0
+## True during the first build of a body spawned from a template (its grid is still the
+## template's), so chunk meshes and boxes come from the template.
+var _building_from_template := false
+var _built_once := false
 
 
 func _init() -> void:
@@ -160,17 +167,17 @@ func _ready() -> void:
 	_ensure_visual()
 	if not _tables_ready:
 		_init_tables()
-		var cells := grid.cells
-		var tagged := tags != null
-		for i in cells.size():
-			if cells[i] == VoxelGrid.EMPTY:
-				continue
-			if tagged:
-				count_cell(grid.position_of(i), grid.materials[i], grid.parts[i])
-			else:
-				count_cell(grid.position_of(i))
+		if template != null and template.counted:
+			_copy_counts()
+		else:
+			_count_cells()
+			if template != null:
+				_store_counts()
 		mark_all_dirty()
+		_building_from_template = template != null
 	_rebuild_dirty_chunks()
+	_building_from_template = false
+	_built_once = true
 	_lod.add_impostor()
 	_update_mass()
 	if physics_material_override == null:
@@ -575,6 +582,35 @@ func _init_tables() -> void:
 	_tables_ready = true
 
 
+func _count_cells() -> void:
+	var cells := grid.cells
+	var tagged := tags != null
+	for i in cells.size():
+		if cells[i] == VoxelGrid.EMPTY:
+			continue
+		if tagged:
+			count_cell(grid.position_of(i), grid.materials[i], grid.parts[i])
+		else:
+			count_cell(grid.position_of(i))
+
+
+func _store_counts() -> void:
+	template.chunk_counts = _chunk_counts.duplicate()
+	template.material_counts = _material_counts.duplicate()
+	template.part_counts = _part_counts.duplicate()
+	template.sum = _sum
+	template.solid_count = solid_count
+	template.counted = true
+
+
+func _copy_counts() -> void:
+	_chunk_counts = template.chunk_counts.duplicate()
+	_material_counts = template.material_counts.duplicate()
+	_part_counts = template.part_counts.duplicate()
+	_sum = template.sum
+	solid_count = template.solid_count
+
+
 ## Clears the given cells in the grid, then runs the shared removal tail.
 func _remove_cells(indices: PackedInt32Array, t0: int, immediate: bool) -> void:
 	var cells := grid.cells
@@ -680,7 +716,8 @@ func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 	var mesh_time := 0
 	var collision_time := 0
 	var count := _dirty.size()
-	var batch := _collision.begin_batch(count)
+	# A body's first build adds all its shapes at once: batch them (see begin_batch).
+	var batch := _collision.begin_batch(count, _building_from_template or not _built_once)
 	for ci: int in _mesh_dirty:
 		if _dirty.has(ci):
 			continue
@@ -737,9 +774,20 @@ func _rebuild_deferred() -> void:
 ## Mesh and collision for one chunk. Returns (mesh usec, collision usec).
 func _rebuild_chunk(ci: int) -> Vector2i:
 	var t0 := Time.get_ticks_usec()
-	var arrays := _mesh_chunk(ci)
+	var arrays: Array
+	if _building_from_template:
+		if not template.chunk_arrays.has(ci):
+			template.chunk_arrays[ci] = build_chunk_arrays(grid, ci) if _chunk_counts[ci] > 0 else []
+		arrays = template.chunk_arrays[ci]
+		_apply_chunk_mesh(ci, arrays)
+	else:
+		arrays = _mesh_chunk(ci)
 	var t1 := Time.get_ticks_usec()
-	_collision.rebuild_chunk(ci, arrays)
+	if _building_from_template and not freeze:
+		var boxes: Array[Vector3i] = template.chunk_boxes.get(ci, [] as Array[Vector3i])
+		template.chunk_boxes[ci] = _collision.rebuild_chunk(ci, arrays, boxes)
+	else:
+		_collision.rebuild_chunk(ci, arrays)
 	return Vector2i(t1 - t0, Time.get_ticks_usec() - t1)
 
 
@@ -784,7 +832,7 @@ func _set_instance_mesh(ci: int, arrays: Array) -> void:
 	if instance == null:
 		instance = _new_instance("Chunk%d" % ci)
 		_chunk_meshes[ci] = instance
-	instance.mesh = _make_mesh(arrays)
+	instance.mesh = _shared_mesh("c%d" % ci, arrays)
 	instance.material_override = _chunk_override.get(ci)
 
 
@@ -807,7 +855,7 @@ func _flush_groups() -> void:
 		if instance == null:
 			instance = _new_instance("Group%d" % gi)
 			_group_meshes[gi] = instance
-		instance.mesh = _make_mesh(arrays)
+		instance.mesh = _shared_mesh("g%d" % gi, arrays)
 	_group_dirty.clear()
 
 
@@ -836,6 +884,16 @@ func _new_instance(instance_name: String) -> MeshInstance3D:
 	_lod.apply(instance)
 	_visual.add_child(instance)
 	return instance
+
+
+## During a body's first build from a template, its meshes are the template's (made by the
+## first copy); otherwise a new mesh.
+func _shared_mesh(key: String, arrays: Array) -> Mesh:
+	if not _building_from_template or color_offset != Vector3i.ZERO:
+		return _make_mesh(arrays)
+	if not template.meshes.has(key):
+		template.meshes[key] = _make_mesh(arrays)
+	return template.meshes[key]
 
 
 func _make_mesh(arrays: Array) -> ArrayMesh:

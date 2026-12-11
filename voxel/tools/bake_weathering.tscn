@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cbx2vkkcj8a7s"]
+
+[ext_resource type="Script" uid="uid://ci387qqa10l1y" path="res://voxel/tools/bake_weathering.gd" id="1"]
+
+[node name="BakeWeathering" type="Node" unique_id=148674528]
+script = ExtResource("1")

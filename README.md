@@ -15,6 +15,8 @@ Esc quit. The torch keeps working while you hold something.
 
 ```
 addons/vox_importer/   Imports MagicaVoxel .vox files as VoxelModelData (editor plugin).
+addons/voxel_tools/    Project > Tools > Bake Voxel Weathering.
+baked/                 Baked weathering of every preset (generated; commit it).
 assets/voxels/         Raw art: props/ (junk, loot) and structures/ (container modules).
 voxel/                 The voxel engine: destructible bodies, heat, weathering. Game-agnostic;
                        see voxel/README.md.
@@ -99,6 +101,8 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
 `assets/voxels/props/`, then make a `ScrapPreset` in `data/props/`: a `VoxelModelSource` with the
 model, a weathering style, density, heat resistance and value per kg. Add it to
 `data/spawn_tables/yard_junk.tres` with a weight, or place a `VoxelSpawner` with it in a level.
+Its weathering is baked the first time you run the game from the editor (or with Project >
+Tools > Bake Voxel Weathering); commit the new file in `baked/` with it.
 
 **Materials and salvageable parts.** Give each material and each part its own palette colours
 in the model. In the preset's source, map palette indices to `ScrapMaterial`s (`materials`) and
