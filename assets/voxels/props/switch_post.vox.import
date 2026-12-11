@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://d3ic1ytepffqd"
+path="res://.godot/imported/switch_post.vox-5fd5b85b71f791235aebc03ab5dcf4e6.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/switch_post.vox"
+dest_files=["res://.godot/imported/switch_post.vox-5fd5b85b71f791235aebc03ab5dcf4e6.res"]
+
+[params]
+

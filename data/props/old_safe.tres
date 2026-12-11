@@ -1,9 +1,15 @@
 [gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://eh0wep4vgopd"]
 
 [ext_resource type="Resource" uid="uid://urg61gqo4ntr" path="res://data/spawn_tables/safe_contents.tres" id="1_gi8yf"]
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_jttdj"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="2_5guyk"]
+[ext_resource type="Script" uid="uid://ccfctjlgb8yhl" path="res://game/features/contents_feature.gd" id="2_kj15g"]
 [ext_resource type="Script" uid="uid://cymtcc12w0mqx" path="res://voxel/sources/voxel_hollow_box_source.gd" id="3_jttdj"]
 [ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="4_kj15g"]
+
+[sub_resource type="Resource" id="Resource_ltrco"]
+script = ExtResource("2_kj15g")
+table = ExtResource("1_gi8yf")
 
 [sub_resource type="Resource" id="Resource_x5tue"]
 script = ExtResource("3_jttdj")
@@ -13,7 +19,7 @@ trim_color = Color(0.8, 0.6, 0.15, 1)
 [resource]
 script = ExtResource("2_5guyk")
 value_per_kg = 1.2
-contents = ExtResource("1_gi8yf")
+features = Array[ExtResource("1_jttdj")]([SubResource("Resource_ltrco")])
 display_name = "Old safe"
 source = SubResource("Resource_x5tue")
 weathering = ExtResource("4_kj15g")

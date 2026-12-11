@@ -1,0 +1,101 @@
+extends TestCase
+## Using things: the locker door opens and closes, the generator, switch, cables and lamps in the
+## yard work together, cutting a cable cuts the power, and a lamp with its bulb cut off stays dark.
+
+var player: Player
+
+
+func press(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+## Stands the player 1.2 m in front of a point at eye level-ish and looks at it.
+func look_at_point(point: Vector3, from_direction := Vector3.BACK) -> void:
+	var flat := Vector3(from_direction.x, 0.0, from_direction.z).normalized()
+	player.global_position = Vector3(point.x, 0.05, point.z) + flat * 1.2
+	await frames(2)
+	player.look_at(Vector3(point.x, player.global_position.y, point.z))
+	player.head.rotation = Vector3.ZERO
+	player.head.look_at(point)
+	await frames(2)
+
+
+func run() -> void:
+	await load_level()
+	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	await frames(30)
+	await _door()
+	await _power()
+
+
+func _door() -> void:
+	var locker := spawn("res://data/props/locker.tres", Vector3(-6.0, 0.02, 2.0))
+	await frames(20)
+	var hinge := locker.get_node_or_null("Hinge") as HingedDoor
+	check(hinge != null and is_instance_valid(hinge.door), "the locker door is its own body on a hinge")
+	if hinge == null:
+		return
+	check(not hinge.is_open(), "the door starts closed")
+	var handle := hinge.door.global_transform * (hinge.door.get_extent() * 0.5)
+	await look_at_point(handle, locker.global_basis.z)
+	check(player.interact.focus != null, "the door can be used (%s)" % player.interact.get_prompt())
+	press(InputActions.INTERACT)
+	await frames(60)
+	note("door open %.0f degrees" % rad_to_deg(hinge.get_angle()))
+	check(hinge.get_angle() > deg_to_rad(80.0), "it swings open")
+	# The open door now sticks out sideways: look at it again.
+	var door_center := hinge.door.global_transform * (hinge.door.get_extent() * 0.5)
+	await look_at_point(door_center, hinge.door.global_basis.z)
+	check(player.interact.get_prompt() == "[E] Close", "the open door offers to close")
+	press(InputActions.INTERACT)
+	await frames(90)
+	note("door at %.0f degrees after closing" % rad_to_deg(hinge.get_angle()))
+	check(hinge.get_angle() < deg_to_rad(5.0) and not hinge.is_open(), "and closes again")
+
+
+func _power() -> void:
+	var power := level.get_node("Power")
+	await frames(10)
+	var lamps: Array[PowerLamp] = []
+	for node in power.find_children("*", "PowerLamp", true, false):
+		lamps.append(node)
+	var switch := power.find_children("*", "PowerSwitch", true, false).front() as PowerSwitch
+	check(lamps.size() == 2 and switch != null, "the yard has a switch and two lamps")
+	PowerGrid.refresh()
+	check(not lamps[0].is_lit() and not lamps[1].is_lit(), "lamps start dark (switch off)")
+
+	await look_at_point(switch.get_node("Handle").global_position, switch.body.global_basis.z)
+	check(player.interact.focus != null, "the switch can be used (%s)" % player.interact.get_prompt())
+	press(InputActions.INTERACT)
+	await frames(5)
+	check(switch.on, "pressing E flips the switch")
+	check(lamps[0].is_lit() and lamps[1].is_lit(), "both lamps light up through the cables")
+
+	# Cut the cable between the two lamps: the far lamp goes dark, the near one stays lit.
+	var cable := power.get_node("CableLampLamp") as Wire
+	var middle := cable.global_transform * cable.curve.sample_baked(cable.curve.get_baked_length() * 0.5)
+	cable.body.carve_sphere(middle, 0.05)
+	await frames(10)
+	var lit := []
+	for lamp in lamps:
+		lit.append(lamp.is_lit())
+	note("after cutting the lamp-to-lamp cable: %s" % [lit])
+	check(not cable.conducts(), "a cut cable no longer conducts")
+	check(lit.count(true) == 1, "power stops at the cut")
+
+	# The lit lamp loses its bulb.
+	var lit_lamp: PowerLamp = lamps[0] if lamps[0].is_lit() else lamps[1]
+	var bulb := lit_lamp.body.to_global(Vector3(3.5, 99.5, 25.5) * lit_lamp.body.voxel_size)
+	lit_lamp.body.carve_sphere(bulb, 0.06)
+	await frames(10)
+	check(not lit_lamp.is_lit(), "a lamp without its bulb stays dark")
+
+	# The generator stops: nothing has power.
+	var generator := power.find_children("*", "PowerSource", true, false).front() as PowerSource
+	generator.running = false
+	await frames(5)
+	check(not switch.powered, "stopping the generator cuts everything")

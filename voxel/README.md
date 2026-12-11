@@ -15,7 +15,7 @@ counts bodies keep.
 | `meshing/` | `VoxelChunkMesher` (greedy mesher per chunk), `VoxelBoxBuilder` (box decomposition for collision). |
 | `heat/` | `VoxelHeatField` (per-voxel heat, glow textures), `VoxelBath` (settings for liquid-bath heating, e.g. a crucible). |
 | `materials/` | `VoxelMaterial` (heat resistance, rusts) and `VoxelPart` (a named group of voxels). |
-| `sources/` | Where voxels come from: a `.vox` model, an assembly of modules, procedural boxes and cylinders. |
+| `sources/` | Where voxels come from: a `.vox` model, an assembly of modules, procedural boxes and cylinders, a face-connected line along points (`VoxelPathSource`, for cables). |
 | `spawning/` | `VoxelBodyPreset` (one kind of object) and `VoxelSpawner` (scene marker that becomes a body). |
 | `weathering/` | `VoxelWeathering`: rust, grime and chipped paint, applied when an object spawns. |
 | `shaders/` | `voxel.gdshader`: vertex colour, per-voxel shade noise, black-body glow from the heat texture. |
@@ -83,11 +83,16 @@ operations per edit is what costs time, not the number of voxels (`VoxelBodyColl
 4. The hand-over moves the prepared piece into the tree and clears its cells from the source.
    Source chunks along the cut were meshed ahead of time, so this step is cheap.
 
-Frozen (anchored) bodies keep every piece that touches their bottom layer (grid y = 0); pieces
-that don't, fall. Dynamic bodies keep the largest piece. You can keep cutting a body while its
+Frozen (anchored) bodies keep every piece that touches their bottom layer (grid y = 0), or one
+of their `pinned_cells` when they have any (a cable held at both ends); pieces that don't,
+fall. Dynamic bodies keep the largest piece. You can keep cutting a body while its
 pieces are being prepared: removals inside a piece in preparation are applied to it at
 hand-over, and split checks inside it move with it. `VoxelBody.validate()` checks the
 bookkeeping against the grid (used by the tests).
+
+Also on `VoxelBody`: `split_off(cells)` moves cells into a new body at once even though they are
+attached (a door taken out of its cabinet at spawn); `cells_connected(a, b)` flood-fills between
+two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
 
 ## Heat
 

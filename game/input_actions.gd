@@ -12,6 +12,8 @@ const RUN := &"run"
 const TORCH := &"torch"
 ## Right mouse (hold): grab and drag; release to let go.
 const GRAB := &"grab"
+## E: use what is under the crosshair (switches, doors).
+const INTERACT := &"interact"
 ## Mouse wheel: move a held thing closer or further away.
 const HOLD_CLOSER := &"hold_closer"
 const HOLD_FURTHER := &"hold_further"

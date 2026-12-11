@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://tc5ckvvuhcf0"
+path="res://.godot/imported/lamp_post.vox-607f6d44c8e45e120e003a0cc90014cd.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/lamp_post.vox"
+dest_files=["res://.godot/imported/lamp_post.vox-607f6d44c8e45e120e003a0cc90014cd.res"]
+
+[params]
+

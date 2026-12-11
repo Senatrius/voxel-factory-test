@@ -7,6 +7,9 @@ extends Resource
 ## Chance that pick() returns nothing (an empty locker).
 @export_range(0.0, 1.0) var empty_chance := 0.0
 
+## Guards against tables that (through contents) contain themselves.
+var _prewarming := false
+
 
 ## A random preset by weight, or null (empty_chance, or an empty table).
 func pick() -> VoxelBodyPreset:
@@ -33,10 +36,11 @@ func get_presets() -> Array[VoxelBodyPreset]:
 	return presets
 
 
-## Prewarms every preset in the table, and whatever can be found inside them.
+## Prewarms every preset in the table (and, through their features, what is inside them).
 func prewarm() -> void:
+	if _prewarming:
+		return
+	_prewarming = true
 	for preset in get_presets():
 		preset.prewarm()
-		var scrap := preset as ScrapPreset
-		if scrap != null and scrap.contents != null and scrap.contents != self:
-			scrap.contents.prewarm()
+	_prewarming = false

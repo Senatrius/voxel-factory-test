@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://cwlh4tg1cqhmh"]
+
+[ext_resource type="Script" uid="uid://omx3htw56jth" path="res://game/power/power_switch.gd" id="1_r47hh"]
+[ext_resource type="Resource" uid="uid://bernugc1li85d" path="res://data/parts/switch_box.tres" id="2_p5osl"]
+[ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="3_6s7yw"]
+[ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="4_b0t56"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1pdby"]
+albedo_color = Color(0.7, 0.12, 0.08, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_m7cee"]
+material = SubResource("StandardMaterial3D_1pdby")
+size = Vector3(0.02, 0.1, 0.02)
+
+[node name="SwitchDevice" type="Node3D" unique_id=1136594211 node_paths=PackedStringArray("lever")]
+script = ExtResource("1_r47hh")
+lever = NodePath("LeverPivot")
+required_part = ExtResource("2_p5osl")
+
+[node name="LeverPivot" type="Node3D" parent="." unique_id=205984398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1, 0.125)
+
+[node name="Lever" type="MeshInstance3D" parent="LeverPivot" unique_id=233296080]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.01)
+mesh = SubResource("BoxMesh_m7cee")
+
+[node name="Handle" type="Node3D" parent="." unique_id=1046495634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.02, 0.13)
+script = ExtResource("3_6s7yw")
+
+[node name="SocketIn" type="Marker3D" parent="." unique_id=1400423477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0.03, 0.13)
+script = ExtResource("4_b0t56")
+
+[node name="SocketOut" type="Marker3D" parent="." unique_id=2074423975]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.03, 0.13)
+script = ExtResource("4_b0t56")

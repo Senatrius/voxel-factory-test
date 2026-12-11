@@ -147,15 +147,48 @@ def ac_unit():
 
 def locker():
     m = Model(20, 52, 21)
-    body, seam, slat, handle, feet, shelf = (m.color(c) for c in [
-        (82, 112, 124), (58, 82, 92), (66, 92, 102), (160, 162, 166), (35, 35, 38), (110, 112, 115)])
+    body, seam, slat, handle, feet, shelf, door = (m.color(c) for c in [
+        (82, 112, 124), (58, 82, 92), (66, 92, 102), (160, 162, 166), (35, 35, 38), (110, 112, 115),
+        (84, 114, 126)])
     m.shell(0, 2, 0, 19, 51, 19, body)
+    # Door: the front panel inside the frame, its outline, slats and handle (indices 2, 3, 4, 7).
+    m.box(1, 3, 19, 18, 50, 19, door)
     for x in range(1, 19): m.set(x, 3, 19, seam); m.set(x, 50, 19, seam)             # door outline
     for y in range(3, 51): m.set(1, y, 19, seam); m.set(18, y, 19, seam)
     for y in list(range(41, 47, 2)) + list(range(8, 14, 2)): m.box(5, y, 20, 14, y, 20, slat)
     m.box(15, 24, 20, 16, 29, 20, handle); m.box(2, 12, 20, 2, 14, 20, handle); m.box(2, 38, 20, 2, 40, 20, handle)
     m.box(1, 40, 1, 18, 40, 18, shelf)                                                 # hat shelf inside
     m.box(1, 0, 1, 3, 1, 3, feet); m.box(16, 0, 1, 18, 1, 3, feet); m.box(1, 0, 16, 3, 1, 18, feet); m.box(16, 0, 16, 18, 1, 18, feet)
+    return m
+
+def generator():
+    m = Model(30, 26, 20)
+    skid, engine, tank, panel, exhaust, cap = (m.color(c) for c in [
+        (40, 40, 42), (62, 92, 58), (196, 160, 48), (50, 52, 56), (70, 70, 72), (150, 40, 30)])
+    m.box(0, 0, 0, 29, 1, 19, skid)
+    m.box(1, 2, 2, 28, 15, 17, engine)                                                 # engine block (index 2)
+    m.box(3, 16, 4, 26, 21, 15, tank)
+    m.box(20, 22, 8, 22, 22, 10, cap)                                                  # filler cap
+    m.box(18, 6, 18, 26, 13, 18, panel)                                                # control panel, front
+    m.box(4, 16, 1, 5, 25, 2, exhaust)
+    return m
+
+def switch_post():
+    m = Model(8, 58, 6)
+    base, pole, box = (m.color(c) for c in [(40, 40, 42), (110, 112, 116), (205, 170, 40)])
+    m.box(0, 0, 0, 7, 0, 5, base)
+    m.box(3, 1, 1, 4, 57, 2, pole)
+    m.box(1, 46, 2, 6, 55, 5, box)                                                     # switch box (index 3)
+    return m
+
+def lamp_post():
+    m = Model(8, 106, 30)
+    base, pole, head, bulb = (m.color(c) for c in [(40, 40, 42), (110, 112, 116), (40, 60, 48), (235, 230, 200)])
+    m.box(0, 0, 0, 7, 1, 7, base)
+    m.box(3, 2, 3, 4, 105, 4, pole)
+    m.box(3, 104, 5, 4, 105, 23, pole)                                                 # arm, towards +z
+    m.box(1, 100, 22, 6, 103, 29, head)
+    m.box(2, 99, 24, 5, 99, 27, bulb)                                                  # bulb (index 4)
     return m
 
 def toolbox():
@@ -197,3 +230,6 @@ locker().save(os.path.join(out, "locker.vox"))
 toolbox().save(os.path.join(out, "toolbox.vox"))
 radio().save(os.path.join(out, "radio.vox"))
 cash_box().save(os.path.join(out, "cash_box.vox"))
+generator().save(os.path.join(out, "generator.vox"))
+switch_post().save(os.path.join(out, "switch_post.vox"))
+lamp_post().save(os.path.join(out, "lamp_post.vox"))

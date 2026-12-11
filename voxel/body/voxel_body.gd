@@ -48,6 +48,9 @@ const _NEIGHBOURS: Array[Vector3i] = [
 ## What this body was spawned from (shared with every piece cut from it). Games keep their own
 ## data on it (name, value). May be null for bodies built by hand.
 var preset: VoxelBodyPreset
+## Anchored bodies keep every piece that touches one of these cells (grid indices), e.g. the two
+## ends of a cable. Empty: the bottom layer (y = 0) anchors, as if standing on the ground.
+var pinned_cells := PackedInt32Array()
 var grid: VoxelGrid
 var palette: PackedColorArray
 ## Materials and parts (shared with pieces cut from this body). null if the object has none.
@@ -286,6 +289,68 @@ func get_chunk_count(ci: int) -> int:
 
 func get_chunk_mesh(ci: int) -> MeshInstance3D:
 	return _chunk_meshes[ci]
+
+
+## Grid index of the solid cell at a world point, or -1.
+func cell_at(world_point: Vector3) -> int:
+	var p := Vector3i((to_local(world_point) / voxel_size).floor())
+	if not grid.is_inside(p):
+		return -1
+	var idx := grid.index_of(p)
+	return idx if grid.cells[idx] != VoxelGrid.EMPTY else -1
+
+
+## Whether solid cells a and b (grid indices) are joined through solid cells of this body.
+## Flood fill; fine for thin things like cables, slow on large solid bodies.
+func cells_connected(a: int, b: int) -> bool:
+	var cells := grid.cells
+	if a < 0 or b < 0 or cells[a] == VoxelGrid.EMPTY or cells[b] == VoxelGrid.EMPTY:
+		return false
+	if a == b:
+		return true
+	var seen: Dictionary[int, bool] = {a: true}
+	var queue := PackedInt32Array([a])
+	var head := 0
+	while head < queue.size():
+		var p := grid.position_of(queue[head])
+		head += 1
+		for offset in _NEIGHBOURS:
+			var q := p + offset
+			if not grid.is_inside(q):
+				continue
+			var qi := grid.index_of(q)
+			if cells[qi] == VoxelGrid.EMPTY or seen.has(qi):
+				continue
+			if qi == b:
+				return true
+			seen[qi] = true
+			queue.append(qi)
+	return false
+
+
+## Moves the given cells (grid indices) into a new body right away, even if they are still
+## attached, and returns it (null if none are solid). For pulling a hinged door out of its
+## cabinet when the object spawns; normal cutting uses the background fracture instead.
+func split_off(indices: PackedInt32Array) -> VoxelBody:
+	var solid := PackedInt32Array()
+	for idx in indices:
+		if grid.cells[idx] != VoxelGrid.EMPTY:
+			solid.append(idx)
+	if solid.is_empty() or not is_inside_tree():
+		return null
+	var piece := VoxelPieceBuild.new(solid)
+	while not piece.step(self, Time.get_ticks_usec() + 1000000):
+		pass
+	if piece.is_slag:
+		# Too small to be its own body (see MIN_PIECE_VOXELS); nothing to hand back.
+		return null
+	var body := piece.body
+	_commit_piece(piece, false)
+	_rebuild_dirty_chunks()
+	_after_shrink()
+	# The cells were never cut loose: pieces search for splits from what was removed, which is
+	# nothing here, so the two parts stay exactly as they were.
+	return body
 
 
 ## True while loose pieces are still being searched for or prepared.
@@ -618,6 +683,13 @@ static func _default_physics_material() -> PhysicsMaterial:
 
 #region Fracture
 
+func _pin_set() -> Dictionary[int, bool]:
+	var pins: Dictionary[int, bool] = {}
+	for idx in pinned_cells:
+		pins[idx] = true
+	return pins
+
+
 func _has_split_work() -> bool:
 	return not _pending_seeds.is_empty() or _splitter.is_running() or not _preparing.is_empty()
 
@@ -645,8 +717,8 @@ func _process_split_work() -> void:
 				_preparing.append(VoxelPieceBuild.new(piece_cells))
 			continue
 		if not _pending_seeds.is_empty():
-			# Frozen bodies keep everything that still touches their bottom layer.
-			_splitter.begin(grid, _pending_seeds, freeze)
+			# Frozen bodies keep everything that still touches their pins or bottom layer.
+			_splitter.begin(grid, _pending_seeds, freeze, _pin_set())
 			_pending_seeds = PackedInt32Array()
 			if not _splitter.is_running():
 				_splitter.take_result()
@@ -662,7 +734,8 @@ func _process_split_work() -> void:
 
 
 ## Moves a prepared piece out of this body. Cheap: the expensive work happened in the piece.
-func _commit_piece(piece: VoxelPieceBuild) -> void:
+## announce: emit piece_detached (not for split_off, which is set-up, not breakage).
+func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 	VoxelStats.pieces_detached += 1
 	var cells := grid.cells
 
@@ -732,6 +805,7 @@ func _commit_piece(piece: VoxelPieceBuild) -> void:
 		var lever := body.global_transform * body.center_of_mass - global_transform * center_of_mass
 		body.linear_velocity = linear_velocity + angular_velocity.cross(lever)
 		body.angular_velocity = angular_velocity
-	piece_detached.emit(body)
+	if announce:
+		piece_detached.emit(body)
 
 #endregion

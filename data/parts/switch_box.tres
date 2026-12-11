@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://bernugc1li85d"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_trr24"]
+
+[resource]
+script = ExtResource("1_trr24")
+value = 8.0
+display_name = "Switch"

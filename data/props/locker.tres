@@ -1,21 +1,40 @@
 [gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bv7ixpwg82uve"]
 
 [ext_resource type="Resource" uid="uid://bd0xujtxd6d1q" path="res://data/spawn_tables/locker_contents.tres" id="1_f6fab"]
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_hiec8"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://ccfctjlgb8yhl" path="res://game/features/contents_feature.gd" id="2_bexku"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="3_hmw5s"]
 [ext_resource type="Resource" uid="uid://bfgqr74rdqg8l" path="res://assets/voxels/props/locker.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://dl86ele2q0f1s" path="res://data/parts/locker_door.tres" id="4_kr85o"]
 [ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://data/weathering/old_appliance.tres" id="4_weathering"]
 [ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="5_6tbf5"]
+[ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="5_kruw6"]
+
+[sub_resource type="Resource" id="Resource_bfv87"]
+script = ExtResource("2_bexku")
+table = ExtResource("1_f6fab")
+
+[sub_resource type="Resource" id="Resource_i4ya4"]
+script = ExtResource("5_kruw6")
+door_part = ExtResource("4_kr85o")
+hinge_voxels = Vector3(1, 0, 20)
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("2_model")
 model = ExtResource("3_vox")
 protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("5_6tbf5")]({
+2: ExtResource("4_kr85o"),
+3: ExtResource("4_kr85o"),
+4: ExtResource("4_kr85o"),
+7: ExtResource("4_kr85o")
+})
 
 [resource]
 script = ExtResource("1_preset")
-contents = ExtResource("1_f6fab")
+features = Array[ExtResource("1_hiec8")]([SubResource("Resource_bfv87"), SubResource("Resource_i4ya4")])
 display_name = "Locker"
 source = SubResource("Source")
 weathering = ExtResource("4_weathering")

@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://bw2ulvmopd3ms"]
+[gd_scene format=3 uid="uid://b20bot6syi84l"]
 
-[ext_resource type="PackedScene" uid="uid://6jvnwxlyvbn2" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/spawning/voxel_spawner.gd" id="2_spawner"]
 [ext_resource type="Resource" uid="uid://eh0wep4vgopd" path="res://data/props/old_safe.tres" id="5_hd45g"]
 [ext_resource type="Resource" uid="uid://bst1yqoenvjpa" path="res://data/props/steel_block.tres" id="6_08nny"]
@@ -10,6 +10,10 @@
 [ext_resource type="Resource" uid="uid://b0olkaaj5hd7m" path="res://data/spawn_tables/yard_junk.tres" id="16_qfcnn"]
 [ext_resource type="PackedScene" uid="uid://bq14wv2qy4r0v" path="res://game/gameplay.tscn" id="17_mnn08"]
 [ext_resource type="Resource" uid="uid://dy2i1276l4d30" path="res://data/props/oil_drum.tres" id="18_drum"]
+[ext_resource type="Resource" uid="uid://dnydsu03aqwl5" path="res://data/props/generator.tres" id="18_mnn08"]
+[ext_resource type="Resource" uid="uid://dwp0um42gu24e" path="res://data/props/switch_post.tres" id="19_6w0oj"]
+[ext_resource type="Resource" uid="uid://du6to8iayf33g" path="res://data/props/lamp_post.tres" id="20_0mpif"]
+[ext_resource type="Script" uid="uid://gkvle5eovyxm" path="res://game/power/wire.gd" id="21_8uvjw"]
 [ext_resource type="Environment" uid="uid://bf3ljwkqmqa7r" path="res://world/environment/factory_environment.tres" id="22_env"]
 [ext_resource type="Shader" uid="uid://befxy1prf6dpg" path="res://world/environment/voxel_floor.gdshader" id="23_floor"]
 [ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://data/props/chemical_drum.tres" id="25_chem"]
@@ -33,6 +37,27 @@ shader_parameter/wet_amount = null
 [sub_resource type="BoxMesh" id="Floor_mesh"]
 material = SubResource("Floor_material")
 size = Vector3(40, 1, 40)
+
+[sub_resource type="Curve3D" id="Curve3D_i3n1b"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21000002, 0.03, 5.6400003, -0.23499998, 0, 0.29250002, 0.23499998, 0, -0.29250002, 0.93, 0.03, 5.405, 0, 0, 0, 0, 0, 0, 1.15, 0.03, 4.4700003),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_tvg7o"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 1.25, 0.03, 4.4700003, 0.39536074, 0, 1.176242, -0.39536074, 0, -1.176242, 0.15927851, 0.03, 2.1175163, 0, 0, 0, 0, 0, 0, -0.33144298, 0.03, -0.23496756),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_w5dan"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.28904945, 0.03, -0.3028114, -1.4465144, 0, -0.05186821, 1.4465144, 0, 0.05186821, 2.603979, 0.03, -0.649075, 0, 0, 0, 0, 0, 0, 5.497008, 0.03, -0.09533857),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [node name="Yard" type="Node3D" unique_id=97043590]
 
@@ -117,3 +142,41 @@ outer_radius = 3.0
 keep_clear = [NodePath("../Crucible"), NodePath("../Player"), NodePath("../PartsBin")]
 
 [node name="Gameplay" parent="." unique_id=2112101781 instance=ExtResource("17_mnn08")]
+
+[node name="Power" type="Node3D" parent="." unique_id=1350167507]
+
+[node name="Generator" type="Marker3D" parent="Power" unique_id=1783228318]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 5.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("18_mnn08")
+anchored = true
+
+[node name="SwitchPost" type="Marker3D" parent="Power" unique_id=1922038278]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0, 4.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("19_6w0oj")
+anchored = true
+
+[node name="LampWest" type="Marker3D" parent="Power" unique_id=255554550]
+transform = Transform3D(0.52991927, 0, 0.8480481, 0, 1, 0, -0.8480481, 0, 0.52991927, -0.2, 0, -0.2)
+script = ExtResource("2_spawner")
+preset = ExtResource("20_0mpif")
+anchored = true
+
+[node name="LampEast" type="Marker3D" parent="Power" unique_id=1838647336]
+transform = Transform3D(0.46019974, 0, -0.8878154, 0, 1, 0, 0.8878154, 0, 0.46019974, 5.4, 0, 0)
+script = ExtResource("2_spawner")
+preset = ExtResource("20_0mpif")
+anchored = true
+
+[node name="CableGeneratorSwitch" type="Path3D" parent="Power" unique_id=51900620]
+curve = SubResource("Curve3D_i3n1b")
+script = ExtResource("21_8uvjw")
+
+[node name="CableSwitchLamp" type="Path3D" parent="Power" unique_id=1539389834]
+curve = SubResource("Curve3D_tvg7o")
+script = ExtResource("21_8uvjw")
+
+[node name="CableLampLamp" type="Path3D" parent="Power" unique_id=471798254]
+curve = SubResource("Curve3D_w5dan")
+script = ExtResource("21_8uvjw")

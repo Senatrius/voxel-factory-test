@@ -8,8 +8,8 @@ Godot 4.8, Forward+, Jolt Physics, GDScript.
 
 Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
-further), Tab upgrades, F3 debug overlay, Esc quit. The torch keeps working while you hold
-something.
+further), E to use things (switches, doors, the generator), Tab upgrades, F3 debug overlay,
+Esc quit. The torch keeps working while you hold something.
 
 ## Project layout
 
@@ -20,6 +20,10 @@ voxel/                 The voxel engine: destructible bodies, heat, weathering. 
                        see voxel/README.md.
 game/                  Game rules that are not tied to one scene:
   economy/               Wallet and Upgrades autoloads, upgrade definitions, UpgradeId.
+  features/              PropFeature: what a prop gets when it spawns (contents, a hinged
+                         door, an attached scene such as a device).
+  interaction/           Interactable: anything usable with E.
+  power/                 PowerGrid autoload, devices (source, switch, lamp), sockets, wires.
   scrap/                 What scrap is worth: Appraisal, ScrapMaterial, ScrapPart, ScrapPreset.
   spawning/              SpawnTable: weighted random choice of presets.
   gameplay.tscn          The per-level gameplay layer (HUD, shop, overlay, slag, feedback).
@@ -32,7 +36,8 @@ data/                  Content, as resources. No code.
   upgrades.tres          The upgrade catalog (shop order).
 player/                Player scene and controller; tools/ holds the torch and grab tool.
 world/                 Things in the world, one folder each: crucible/, parts_bin/,
-                       junk_field/, slag/, environment/ (sky, light, floor shader).
+                       junk_field/, slag/, power/ (device scenes), environment/ (sky, light,
+                       floor shader).
 ui/                    hud/, shop/, debug/, feedback/ (floating world text), theme/.
 levels/                Playable levels, one folder each.
 tests/                 Headless test suite (see Testing).
@@ -59,8 +64,19 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   `SlagBeads` turns that into money. Bodies emit `piece_detached`; the feedback layer shows the
   piece's value. Systems in the gameplay layer find the player through `Player.GROUP`.
 - **Spawning.** `VoxelBodyPreset.spawn(parent, placement)` creates and places a body; a
-  `ScrapPreset` then fills it with something from its `contents` table. `VoxelSpawner` (a scene
-  marker), `JunkField` and contents tables all go through it.
+  `ScrapPreset` then applies its `features` in order. `VoxelSpawner` (a scene marker),
+  `JunkField` and contents tables all go through it.
+- **Features** make props more than scrap, as data on the preset: `ContentsFeature` (something
+  inside), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
+  E), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
+  sockets). A new kind of behaviour is a new `PropFeature` subclass.
+- **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
+  player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`.
+- **Power.** `PowerGrid` (autoload) links `PowerSocket`s: inside devices that conduct (a closed
+  switch, a lamp you can chain), and through `Wire`s whose two ends sit on sockets. Sources feed
+  the network; everything reached gets `set_powered(true)`. A device only works while its body
+  holds its `required_part` (a lamp needs its bulb). Wires are thin voxel bodies pinned at both
+  ends: cut one with the torch and the power stops there.
 - **UI** is built in scenes and styled by the project theme (`ui/theme/game_theme.tres`, set in
   Project Settings > GUI > Theme). Labels pick a style with a theme type variation (`HudMoney`,
   `ShopTitle`, ...), so colours and sizes are changed in one place.
@@ -78,17 +94,34 @@ in the model. In the preset's source, map palette indices to `ScrapMaterial`s (`
 `data/parts/`. A part sells once cut free (part voxels at least half the piece) for
 `value * integrity²`, and for nothing below `min_integrity`.
 
-**Things to find.** Make a `SpawnTable` in `data/spawn_tables/` and set it as the container
-preset's `contents`. Each spawned container rolls once (`empty_chance` for nothing). A found
-item is a `ScrapPreset` whose colours all map to one `ScrapPart`.
+**Things to find.** Make a `SpawnTable` in `data/spawn_tables/` and add a `ContentsFeature`
+with it to the container preset's `features`. Each spawned container rolls once
+(`empty_chance` for nothing). A found item is a `ScrapPreset` whose colours all map to one
+`ScrapPart`.
+
+**A door.** Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
+`data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
+line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN).
+`locked` doors don't open; they have to be cut.
+
+**A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
+`PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or
+`_on_powered_changed()`), `PowerSocket` markers where cables plug in, and an `Interactable` if
+the player uses it. Its origin is the model's minimum corner, so positions match the voxels.
+Add it to a prop with an `AttachSceneFeature` and set `required_part`. See `world/power/`.
+
+**A cable.** Add a `Wire` (a Path3D) to the level and draw it with its first and last points on
+sockets (within 10 cm). It uses `data/props/cable.tres` unless you give it another preset with
+a `VoxelPathSource`. Keep single cables to a few meters; long runs cost memory because the
+cable's grid spans its whole bounding box.
 
 **An upgrade.** Add an `UpgradeDef` to `data/upgrades.tres` (it shows up in the shop). If code
 needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with
 `Upgrades.get_value(UpgradeId.NEW_ONE, base)`.
 
 **A level.** New folder in `levels/`. It needs a floor, light, the player (`player/player.tscn`)
-and one instance of `game/gameplay.tscn`; then add a crucible, parts bin, junk field and
-spawners as wanted.
+and one instance of `game/gameplay.tscn`; then add a crucible, parts bin, junk field, spawners
+and powered props as wanted. The yard's power setup is under its `Power` node.
 
 ## Testing
 

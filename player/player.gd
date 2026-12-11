@@ -35,6 +35,7 @@ var _head_bob_intensity := 0.0
 @onready var camera: Camera3D = $Head/Eyes/Camera3D
 @onready var torch: TorchTool = $Head/Eyes/Camera3D/TorchTool
 @onready var grab: GrabTool = $Head/Eyes/Camera3D/GrabTool
+@onready var interact: InteractTool = $Head/Eyes/Camera3D/InteractTool
 @onready var _eyes: Node3D = $Head/Eyes
 
 

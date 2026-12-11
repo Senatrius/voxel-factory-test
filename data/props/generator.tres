@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://dnydsu03aqwl5"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_5i7p6"]
+[ext_resource type="PackedScene" path="res://world/power/generator_device.tscn" id="2_ubsy6"]
+[ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="3_wpx57"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_avh21"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="5_x64b0"]
+[ext_resource type="Resource" uid="uid://bftrsjje8vv7v" path="res://assets/voxels/props/generator.vox" id="6_jmloh"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_ucmn3"]
+[ext_resource type="Resource" uid="uid://bxv6wqfitkda6" path="res://data/parts/generator_engine.tres" id="8_knwel"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="9_ugj2e"]
+[ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://data/weathering/old_appliance.tres" id="10_c7p1y"]
+
+[sub_resource type="Resource" id="Resource_u53xn"]
+script = ExtResource("3_wpx57")
+scene = ExtResource("2_ubsy6")
+
+[sub_resource type="Resource" id="Resource_ov20i"]
+script = ExtResource("9_ugj2e")
+model = ExtResource("6_jmloh")
+protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("7_ucmn3")]({
+2: ExtResource("8_knwel")
+})
+
+[resource]
+script = ExtResource("4_avh21")
+features = Array[ExtResource("1_5i7p6")]([SubResource("Resource_u53xn")])
+display_name = "Generator"
+source = SubResource("Resource_ov20i")
+weathering = ExtResource("10_c7p1y")
+density = 1200.0
+heat_resistance = 1.5

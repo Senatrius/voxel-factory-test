@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://bxv6wqfitkda6"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_63k8a"]
+
+[resource]
+script = ExtResource("1_63k8a")
+value = 45.0
+display_name = "Generator engine"

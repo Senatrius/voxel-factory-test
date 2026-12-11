@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://bctshhbkklg0t"]
+
+[ext_resource type="Script" uid="uid://c5eajxqwmavtj" path="res://game/power/power_source.gd" id="1_qcvce"]
+[ext_resource type="Resource" uid="uid://bxv6wqfitkda6" path="res://data/parts/generator_engine.tres" id="2_kcdtl"]
+[ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="3_yc63x"]
+[ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="4_3kp2a"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gxxjq"]
+albedo_color = Color(0.3, 1, 0.35, 1)
+emission_enabled = true
+emission = Color(0.3, 1, 0.35, 1)
+emission_energy_multiplier = 5.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_6a3q0"]
+material = SubResource("StandardMaterial3D_gxxjq")
+size = Vector3(0.03, 0.03, 0.01)
+
+[node name="GeneratorDevice" type="Node3D" unique_id=1935638052 node_paths=PackedStringArray("running_indicator")]
+script = ExtResource("1_qcvce")
+running_indicator = NodePath("Indicator")
+required_part = ExtResource("2_kcdtl")
+
+[node name="Indicator" type="Node3D" parent="." unique_id=1273559751]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.25, 0.385)
+
+[node name="Bulb" type="MeshInstance3D" parent="Indicator" unique_id=1770726101]
+mesh = SubResource("BoxMesh_6a3q0")
+
+[node name="Light" type="OmniLight3D" parent="Indicator" unique_id=898325068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+light_color = Color(0.3, 1, 0.35, 1)
+light_energy = 0.5
+omni_range = 0.6
+
+[node name="Panel" type="Node3D" parent="." unique_id=1112446513]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.2, 0.39)
+script = ExtResource("3_yc63x")
+
+[node name="Socket" type="Marker3D" parent="." unique_id=1374116206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.03, 0.41)
+script = ExtResource("4_3kp2a")

@@ -65,10 +65,14 @@ func _update_money(delta: float) -> void:
 		_gain.text = ""
 
 
+## The most useful line for right now: what E would do, else what the hands are doing.
 func _current_hint() -> String:
 	if _player == null:
 		return ""
-	return _player.grab.hint if _player.grab.hint != "" else _player.torch.hint
+	for line in [_player.interact.get_prompt(), _player.grab.hint, _player.torch.hint]:
+		if line != "":
+			return line
+	return ""
 
 
 func _describe_target() -> String:

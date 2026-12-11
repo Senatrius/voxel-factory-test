@@ -9,7 +9,8 @@ extends RefCounted
 ## that ran out of cells before that is a complete, separate piece. That keeps the cost close
 ## to the size of the small pieces instead of the whole object.
 ##
-## Anchor mode (frozen bodies): cells in the grid's bottom layer (y == 0) are anchors. A piece
+## Anchor mode (frozen bodies): cells in the grid's bottom layer (y == 0) are anchors, or the
+## given pinned cells instead when there are any (a cable held at both ends). A piece
 ## that touches an anchor stays in the body; only pieces that do not are returned. Usually the
 ## normal stopping rule already gives the right answer: if the piece containing the ground had
 ## been cut off, its front would be the one still growing. Only when a finished front touches
@@ -44,6 +45,8 @@ var _root_sizes: Dictionary[int, int] = {}
 var _groups: Dictionary[int, Array] = {}
 var _result: Array[PackedInt32Array] = []
 var _anchor_mode := false
+## Pinned cells (grid index -> true); empty means the bottom layer anchors.
+var _pins: Dictionary[int, bool] = {}
 ## Per front: reached an anchor cell.
 var _anchored := PackedByteArray()
 var _finished_anchored := false
@@ -54,8 +57,10 @@ func is_running() -> bool:
 	return _phase != _Phase.IDLE and _phase != _Phase.DONE
 
 
-## Starts a job. seeds: grid indices of cells next to the removal (empty or duplicate ones are fine).
-func begin(grid: VoxelGrid, seeds: PackedInt32Array, anchor_mode := false) -> void:
+## Starts a job. seeds: grid indices of cells next to the removal (empty or duplicate ones are
+## fine). pins: in anchor mode, the anchor cells; empty for the bottom layer.
+func begin(grid: VoxelGrid, seeds: PackedInt32Array, anchor_mode := false,
+		pins: Dictionary[int, bool] = {}) -> void:
 	var cells := grid.cells
 	if _marks.size() != cells.size():
 		_marks = PackedInt32Array()
@@ -76,6 +81,7 @@ func begin(grid: VoxelGrid, seeds: PackedInt32Array, anchor_mode := false) -> vo
 	_head = 0
 	_live = 0
 	_anchor_mode = anchor_mode
+	_pins = pins
 	_anchored = PackedByteArray()
 	_anchored.resize(seed_count)
 	_finished_anchored = false
@@ -142,6 +148,7 @@ func _search(grid: VoxelGrid, deadline_usec: int) -> bool:
 	var neighbours := PackedInt32Array()
 	neighbours.resize(6)
 	var budget := _CHECK_INTERVAL
+	var pinned := not _pins.is_empty()
 
 	while _head < _queue.size() and _should_continue():
 		budget -= 1
@@ -161,7 +168,7 @@ func _search(grid: VoxelGrid, deadline_usec: int) -> bool:
 			var rem := cell - z * stride_z
 			var y := rem / stride_y
 			var x := rem - y * stride_y
-			if y == 0 and _anchor_mode:
+			if _anchor_mode and (_pins.has(cell) if pinned else y == 0):
 				_anchored[g] = 1
 			var n := 0
 			if x > 0:

@@ -22,7 +22,10 @@ enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER }
 
 
 ## Returns a new body that is not in the tree yet. Its origin is the grid's minimum corner.
-func create_body() -> VoxelBody:
+## source_override: build from this source instead of `source` (e.g. a cable along a path made
+## at runtime), keeping everything else.
+func create_body(source_override: VoxelSource = null) -> VoxelBody:
+	var from := source_override if source_override != null else source
 	var body := VoxelBody.new()
 	body.name = display_name.to_pascal_case()
 	body.preset = self
@@ -32,13 +35,13 @@ func create_body() -> VoxelBody:
 	var grid: VoxelGrid
 	var palette: PackedColorArray
 	if weathering != null:
-		var weathered := weathering.apply(source)
+		var weathered := weathering.apply(from)
 		grid = weathered.grid
 		palette = weathered.palette
 	else:
-		grid = source.build_grid()
-		palette = source.get_palette()
-	body.setup(grid, palette, VoxelTags.tag(grid, source))
+		grid = from.build_grid()
+		palette = from.get_palette()
+	body.setup(grid, palette, VoxelTags.tag(grid, from))
 	return body
 
 
