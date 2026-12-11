@@ -72,6 +72,13 @@ operations per edit is what costs time, not the number of voxels (`VoxelBodyColl
 - Anchored (frozen) bodies: one `ConcavePolygonShape3D` per chunk, updated in place with
   `set_faces()`. Many changes at once take the body out of the physics space and back.
 - Dynamic bodies: boxes. An edit removes only boxes that changed and adds only new ones.
+- Mesh quads overlap their neighbours by 0.002 voxels (`VoxelChunkMesher.QUAD_OVERLAP`).
+  Greedy quads meet mid-edge (T-junctions) and along shared edges, where rounding left hairline
+  gaps that rays slipped through (the trimesh above is built from the mesh) and that could
+  show as sparkles or light leaks. The overlap is far below a pixel.
+- Bodies whose smallest side is under 25 cm (`VoxelBody.continuous_cd_below`) use continuous
+  collision detection, so small things rattling in a container or flying off a blast don't
+  sink into or pass through thin walls.
 
 ## Cutting and splitting
 
@@ -148,6 +155,7 @@ volume, so cuts go across module seams.
 - The hand-over itself is not budgeted (about 2-3 ms for half a container here).
 - Every live body keeps a dense grid. For a full level, untouched props should stay plain meshes
   and only become VoxelBodies when the torch touches them.
+- Perforated sheet makes many boxes too: a loose 1 m perforated shelf is about 125.
 - Large dynamic bodies have many box shapes, and edits on them get slower as the count grows.
 - Weathered surfaces have many colours, so greedy meshing merges fewer faces (about 2 ms per
   torch tick on the container). Keeping colours in a per-chunk texture, like heat, and meshing

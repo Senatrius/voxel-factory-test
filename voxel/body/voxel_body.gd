@@ -48,6 +48,17 @@ const _NEIGHBOURS: Array[Vector3i] = [
 		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 		freeze = value
 
+## Bodies whose smallest side is shorter than this (m) use continuous collision detection.
+static var continuous_cd_below := 0.25
+
+## Set while something moves the body by hand, such as the player's grab: turns off continuous
+## collision detection for small bodies (see _update_continuous_cd).
+var hand_driven := false:
+	set(value):
+		hand_driven = value
+		if grid != null:
+			_update_continuous_cd()
+
 ## What this body was spawned from (shared with every piece cut from it). Games keep their own
 ## data on it (name, value). May be null for bodies built by hand.
 var preset: VoxelBodyPreset
@@ -570,6 +581,16 @@ func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
 
 func _update_mass() -> void:
 	mass = maxf(solid_count * get_voxel_mass(), 0.05)
+	_update_continuous_cd()
+
+
+## Small things move far relative to their size in one step and can sink into or pass through
+## thin walls (cans rattling in a chest, chips flying off a blast): sweep them. Not while
+## something drives the body by hand (a held object pulled out of a tight spot must slide
+## along edges, which sweeping stops).
+func _update_continuous_cd() -> void:
+	var extent := get_extent()
+	continuous_cd = not hand_driven and minf(extent.x, minf(extent.y, extent.z)) < continuous_cd_below
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = (Vector3(_sum) / float(solid_count) + Vector3.ONE * 0.5) * voxel_size
 

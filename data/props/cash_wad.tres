@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://5p45hvx361mj"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_feat"]
+[ext_resource type="Script" uid="uid://wlu6jcrg1lu6" path="res://game/features/collectible_feature.gd" id="2_coll"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="3_preset"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="4_mat"]
+[ext_resource type="Resource" uid="uid://cp1m62tc5dj11" path="res://data/materials/paper.tres" id="5_paper"]
+[ext_resource type="Resource" uid="uid://cc5c3pdpgqks" path="res://assets/voxels/props/cash_wad.vox" id="6_vox"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_part"]
+[ext_resource type="Resource" uid="uid://d8fiaq8a3qav" path="res://data/parts/cash.tres" id="8_cash"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="9_src"]
+
+[sub_resource type="Resource" id="Collect"]
+script = ExtResource("2_coll")
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("9_src")
+model = ExtResource("6_vox")
+protected_indices = PackedInt32Array()
+materials = Dictionary[int, ExtResource("4_mat")]({
+1: ExtResource("5_paper"),
+2: ExtResource("5_paper"),
+3: ExtResource("5_paper")
+})
+parts = Dictionary[int, ExtResource("7_part")]({
+1: ExtResource("8_cash"),
+2: ExtResource("8_cash"),
+3: ExtResource("8_cash")
+})
+
+[resource]
+script = ExtResource("3_preset")
+features = Array[ExtResource("1_feat")]([SubResource("Collect")])
+display_name = "Wad of cash"
+source = SubResource("Source")
+density = 900.0
+heat_resistance = 0.6

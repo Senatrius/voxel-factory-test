@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://ck3dxkg6mr1ua"
+path="res://.godot/imported/chest.vox-4fd0f9a0e2675f49ec9c54ad774cafc5.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/chest.vox"
+dest_files=["res://.godot/imported/chest.vox-4fd0f9a0e2675f49ec9c54ad774cafc5.res"]
+
+[params]
+

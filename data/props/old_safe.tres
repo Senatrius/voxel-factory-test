@@ -10,6 +10,7 @@
 [sub_resource type="Resource" id="Resource_ltrco"]
 script = ExtResource("2_kj15g")
 table = ExtResource("1_gi8yf")
+levels = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_x5tue"]
 script = ExtResource("3_jttdj")

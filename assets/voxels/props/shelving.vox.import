@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c3hvuqe74y4q8"
+path="res://.godot/imported/shelving.vox-a98bf144f608042328ab5dd8fad7f47d.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/shelving.vox"
+dest_files=["res://.godot/imported/shelving.vox-a98bf144f608042328ab5dd8fad7f47d.res"]
+
+[params]
+

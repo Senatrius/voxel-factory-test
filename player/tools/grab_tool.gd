@@ -154,10 +154,12 @@ func _attach(body: VoxelBody, point: Vector3) -> void:
 	if ignore != null:
 		body.add_collision_exception_with(ignore)
 	body.piece_detached.connect(_on_piece_detached)
+	body.hand_driven = true
 	body.sleeping = false
 
 
 func _detach(body: VoxelBody) -> void:
+	body.hand_driven = false
 	if ignore != null:
 		body.remove_collision_exception_with(ignore)
 	if body.piece_detached.is_connected(_on_piece_detached):

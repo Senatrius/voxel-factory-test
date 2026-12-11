@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://da2lfes24rnda"]
+
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="1_entry"]
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="2_table"]
+[ext_resource type="Resource" uid="uid://ba1becpic81ow" path="res://data/props/tin_can.tres" id="p0"]
+[ext_resource type="Resource" uid="uid://cc5astu8bykus" path="res://data/props/toolbox.tres" id="p1"]
+[ext_resource type="Resource" uid="uid://cf5pwgf20257w" path="res://data/props/radio.tres" id="p2"]
+[ext_resource type="Resource" uid="uid://63supxdbb0y4" path="res://data/props/fuel_can.tres" id="p3"]
+[ext_resource type="Resource" uid="uid://sp1lh2lpvc3i" path="res://data/props/cash_box.tres" id="p4"]
+[ext_resource type="Resource" uid="uid://5p45hvx361mj" path="res://data/props/cash_wad.tres" id="p5"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("1_entry")
+preset = ExtResource("p0")
+weight = 3.0
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("1_entry")
+preset = ExtResource("p1")
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("1_entry")
+preset = ExtResource("p2")
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("1_entry")
+preset = ExtResource("p3")
+weight = 0.5
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("1_entry")
+preset = ExtResource("p4")
+weight = 0.3
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("1_entry")
+preset = ExtResource("p5")
+weight = 0.5
+
+[resource]
+script = ExtResource("2_table")
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5")])
+empty_chance = 0.35

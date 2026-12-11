@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://x1jvh3y81o6c"]
 
 [ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_hv020"]
-[ext_resource type="PackedScene" path="res://world/hazards/ammo_box_hazard.tscn" id="2_0tdt0"]
+[ext_resource type="PackedScene" uid="uid://bhkioa3pspk3n" path="res://world/hazards/ammo_box_hazard.tscn" id="2_0tdt0"]
 [ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="3_04bp6"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_micf7"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="5_f1q85"]

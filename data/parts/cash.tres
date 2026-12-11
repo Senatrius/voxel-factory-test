@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://d8fiaq8a3qav"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_part"]
+
+[resource]
+script = ExtResource("1_part")
+value = 25.0
+min_integrity = 0.5
+display_name = "Cash"

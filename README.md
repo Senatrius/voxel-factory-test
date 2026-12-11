@@ -69,8 +69,9 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
 - **Spawning.** `VoxelBodyPreset.spawn(parent, placement)` creates and places a body; a
   `ScrapPreset` then applies its `features` in order. `VoxelSpawner` (a scene marker),
   `JunkField` and contents tables all go through it.
-- **Features** make props more than scrap, as data on the preset: `ContentsFeature` (something
-  inside), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
+- **Features** make props more than scrap, as data on the preset: `ContentsFeature` (loose
+  things inside or on shelves, each its own body), `CollectibleFeature` (pocket it with E for
+  its part value, e.g. a wad of cash), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
   E), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
@@ -106,14 +107,19 @@ in the model. In the preset's source, map palette indices to `ScrapMaterial`s (`
 `value * integrity²`, and for nothing below `min_integrity`.
 
 **Things to find.** Make a `SpawnTable` in `data/spawn_tables/` and add a `ContentsFeature`
-with it to the container preset's `features`. Each spawned container rolls once
-(`empty_chance` for nothing). A found item is a `ScrapPreset` whose colours all map to one
-`ScrapPart`.
+with it to the container preset's `features`. It rolls `rolls` times per surface
+(`empty_chance` for nothing each time) and sets each item down loose where the container's
+voxels leave room for it, mostly supported, apart from the others. Surfaces are the inside
+floor (found from the centre column), or `levels`: heights in voxels, e.g. the top of each
+shelf (see `data/props/shelving.tres`). A found item is a `ScrapPreset` whose colours all map
+to one `ScrapPart`; add a `CollectibleFeature` if it should be pocketed with E instead of sold
+in the parts bin.
 
 **A door.** Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
-line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN).
-`locked` doors don't open; they have to be cut.
+line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN;
+a lid hinged on the back top edge opens around LEFT, see `data/props/chest.tres`). Open lids
+should go past 90 degrees so they rest open. `locked` doors don't open; they have to be cut.
 
 **A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
 `PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or

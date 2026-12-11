@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://by0cthjsrvc6r"]
 
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://bqkjw76h5lwmx" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/spawning/voxel_spawner.gd" id="2_spawner"]
 [ext_resource type="Resource" uid="uid://eh0wep4vgopd" path="res://data/props/old_safe.tres" id="5_hd45g"]
 [ext_resource type="Resource" uid="uid://bst1yqoenvjpa" path="res://data/props/steel_block.tres" id="6_08nny"]
@@ -24,6 +24,8 @@
 [ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="27_ac"]
 [ext_resource type="Resource" uid="uid://bv7ixpwg82uve" path="res://data/props/locker.tres" id="28_locker"]
 [ext_resource type="PackedScene" uid="uid://bd07qu0pxfdx0" path="res://world/parts_bin/parts_bin.tscn" id="30_bin"]
+[ext_resource type="Resource" uid="uid://b60gmjmtcuw1n" path="res://data/props/shelving.tres" id="40_shelf"]
+[ext_resource type="Resource" uid="uid://1tv4cp485e51" path="res://data/props/chest.tres" id="41_chest"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -71,7 +73,7 @@ environment = ExtResource("22_env")
 transform = Transform3D(-0.7894, 0.1659, -0.5911, 0, 0.9628, 0.2702, 0.6139, 0.2133, -0.76, 0, 8, 0)
 light_color = Color(1, 0.8, 0.6, 1)
 light_energy = 2.2
-light_angular_distance = 1.0
+light_angular_distance = 0.5
 shadow_enabled = true
 directional_shadow_max_distance = 40.0
 
@@ -205,3 +207,16 @@ preset = ExtResource("23_i3n1b")
 transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, -0.9, 0, 6.3)
 script = ExtResource("2_spawner")
 preset = ExtResource("24_tvg7o")
+
+[node name="Storage" type="Node3D" parent="." unique_id=1431225901]
+
+[node name="Shelving" type="Marker3D" parent="Storage" unique_id=1431225902]
+transform = Transform3D(6.123234e-17, 0, -1, 0, 1, 0, 1, 0, 6.123234e-17, -3.4, 0, 3.6)
+script = ExtResource("2_spawner")
+preset = ExtResource("40_shelf")
+anchored = true
+
+[node name="Chest" type="Marker3D" parent="Storage" unique_id=1431225903]
+transform = Transform3D(0.3420201, 0, -0.9396926, 0, 1, 0, 0.9396926, 0, 0.3420201, -2.3, 0, 2.3)
+script = ExtResource("2_spawner")
+preset = ExtResource("41_chest")

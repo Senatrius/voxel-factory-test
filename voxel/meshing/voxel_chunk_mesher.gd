@@ -8,6 +8,11 @@ extends RefCounted
 ## so sparse chunks (sheet metal) cost little. Pass 2 greedily merges each touched layer.
 
 const _AXES: Array[Vector3] = [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]
+## Every quad is grown by this much (in voxels) on each side within its plane. Merged quads
+## meet smaller ones mid-edge (T-junctions), and rounding leaves hairline gaps there that show
+## as sparkling dots of whatever is behind, let light leak through shadow maps and let rays slip
+## through trimesh collision. A tiny overlap closes them; it is far below a pixel.
+const QUAD_OVERLAP := 0.002
 
 
 ## Returns Mesh.ARRAY_MAX-sized arrays ready for add_surface_from_arrays, or [] if nothing is visible.
@@ -136,9 +141,10 @@ static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: 
 						for k in w:
 							mask[r + k] = 0
 
-					var a := axis_d * plane + axis_u * float(ou + uu) + axis_v * float(ov + vv)
-					var du := axis_u * float(w)
-					var dv := axis_v * float(h)
+					var a := axis_d * plane + axis_u * (float(ou + uu) - QUAD_OVERLAP) \
+							+ axis_v * (float(ov + vv) - QUAD_OVERLAP)
+					var du := axis_u * (float(w) + 2.0 * QUAD_OVERLAP)
+					var dv := axis_v * (float(h) + 2.0 * QUAD_OVERLAP)
 					var first := vertices.size()
 					vertices.append(a)
 					vertices.append(a + du)

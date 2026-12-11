@@ -30,6 +30,11 @@ class Model:
             for y in range(y0, y1 + 1):
                 for z in range(z0, z1 + 1):
                     if x in (x0, x1) or y in (y0, y1) or z in (z0, z1): self.set(x, y, z, c)
+    def ring(self, x0, y, z0, x1, z1, c):
+        """The outer edge of a horizontal rectangle (a band around a box)."""
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if x in (x0, x1) or z in (z0, z1): self.set(x, y, z, c)
     def disc_z(self, cx, cy, z, r_out, r_in, c):
         for x in range(int(cx - r_out) - 1, int(cx + r_out) + 2):
             for y in range(int(cy - r_out) - 1, int(cy + r_out) + 2):
@@ -256,6 +261,57 @@ def gas_cylinder():
     m.ring_y(10, 10, 0, 10.0, 9.0, foot)
     return m
 
+def shelving():
+    # Slotless steel shelving: four angle-iron posts and four perforated shelves with folded lips.
+    m = Model(50, 92, 25)
+    post, sheet, lip, foot = (m.color(c) for c in [(52, 72, 96), (148, 152, 150), (122, 126, 126), (35, 35, 38)])
+    for (x, z, dx, dz) in ((0, 0, 1, 1), (49, 0, -1, 1), (0, 24, 1, -1), (49, 24, -1, -1)):
+        for i in range(3):                                                             # L profile, legs on the outside
+            m.box(x + dx * i, 0, z, x + dx * i, 91, z, post)
+            m.box(x, 0, z + dz * i, x, 91, z + dz * i, post)
+        m.box(min(x, x + dx * 3), 0, min(z, z + dz * 3), max(x, x + dx * 3), 0, max(z, z + dz * 3), foot)
+    for level in (6, 34, 62, 90):
+        for x in range(1, 49):                                                         # sheet (index 2)
+            for z in range(1, 24):
+                hole = 3 <= x <= 46 and 3 <= z <= 21 and (x - 3) % 3 != 0 and (z - 3) % 3 != 0
+                if not hole: m.set(x, level, z, sheet)
+        m.box(3, level - 2, 0, 46, level, 0, lip); m.box(3, level - 2, 24, 46, level, 24, lip)    # front/back lips
+        m.box(0, level - 1, 3, 0, level, 21, lip); m.box(49, level - 1, 3, 49, level, 21, lip)    # side lips
+    return m
+
+def chest():
+    # A steel trunk; the lid (indices 5 to 7) is its own part and opens upwards on the back edge.
+    m = Model(46, 26, 26)
+    body, steel, brass, dark, lid, lid_steel, lid_brass = (m.color(c) for c in [
+        (38, 60, 84), (150, 150, 154), (186, 150, 72), (34, 34, 36), (40, 63, 88), (146, 146, 150), (182, 146, 70)])
+    for y in range(0, 20):                                                             # walls, 2 thick, open top
+        for x in range(1, 45):
+            for z in range(1, 25):
+                if y < 2 or x < 3 or x > 42 or z < 3 or z > 22: m.set(x, y, z, body)
+    for y in (8, 9): m.ring(1, y, 1, 44, 24, steel)                                # band
+    for (x, z) in ((1, 1), (43, 1), (1, 23), (43, 23)):                                # corner caps
+        m.box(x, 0, z, x + 1, 19, z + 1, steel)
+    m.box(0, 12, 8, 0, 12, 17, dark); m.box(45, 12, 8, 45, 12, 17, dark)               # side handles
+    for x0 in (8, 34): m.box(x0, 15, 25, x0 + 3, 19, 25, brass)                        # hasp plates
+    # Lid: top 1 thick, skirt 2 thick.
+    for y in range(20, 26):
+        for x in range(1, 45):
+            for z in range(1, 25):
+                if y == 25 or x < 3 or x > 42 or z < 3 or z > 22: m.set(x, y, z, lid)
+    m.ring(1, 22, 1, 44, 24, lid_steel)                                           # lid band
+    for (x, z) in ((1, 1), (43, 1), (1, 23), (43, 23)): m.box(x, 20, z, x + 1, 25, z + 1, lid_steel)
+    for x0 in (8, 34): m.box(x0, 20, 25, x0 + 3, 22, 25, lid_brass)                    # latches
+    for x0 in (6, 36): m.box(x0, 18, 0, x0 + 3, 19, 0, dark)                           # hinge knuckles
+    return m
+
+def cash_wad():
+    m = Model(8, 3, 4)
+    note, band, edge = (m.color(c) for c in [(118, 146, 104), (196, 186, 150), (96, 122, 86)])
+    m.box(0, 0, 0, 7, 2, 3, note)
+    for x in range(8): m.set(x, 1, 0, edge); m.set(x, 1, 3, edge)                      # paper edges
+    m.box(3, 0, 0, 4, 2, 3, band)                                                      # paper band
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -272,3 +328,6 @@ lamp_post().save(os.path.join(out, "lamp_post.vox"))
 gas_can().save(os.path.join(out, "gas_can.vox"))
 ammo_box().save(os.path.join(out, "ammo_box.vox"))
 gas_cylinder().save(os.path.join(out, "gas_cylinder.vox"))
+shelving().save(os.path.join(out, "shelving.vox"))
+chest().save(os.path.join(out, "chest.vox"))
+cash_wad().save(os.path.join(out, "cash_wad.vox"))

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://wnxqhgjl4d7v"]
 
 [ext_resource type="Script" uid="uid://o2wvraav6drj" path="res://game/hazards/gas_tank_hazard.gd" id="1_npfv6"]
-[ext_resource type="PackedScene" path="res://world/hazards/effects/gas_jet.tscn" id="2_30iyk"]
+[ext_resource type="PackedScene" uid="uid://mwvaegfogqwr" path="res://world/hazards/effects/gas_jet.tscn" id="2_30iyk"]
 [ext_resource type="Resource" uid="uid://gl6u220ghxvc" path="res://data/blasts/gas_cylinder.tres" id="3_tvdsx"]
 [ext_resource type="Resource" uid="uid://bvs5laoe23lvb" path="res://data/parts/gas_cylinder.tres" id="4_nyrb5"]
 [ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="5_r0ooo"]
