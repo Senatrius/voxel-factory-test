@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://c0jm6nahh3dtf"]
+
+[ext_resource type="Script" uid="uid://eppgtg28lwa" path="res://ui/world_screen/world_screen.gd" id="1_screen"]
+[ext_resource type="Script" uid="uid://7ybu774rdlxs" path="res://ui/world_screen/screen_cursor.gd" id="2_cursor"]
+
+[node name="WorldScreen" type="Node3D" unique_id=408637057]
+script = ExtResource("1_screen")
+
+[node name="Viewport" type="SubViewport" parent="." unique_id=741960148]
+disable_3d = true
+size = Vector2i(800, 600)
+
+[node name="CursorLayer" type="CanvasLayer" parent="Viewport" unique_id=769868041]
+layer = 100
+
+[node name="Cursor" type="Control" parent="Viewport/CursorLayer" unique_id=460399291]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_cursor")
+
+[node name="Surface" type="MeshInstance3D" parent="." unique_id=732733922]
+cast_shadow = 0
+
+[node name="Hit" type="Area3D" parent="." unique_id=979630386]
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+
+[node name="Shape" type="CollisionShape3D" parent="Hit" unique_id=1386580522]

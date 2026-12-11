@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://dgk80umai624"]
+
+[ext_resource type="Script" uid="uid://u21ps0m4ttuf" path="res://ui/terminal/workshop_terminal.gd" id="1_term"]
+[ext_resource type="Script" uid="uid://8rnqu1skempn" path="res://ui/terminal/money_label.gd" id="2_money"]
+[ext_resource type="PackedScene" uid="uid://0p4urvsy6tg1" path="res://ui/terminal/upgrade_panel.tscn" id="3_panel"]
+
+[node name="WorkshopTerminal" type="PanelContainer" unique_id=1411598254]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"TerminalPanel"
+script = ExtResource("1_term")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1910546005]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 18
+
+[node name="Column" type="VBoxContainer" parent="Margin" unique_id=900149537]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="Margin/Column" unique_id=1666941116]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/Column/Header" unique_id=1771380719]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalTitle"
+text = "WORKSHOP TERMINAL"
+
+[node name="Money" type="Label" parent="Margin/Column/Header" unique_id=1105259062]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalMoney"
+script = ExtResource("2_money")
+
+[node name="Stats" type="Label" parent="Margin/Column" unique_id=2034425873]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalDim"
+
+[node name="Separator" type="HSeparator" parent="Margin/Column" unique_id=1839890823]
+layout_mode = 2
+theme_type_variation = &"TerminalSeparator"
+
+[node name="Upgrades" parent="Margin/Column" unique_id=2063089928 instance=ExtResource("3_panel")]
+unique_name_in_owner = true
+layout_mode = 2

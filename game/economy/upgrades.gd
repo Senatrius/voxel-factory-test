@@ -57,12 +57,10 @@ func buy(id: StringName) -> bool:
 	return true
 
 
-## The cheapest upgrade that isn't maxed, for "next goal" hints.
-func cheapest() -> UpgradeDef:
-	var best: UpgradeDef = null
-	for def in catalog.upgrades:
-		if is_maxed(def.id):
-			continue
-		if best == null or get_cost(def.id) < get_cost(best.id):
-			best = def
-	return best
+## Sets an upgrade's level directly (loading a save, tests). Clamped to 0..max_level.
+func set_level(id: StringName, level: int) -> void:
+	var def: UpgradeDef = _defs.get(id)
+	if def == null:
+		return
+	_levels[id] = clampi(level, 0, def.max_level)
+	changed.emit(id)

@@ -5,7 +5,7 @@
 [node name="GameHud" type="CanvasLayer" unique_id=1208419539]
 script = ExtResource("1_dsckt")
 
-[node name="MoneyBox" type="VBoxContainer" parent="." unique_id=406516047]
+[node name="GainBox" type="VBoxContainer" parent="." unique_id=406516047]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
@@ -14,19 +14,14 @@ offset_top = 16.0
 offset_right = -24.0
 mouse_filter = 2
 
-[node name="Money" type="Label" parent="MoneyBox" unique_id=1708527912]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"HudMoney"
-horizontal_alignment = 2
-
-[node name="Gain" type="Label" parent="MoneyBox" unique_id=426756527]
+[node name="Gain" type="Label" parent="GainBox" unique_id=426756527]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudGain"
 horizontal_alignment = 2
 
 [node name="Crosshair" type="Label" parent="." unique_id=687556744]
+unique_name_in_owner = true
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -69,17 +64,6 @@ offset_bottom = 106.0
 theme_type_variation = &"HudHint"
 horizontal_alignment = 1
 
-[node name="Goal" type="Label" parent="." unique_id=118274841]
-unique_name_in_owner = true
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -92.0
-offset_right = 900.0
-offset_bottom = -60.0
-theme_type_variation = &"HudGoal"
-
 [node name="Controls" type="Label" parent="." unique_id=988608551]
 anchors_preset = 2
 anchor_top = 1.0
@@ -89,4 +73,4 @@ offset_top = -48.0
 offset_right = 1000.0
 offset_bottom = -20.0
 theme_type_variation = &"HudControls"
-text = "WASD move   LMB torch   RMB hold: grab   E use   Wheel: closer / further   Tab upgrades   F3 debug   Esc quit"
+text = "WASD move   LMB torch   RMB hold: grab   E use   Wheel: closer / further   LMB on a screen: click   F3 debug   Esc quit"

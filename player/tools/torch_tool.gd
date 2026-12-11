@@ -34,6 +34,9 @@ signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: 
 @export_flags_3d_physics var collision_mask := 1
 ## Body ignored by the flame, usually the player.
 @export var ignore: CollisionObject3D
+## While this points at a screen, the torch button clicks the screen instead and the torch stays
+## off.
+@export var screen_pointer: ScreenPointer
 
 ## Current power, 0..1 (0 when not firing or nothing in range).
 var power := 0.0
@@ -64,7 +67,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	power = 0.0
 	var hit: Hit = null
-	if Input.is_action_pressed(InputActions.TORCH):
+	var pointing := screen_pointer != null and screen_pointer.is_pointing()
+	if Input.is_action_pressed(InputActions.TORCH) and not pointing:
 		hit = _cast()
 		if hit == null:
 			hint = "Torch: nothing in range"
@@ -72,13 +76,18 @@ func _physics_process(delta: float) -> void:
 			power = power_falloff.sample_baked(clampf(hit.distance / _range, 0.0, 1.0))
 	else:
 		hint = ""
+	var body := hit.collider as VoxelBody if hit != null else null
+	if body != null and body.indestructible:
+		power = 0.0
 	_update_effects(hit)
 	if hit == null:
 		return
 
-	var body := hit.collider as VoxelBody
 	if body == null:
 		hint = "Torch: not cuttable"
+		return
+	if body.indestructible:
+		hint = "Torch: can't cut this"
 		return
 	hint = "Torch %d%%" % roundi(power * 100.0)
 	if power <= 0.0:

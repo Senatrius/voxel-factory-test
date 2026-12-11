@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://m0ixfoijv6t2" path="res://world/slag/slag_beads.gd" id="2_4r71l"]
 [ext_resource type="Script" uid="uid://4310tnbdssm6" path="res://ui/feedback/feedback_layer.gd" id="3_o5wf0"]
 [ext_resource type="PackedScene" uid="uid://blmoj8aveickh" path="res://ui/hud/game_hud.tscn" id="4_l3qh0"]
-[ext_resource type="PackedScene" uid="uid://qd6w1bhexsbj" path="res://ui/shop/upgrade_menu.tscn" id="5_fqi3m"]
 [ext_resource type="PackedScene" uid="uid://ckd353j2kulep" path="res://ui/debug/debug_overlay.tscn" id="6_clu3b"]
 
 [node name="Gameplay" type="Node" unique_id=2112101781]
@@ -17,7 +16,5 @@ script = ExtResource("2_4r71l")
 script = ExtResource("3_o5wf0")
 
 [node name="GameHud" parent="." unique_id=1208419539 instance=ExtResource("4_l3qh0")]
-
-[node name="UpgradeMenu" parent="." unique_id=1098127526 instance=ExtResource("5_fqi3m")]
 
 [node name="DebugOverlay" parent="." unique_id=186404683 instance=ExtResource("6_clu3b")]

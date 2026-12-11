@@ -56,6 +56,9 @@ const _NEIGHBOURS: Array[Vector3i] = [
 ## pylons): far fewer triangles and boxes, at the price of collision up to a block coarser than
 ## what is drawn. Rendering and cutting stay exact. Pieces keep their source's setting.
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
+## Indestructible bodies ignore heat and carving: torches, blasts and baths leave them whole.
+## For fixtures the game can't do without (a terminal, the starting generator).
+@export var indestructible := false
 ## Anchored bodies are frozen in place. Pieces cut from them are always dynamic.
 @export var anchored := false:
 	set(value):
@@ -226,7 +229,7 @@ func _notification(what: int) -> void:
 
 ## Removes every voxel whose center lies inside the sphere. Returns how many were removed.
 func carve_sphere(world_center: Vector3, radius: float) -> int:
-	if grid == null:
+	if grid == null or indestructible:
 		return 0
 	var t0 := Time.get_ticks_usec()
 	var center := to_local(world_center) / voxel_size
@@ -265,7 +268,7 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
 ## grid.parts still describe them.
 func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, gain_per_second: float,
 		delta: float, radius := 2.0, spread := 1.0) -> PackedInt32Array:
-	if grid == null or gain_per_second <= 0.0:
+	if grid == null or indestructible or gain_per_second <= 0.0:
 		return PackedInt32Array()
 	var t0 := Time.get_ticks_usec()
 	var start := to_local(world_point) / voxel_size
@@ -283,7 +286,7 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 ## nothing at the edge, divided by heat_resistance. For blasts and fires. Voxels that reach
 ## melting point are removed; returns their grid indices.
 func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> PackedInt32Array:
-	if grid == null or amount <= 0.0:
+	if grid == null or indestructible or amount <= 0.0:
 		return PackedInt32Array()
 	var t0 := Time.get_ticks_usec()
 	var melted := heat.add_heat_sphere(to_local(world_center) / voxel_size, radius / voxel_size,
@@ -299,7 +302,7 @@ func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> P
 ## their rebuild is queued within VoxelBudget rather than done now.
 func apply_bath_heat(ci: int, bath: VoxelBath, dt: float) -> VoxelBath.Result:
 	var result := VoxelBath.Result.new()
-	if grid == null or ci >= _chunk_counts.size() or _chunk_counts[ci] == 0:
+	if grid == null or indestructible or ci >= _chunk_counts.size() or _chunk_counts[ci] == 0:
 		return result
 	var t0 := Time.get_ticks_usec()
 	var y_per_voxel := Vector3(global_basis.x.y, global_basis.y.y, global_basis.z.y) * voxel_size

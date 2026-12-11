@@ -150,6 +150,8 @@ two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
 - `apply_bath_heat` moves each voxel's heat towards a target set by its height relative to the
   bath surface (see `VoxelBath`).
 - `heat_resistance` (per body) and `heat_resistance_multiplier` (per material) slow both.
+- `indestructible` bodies (set on the preset) ignore all of it: `apply_heat`, `apply_heat_sphere`,
+  `apply_bath_heat` and `carve_sphere` do nothing to them. For fixtures a game can't lose.
 - `VoxelHeatField.get_chunk_peak(ci)` is the heat of the hottest voxel in a chunk (tracked as
   voxels are heated, decaying the same way): a cheap way to ask "how hot is this part".
 - Glow colour is a black-body approximation from 300 K (cold) to 1800 K (melting), visible

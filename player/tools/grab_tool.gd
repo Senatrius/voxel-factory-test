@@ -88,8 +88,9 @@ func get_drag_mass() -> float:
 
 
 ## Fixed bodies can't move, but can be held until a piece comes free.
+## Indestructible fixtures can't be held: nothing can come loose from them under your hand.
 func can_hold(body: VoxelBody) -> bool:
-	return body != null
+	return body != null and not body.indestructible
 
 
 func can_lift(body: VoxelBody) -> bool:

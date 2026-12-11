@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://7ybgobuqr32h"]
 
-[ext_resource type="Script" uid="uid://cwe8eu456r5aw" path="res://ui/shop/upgrade_row.gd" id="1_e3ltm"]
+[ext_resource type="Script" uid="uid://cwe8eu456r5aw" path="res://ui/terminal/upgrade_row.gd" id="1_e3ltm"]
 
 [node name="UpgradeRow" type="HBoxContainer" unique_id=252531856]
 theme_override_constants/separation = 16
@@ -13,16 +13,16 @@ size_flags_horizontal = 3
 [node name="Name" type="Label" parent="Text" unique_id=1155257090]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ShopItemName"
+theme_type_variation = &"TerminalText"
 
 [node name="Description" type="Label" parent="Text" unique_id=650311361]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"ShopDescription"
+theme_type_variation = &"TerminalDim"
 
 [node name="Buy" type="Button" parent="." unique_id=128532206]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 48)
+custom_minimum_size = Vector2(170, 42)
 layout_mode = 2
 focus_mode = 0
-theme_type_variation = &"ShopBuyButton"
+theme_type_variation = &"TerminalButton"

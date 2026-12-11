@@ -1,61 +1,44 @@
 class_name GameHud
 extends CanvasLayer
-## Player-facing HUD: money (rolling counter that pulses on income), recent gains, what the
-## crosshair is on and what it is worth, tool hints, and the next upgrade to aim for.
+## Player-facing HUD: recent gains, what the crosshair is on and what it is worth, and tool
+## hints. Money and upgrades live on terminal screens in the world (WorldScreen), not here; while
+## the player points at a screen its own cursor replaces the crosshair.
 ## Layout and styles live in game_hud.tscn and the game theme; this script fills in the text.
 
 ## Seconds the "+$" line stays after the last income, and how long it fades.
 const GAIN_HOLD := 1.6
 const GAIN_FADE := 0.5
-## How quickly the money counter catches up (1/s).
-const COUNTER_SPEED := 10.0
-const READY_COLOR := Color(1.0, 0.85, 0.3)
 
 var _player: Player
-var _shown_money := 0.0
 var _recent := 0.0
 var _recent_timer := 0.0
-var _pulse: Tween
 
-@onready var _money: Label = %Money
 @onready var _gain: Label = %Gain
+@onready var _crosshair: Label = %Crosshair
 @onready var _target: Label = %Target
 @onready var _hint: Label = %Hint
-@onready var _goal: Label = %Goal
 
 
 func _ready() -> void:
 	Wallet.earned.connect(_on_earned)
-	Wallet.spent.connect(func(_cost: float) -> void: _shown_money = Wallet.money)
 
 
 func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
-	_update_money(delta)
-	_target.text = _describe_target()
+	_update_gain(delta)
+	var pointing := _player != null and _player.pointer.is_pointing()
+	_crosshair.visible = not pointing
+	_target.text = "" if pointing else _describe_target()
 	_hint.text = _current_hint()
-	_goal.text = _describe_goal()
 
 
 func _on_earned(amount: float, _world_position: Vector3) -> void:
 	_recent += amount
 	_recent_timer = GAIN_HOLD
-	if _pulse != null:
-		_pulse.kill()
-	_money.pivot_offset = _money.size * Vector2(1.0, 0.5)
-	_money.scale = Vector2.ONE * 1.12
-	_pulse = create_tween()
-	_pulse.tween_property(_money, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _update_money(delta: float) -> void:
-	# Rolling counter: catches up quickly, so income visibly ticks up.
-	_shown_money = lerpf(_shown_money, Wallet.money, 1.0 - exp(-COUNTER_SPEED * delta))
-	if absf(_shown_money - Wallet.money) < 0.005:
-		_shown_money = Wallet.money
-	_money.text = Wallet.format(_shown_money)
-
+func _update_gain(delta: float) -> void:
 	_recent_timer -= delta
 	if _recent_timer > 0.0:
 		_gain.text = "+" + Wallet.format(_recent)
@@ -118,17 +101,3 @@ func _describe_parts(body: VoxelBody) -> String:
 		else:
 			lines.append("%s wrecked" % condition.describe())
 	return "" if lines.is_empty() else "\n" + "  ·  ".join(lines)
-
-
-func _describe_goal() -> String:
-	var next := Upgrades.cheapest()
-	if next == null:
-		_goal.modulate = Color.WHITE
-		return "All upgrades bought"
-	var cost := Upgrades.get_cost(next.id)
-	if Wallet.can_afford(cost):
-		var flash := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
-		_goal.modulate = READY_COLOR * flash
-		return "Upgrade ready: %s  %s   [Tab]" % [next.display_name, Wallet.format(cost)]
-	_goal.modulate = Color.WHITE
-	return "Next: %s  %s / %s   [Tab]" % [next.display_name, Wallet.format(Wallet.money), Wallet.format(cost)]

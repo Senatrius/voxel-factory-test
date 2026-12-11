@@ -8,7 +8,7 @@ const MOVE_FORWARD := &"move_forward"
 const MOVE_BACK := &"move_back"
 const JUMP := &"jump"
 const RUN := &"run"
-## Left mouse (hold): cut with the torch.
+## Left mouse (hold): cut with the torch; click on a screen (ScreenPointer).
 const TORCH := &"torch"
 ## Right mouse (hold): grab and drag; release to let go.
 const GRAB := &"grab"
@@ -17,8 +17,6 @@ const INTERACT := &"interact"
 ## Mouse wheel: move a held thing closer or further away.
 const HOLD_CLOSER := &"hold_closer"
 const HOLD_FURTHER := &"hold_further"
-## Tab: upgrade shop.
-const MENU := &"menu"
 ## F3: developer overlay.
 const DEBUG := &"debug"
 const CANCEL := &"ui_cancel"

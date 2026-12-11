@@ -1,6 +1,6 @@
 class_name UpgradeRow
 extends HBoxContainer
-## One upgrade in the shop: name with level pips, description, and a buy button.
+## One upgrade on a terminal: name with level pips, description, and a buy button.
 
 var _id: StringName
 
@@ -15,6 +15,14 @@ func setup(def: UpgradeDef) -> void:
 	_description.text = def.description
 	_buy.pressed.connect(Upgrades.buy.bind(_id))
 	refresh()
+
+
+func get_upgrade_id() -> StringName:
+	return _id
+
+
+func get_buy_button() -> Button:
+	return _buy
 
 
 func refresh() -> void:

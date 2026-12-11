@@ -8,8 +8,10 @@ Godot 4.8, Forward+, Jolt Physics, GDScript.
 
 Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
-further), E to use things (switches, doors, the generator), Tab upgrades, F3 debug overlay,
-Esc quit. The torch keeps working while you hold something.
+further), E to use things (switches, doors, the generator), F3 debug overlay, Esc quit. The
+torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
+look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
+scrolls.
 
 ## Project layout
 
@@ -30,7 +32,7 @@ game/                  Game rules that are not tied to one scene:
   power/                 PowerGrid autoload, devices (source, switch, lamp), sockets, wires.
   scrap/                 What scrap is worth: Appraisal, ScrapMaterial, ScrapPart, ScrapPreset.
   spawning/              SpawnTable: weighted random choice of presets.
-  gameplay.tscn          The per-level gameplay layer (HUD, shop, overlay, slag, feedback).
+  gameplay.tscn          The per-level gameplay layer (HUD, overlay, slag, feedback).
   input_actions.gd       Input action names.
 data/                  Content, as resources. No code.
   props/                 One ScrapPreset per kind of object (junk, containers, loot).
@@ -38,12 +40,16 @@ data/                  Content, as resources. No code.
   spawn_tables/          What the junk field drops, what lockers and safes hold.
   blasts/                BlastDef per kind of bang (fuel can, ammo pop, gas cylinder).
   weathering/            Weathering styles.
-  upgrades.tres          The upgrade catalog (shop order).
-player/                Player scene and controller; tools/ holds the torch and grab tool.
+  upgrades.tres          The upgrade catalog (order on the terminals).
+player/                Player scene and controller; tools/ holds the torch, grab, interact
+                       tool and screen pointer.
 world/                 Things in the world, one folder each: crucible/, parts_bin/,
                        junk_field/, slag/, power/ (device scenes), hazards/ (hazard scenes,
-                       effects/ explosion and gas jet), environment/ (sky, light, floor shader).
-ui/                    hud/, shop/, debug/, feedback/ (floating world text), theme/.
+                       effects/ explosion and gas jet), environment/ (sky, light, floor shader),
+                       terminals/ (screen scenes attached to terminal props).
+ui/                    hud/, world_screen/ (screens in the world), terminal/ (what terminals
+                       show: upgrade panel, money), debug/, feedback/ (floating world text),
+                       theme/.
 levels/                Playable levels, one folder each.
 tests/                 Headless test suite (see Testing).
 tools/                 Scripts outside Godot (ignored by the editor).
@@ -92,8 +98,19 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   holds its `required_part` (a lamp needs its bulb). Wires are thin voxel bodies pinned at both
   ends: cut one with the torch and the power stops there.
 - **UI** is built in scenes and styled by the project theme (`ui/theme/game_theme.tres`, set in
-  Project Settings > GUI > Theme). Labels pick a style with a theme type variation (`HudMoney`,
-  `ShopTitle`, ...), so colours and sizes are changed in one place.
+  Project Settings > GUI > Theme). Labels pick a style with a theme type variation (`HudHint`,
+  `TerminalTitle`, ...), so colours and sizes are changed in one place.
+- **Screens in the world** (Doom 3 style) replace menus: a `WorldScreen` renders a Control scene
+  into a SubViewport drawn on a flat quad, with a thin hit area on physics layer 8 ("screens").
+  The player's `ScreenPointer` ray finds the screen under the view (walls and held things block
+  it), puts the screen's own cursor where the view points, and turns the torch button and wheel
+  into mouse events pushed into the viewport; a press that starts on a screen stays with it until
+  released. While pointing, the torch stays off and mouse look slows to
+  `ScreenPointer.look_sensitivity` (inspector, on the player's ScreenPointer). The world keeps
+  running; nothing pauses. The HUD only keeps the crosshair, hints and "+$" gains.
+- **Fixtures** the game can't do without (the workshop terminal, the starting generator) are
+  `indestructible` presets: the torch doesn't light on them, blasts don't carve them and they
+  can't be grabbed. The generator can still be switched off.
 
 ## Adding things
 
@@ -155,7 +172,16 @@ sockets (within 10 cm). It uses `data/props/cable.tres` unless you give it anoth
 a `VoxelPathSource`. Keep single cables to a few meters; long runs cost memory because the
 cable's grid spans its whole bounding box.
 
-**An upgrade.** Add an `UpgradeDef` to `data/upgrades.tres` (it shows up in the shop). If code
+**A screen.** Make the content as a normal Control scene (its root fills the screen; lay it out
+for the screen's `resolution`, 800x600 by default, with text about 20 px and up). Make a scene
+that instances `ui/world_screen/world_screen.tscn` with `content` set and `screen_size` matching
+the model's screen recess (keep the aspect of `resolution`), and attach it to the prop with an
+`AttachSceneFeature` at the recess, slightly in front of its back face; the screen faces the
+model's +Z. Mark the prop's preset `indestructible` if the game needs it. To offer only some
+upgrades, instance `ui/terminal/upgrade_panel.tscn` and fill `upgrade_ids`. See
+`world/terminals/workshop_screen.tscn` and `data/props/workshop_terminal.tres`.
+
+**An upgrade.** Add an `UpgradeDef` to `data/upgrades.tres` (it shows up on the terminal). If code
 needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with
 `Upgrades.get_value(UpgradeId.NEW_ONE, base)`.
 

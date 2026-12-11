@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dqo40s4fgdlrq"]
+
+[ext_resource type="PackedScene" uid="uid://c0jm6nahh3dtf" path="res://ui/world_screen/world_screen.tscn" id="1_screen"]
+[ext_resource type="PackedScene" uid="uid://dgk80umai624" path="res://ui/terminal/workshop_terminal.tscn" id="2_content"]
+
+[node name="WorkshopScreen" unique_id=1317492957 instance=ExtResource("1_screen")]
+content = ExtResource("2_content")
+screen_size = Vector2(0.64, 0.48)

@@ -1,7 +1,8 @@
 class_name Player
 extends CharacterBody3D
 ## First-person player: walking, running, jumping, mouse look and head bob. The tools under the
-## camera (TorchTool, GrabTool) do the work; other systems find the player through GROUP.
+## camera (TorchTool, GrabTool, InteractTool, ScreenPointer) do the work; other systems find the
+## player through GROUP.
 ## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
 ## camera (add_shake) and push the player (knockback).
 
@@ -44,6 +45,7 @@ var _knockback := Vector3.ZERO
 @onready var torch: TorchTool = $Head/Eyes/Camera3D/TorchTool
 @onready var grab: GrabTool = $Head/Eyes/Camera3D/GrabTool
 @onready var interact: InteractTool = $Head/Eyes/Camera3D/InteractTool
+@onready var pointer: ScreenPointer = $Head/Eyes/Camera3D/ScreenPointer
 @onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
 @onready var _eyes: Node3D = $Head/Eyes
 
@@ -72,8 +74,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	var motion := event as InputEventMouseMotion
 	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(deg_to_rad(-motion.relative.x * MOUSE_SENSITIVITY))
-		head.rotate_x(deg_to_rad(-motion.relative.y * MOUSE_SENSITIVITY))
+		# Slower over screens, so their cursor is easier to place.
+		var sensitivity := MOUSE_SENSITIVITY * pointer.get_look_scale()
+		rotate_y(deg_to_rad(-motion.relative.x * sensitivity))
+		head.rotate_x(deg_to_rad(-motion.relative.y * sensitivity))
 		head.rotation.x = clampf(head.rotation.x, deg_to_rad(-PITCH_LIMIT_DEGREES), deg_to_rad(PITCH_LIMIT_DEGREES))
 
 

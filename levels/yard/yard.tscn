@@ -28,6 +28,7 @@
 [ext_resource type="Resource" uid="uid://1tv4cp485e51" path="res://data/props/chest.tres" id="41_chest"]
 [ext_resource type="Resource" uid="uid://b4yfj51rk70i2" path="res://data/props/pylon.tres" id="42_pylon"]
 [ext_resource type="Resource" uid="uid://b6qxa7pp7x05f" path="res://data/props/fence.tres" id="43_fence"]
+[ext_resource type="Resource" uid="uid://hc0075nrm3fc" path="res://data/props/workshop_terminal.tres" id="44_terminal"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -236,4 +237,12 @@ anchored = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -7)
 script = ExtResource("2_spawner")
 preset = ExtResource("43_fence")
+anchored = true
+
+[node name="Terminals" type="Node3D" parent="." unique_id=239080210]
+
+[node name="WorkshopTerminal" type="Marker3D" parent="Terminals" unique_id=1787314943]
+transform = Transform3D(0.656059, 0, -0.75471, 0, 1, 0, 0.75471, 0, 0.656059, 5.6, 0, -1.2)
+script = ExtResource("2_spawner")
+preset = ExtResource("44_terminal")
 anchored = true

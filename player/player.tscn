@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://8jhwg078rde6" path="res://player/tools/grab_tool.gd" id="3_grab"]
 [ext_resource type="Script" uid="uid://hye836stqax2" path="res://player/tools/interact_tool.gd" id="4_yw30f"]
 [ext_resource type="Script" uid="uid://brm2jle4qkpus" path="res://player/camera_shake.gd" id="5_qjkh3"]
+[ext_resource type="Script" uid="uid://i0ajdd8dnqjs" path="res://player/tools/screen_pointer.gd" id="6_pointer"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -34,8 +35,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22955292)
 current = true
 
-[node name="TorchTool" parent="Head/Eyes/Camera3D" unique_id=1899156425 node_paths=PackedStringArray("ignore") instance=ExtResource("2_g1dw6")]
+[node name="TorchTool" parent="Head/Eyes/Camera3D" unique_id=1899156425 node_paths=PackedStringArray("ignore", "screen_pointer") instance=ExtResource("2_g1dw6")]
 ignore = NodePath("../../../..")
+screen_pointer = NodePath("../ScreenPointer")
 
 [node name="GrabTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=947395704 node_paths=PackedStringArray("ignore")]
 script = ExtResource("3_grab")
@@ -44,6 +46,11 @@ ignore = NodePath("../../../..")
 [node name="InteractTool" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=688783156 node_paths=PackedStringArray("ignore")]
 script = ExtResource("4_yw30f")
 ignore = NodePath("../../../..")
+
+[node name="ScreenPointer" type="Node3D" parent="Head/Eyes/Camera3D" unique_id=1994916152 node_paths=PackedStringArray("ignore", "grab")]
+script = ExtResource("6_pointer")
+ignore = NodePath("../../../..")
+grab = NodePath("../GrabTool")
 
 [node name="CameraShake" type="Node" parent="Head/Eyes/Camera3D" unique_id=594955102]
 script = ExtResource("5_qjkh3")

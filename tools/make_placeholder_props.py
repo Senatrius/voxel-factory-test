@@ -428,6 +428,33 @@ def fence_gate():
     m.box(53, 52, 0, 56, 58, 2, latch)                                         # latch box
     return m
 
+
+def workshop_terminal():
+    # A kiosk: cabinet, desk ledge, upright screen housing. The screen (a WorldScreen scene, see
+    # data/props/workshop_terminal.tres) sits on the back of a shallow recess, x 4-35, y 58-81,
+    # front face at z 21, centre about 1.4 m up so it is read looking only a little down.
+    m = Model(40, 88, 26)
+    body, dark, bezel, steel, stripe, key, back = (m.color(c) for c in [
+        (66, 82, 74), (34, 36, 38), (44, 47, 48), (122, 124, 128), (200, 168, 42), (150, 150, 146), (10, 12, 12)])
+    m.box(1, 0, 1, 38, 3, 24, dark)                                                    # plinth
+    for x in range(1, 39, 6): m.box(x, 1, 24, x + 2, 2, 24, stripe)                    # warning stripes
+    m.box(2, 4, 2, 37, 47, 21, body)                                                   # cabinet
+    m.box(4, 8, 22, 35, 43, 22, body)                                                  # door panel
+    m.ring(4, 8, 22, 35, 22, dark); m.ring(4, 43, 22, 35, 22, dark)
+    m.box(4, 8, 22, 4, 43, 22, dark); m.box(35, 8, 22, 35, 43, 22, dark)
+    m.box(31, 24, 23, 32, 28, 23, steel)                                               # handle
+    for y in range(12, 40, 3): m.box(0 + 1, y, 6, 1, y, 17, dark); m.box(38, y, 6, 38, y, 17, dark)   # side vents
+    m.box(0, 48, 0, 39, 50, 25, steel)                                                 # desk ledge
+    m.box(6, 51, 15, 15, 51, 21, dark)                                                 # keypad
+    for kx in range(7, 15, 3):
+        for kz in range(16, 21, 2): m.set(kx, 52, kz, key); m.set(kx + 1, 52, kz, key)
+    m.box(2, 51, 4, 37, 85, 21, bezel)                                                 # screen housing
+    for x in range(4, 36):
+        for y in range(58, 82):
+            m.clear(x, y, 21); m.set(x, y, 20, back)
+    m.box(1, 86, 4, 38, 87, 24, body)                                                  # hood
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -447,6 +474,7 @@ gas_cylinder().save(os.path.join(out, "gas_cylinder.vox"))
 shelving().save(os.path.join(out, "shelving.vox"))
 chest().save(os.path.join(out, "chest.vox"))
 cash_wad().save(os.path.join(out, "cash_wad.vox"))
+workshop_terminal().save(os.path.join(out, "workshop_terminal.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

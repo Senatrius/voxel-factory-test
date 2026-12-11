@@ -96,10 +96,11 @@ func _ammo_box() -> void:
 func _gas_cylinder_heated() -> void:
 	var cylinder := spawn("res://data/props/gas_cylinder.tres", Vector3(-8.0, 0.02, 4.0))
 	var can := spawn("res://data/props/fuel_can.tres", Vector3(-7.0, 0.02, 4.2))
-	var generator_preset: VoxelBodyPreset = load("res://data/props/generator.tres")
-	var generator := generator_preset.create_body()
-	generator.anchored = true
-	generator_preset.place(generator, level, Transform3D(Basis.IDENTITY, Vector3(-8.0, 0.0, 5.4)))
+	# Something big and fixed nearby to scorch (the generator is indestructible now).
+	var washer_preset: VoxelBodyPreset = load("res://data/props/washing_machine.tres")
+	var washer := washer_preset.create_body()
+	washer.anchored = true
+	washer_preset.place(washer, level, Transform3D(Basis.IDENTITY, Vector3(-8.0, 0.0, 5.4)))
 	await frames(10)
 	var hazard := hazard_of(cylinder) as GasTankHazard
 	var can_hazard := hazard_of(can)
@@ -126,7 +127,7 @@ func _gas_cylinder_heated() -> void:
 			worst, biggest_piece, highest, top_before])
 	check(highest > top_before, "the top is blown off and up in one piece")
 	check(can_hazard.spent, "the fuel can next to it goes off too")
-	check(generator.heat.is_hot(), "the generator nearby is scorched")
+	check(washer.heat.is_hot(), "the washing machine nearby is scorched")
 
 
 func _gas_cylinder_cut() -> void:

@@ -31,3 +31,4 @@ source = SubResource("Resource_ov20i")
 weathering = ExtResource("10_c7p1y")
 density = 1200.0
 heat_resistance = 1.5
+indestructible = true

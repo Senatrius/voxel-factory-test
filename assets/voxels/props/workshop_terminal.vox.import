@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c5k075gnsn0kv"
+path="res://.godot/imported/workshop_terminal.vox-91d49ec34fd970473b1485beb2b3e9f9.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/workshop_terminal.vox"
+dest_files=["res://.godot/imported/workshop_terminal.vox-91d49ec34fd970473b1485beb2b3e9f9.res"]
+
+[params]
+
