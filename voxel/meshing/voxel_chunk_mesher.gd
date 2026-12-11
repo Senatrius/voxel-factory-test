@@ -6,6 +6,9 @@ extends RefCounted
 ## Output vertices are in voxel units; the owning node scales them by voxel_size.
 ## Pass 1 walks the chunk once and records only visible faces into per-direction masks,
 ## so sparse chunks (sheet metal) cost little. Pass 2 greedily merges each touched layer.
+## build() makes the render mesh (quads split where colours change); build_faces() makes the
+## collision surface, merging by solidity alone, which for weathered objects is many times
+## fewer triangles.
 
 const _AXES: Array[Vector3] = [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]
 ## Every quad is grown by this much (in voxels) on each side within its plane. Merged quads
@@ -17,6 +20,20 @@ const QUAD_OVERLAP := 0.002
 
 ## Returns Mesh.ARRAY_MAX-sized arrays ready for add_surface_from_arrays, or [] if nothing is visible.
 static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: PackedColorArray) -> Array:
+	return _build(grid, origin, extent, palette, false, 1.0)
+
+
+## Triangle soup of the chunk's surface for a ConcavePolygonShape3D, scaled by voxel_size, or an
+## empty array if nothing is exposed. Colours are ignored, so quads merge as far as they can.
+static func build_faces(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, voxel_size: float) -> PackedVector3Array:
+	var result: Array = _build(grid, origin, extent, PackedColorArray(), true, voxel_size)
+	return result[0] if not result.is_empty() else PackedVector3Array()
+
+
+## solid_only: merge regardless of colour and return [faces] (triangle soup scaled by scale)
+## instead of mesh arrays.
+static func _build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: PackedColorArray,
+		solid_only: bool, scale: float) -> Array:
 	var cells := grid.cells
 	var sx := grid.size.x
 	var sy := grid.size.y
@@ -49,6 +66,8 @@ static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: 
 				var c := cells[idx]
 				if c == 0:
 					continue
+				if solid_only:
+					c = 1
 				var gx := origin.x + lx
 				# X axis: d = x, u = y, v = z -> layer lx, plane slot ly + lz * ey
 				if gx + 1 >= sx or cells[idx + 1] == 0:
@@ -85,6 +104,7 @@ static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: 
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
+	var faces := PackedVector3Array()
 	var org := [origin.x, origin.y, origin.z]
 	var palette_size := palette.size()
 
@@ -145,6 +165,18 @@ static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: 
 							+ axis_v * (float(ov + vv) - QUAD_OVERLAP)
 					var du := axis_u * (float(w) + 2.0 * QUAD_OVERLAP)
 					var dv := axis_v * (float(h) + 2.0 * QUAD_OVERLAP)
+					if solid_only:
+						var p0 := a * scale
+						var p1 := (a + du) * scale
+						var p2 := (a + du + dv) * scale
+						var p3 := (a + dv) * scale
+						# Same winding as the mesh: clockwise is front-facing.
+						if positive:
+							faces.append_array([p0, p2, p1, p0, p3, p2])
+						else:
+							faces.append_array([p0, p1, p2, p0, p2, p3])
+						uu += w
+						continue
 					var first := vertices.size()
 					vertices.append(a)
 					vertices.append(a + du)
@@ -162,6 +194,8 @@ static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i, palette: 
 
 					uu += w
 
+	if solid_only:
+		return [faces]
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

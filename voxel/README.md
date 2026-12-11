@@ -70,7 +70,11 @@ Jolt rebuilds a body's compound shape on every shape add or remove, so the numbe
 operations per edit is what costs time, not the number of voxels (`VoxelBodyCollision`).
 
 - Anchored (frozen) bodies: one `ConcavePolygonShape3D` per chunk, updated in place with
-  `set_faces()`. Many changes at once take the body out of the physics space and back.
+  `set_faces()`. Many changes at once take the body out of the physics space and back. The
+  surface comes from `VoxelChunkMesher.build_faces()`, which merges faces by solidity alone:
+  the render mesh splits at every colour change, and weathered props made 5 to 25 times more
+  triangles than needed (the shipping container 221k instead of 9k), which made the player's
+  movement near them cost several ms a tick.
 - Dynamic bodies: boxes. An edit removes only boxes that changed and adds only new ones.
 - Mesh quads overlap their neighbours by 0.002 voxels (`VoxelChunkMesher.QUAD_OVERLAP`).
   Greedy quads meet mid-edge (T-junctions) and along shared edges, where rounding left hairline

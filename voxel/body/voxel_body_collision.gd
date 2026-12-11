@@ -4,8 +4,11 @@ extends RefCounted
 ##
 ## Jolt rebuilds a body's whole compound shape on every shape add or remove, so the number of
 ## shape operations per edit matters more than anything else:
-## - Frozen (anchored) bodies use one ConcavePolygonShape3D per chunk, built from the chunk's
-##   mesh and updated in place, so an edit adds or removes no shapes at all.
+## - Frozen (anchored) bodies use one ConcavePolygonShape3D per chunk, updated in place, so an
+##   edit adds or removes no shapes at all. Its surface is meshed by solidity alone, not taken
+##   from the render mesh: weathering splits render quads at every colour change, which made
+##   the collision surface 5 to 25 times more triangles than its shape needs, and every query
+##   near it (the player's movement above all) that much slower.
 ## - Dynamic bodies cannot use concave shapes, so they use boxes; an edit only removes the boxes
 ##   that changed and adds the new ones.
 
@@ -32,29 +35,25 @@ func resize(chunk_count: int) -> void:
 	_trimesh_owner.resize(chunk_count)
 
 
-## Rebuilds chunk ci's collision. mesh_arrays: the chunk's current mesh ([] if empty), which
-## frozen bodies use as their trimesh.
-func rebuild_chunk(ci: int, mesh_arrays: Array) -> void:
+## Rebuilds chunk ci's collision from the body's grid.
+func rebuild_chunk(ci: int) -> void:
 	if _body.freeze:
-		rebuild_trimesh(ci, mesh_arrays)
+		rebuild_trimesh(ci)
 	else:
 		rebuild_boxes(ci)
 
 
-func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
+func rebuild_trimesh(ci: int) -> void:
 	var shape := _trimesh[ci]
-	if mesh_arrays.is_empty():
+	var faces := PackedVector3Array()
+	if _body.get_chunk_count(ci) > 0:
+		faces = VoxelChunkMesher.build_faces(_body.grid, _body.chunks.origin(ci),
+				_body.chunks.extent(ci), _body.voxel_size)
+	if faces.is_empty():
 		if shape != null:
 			_body.remove_shape_owner(_trimesh_owner[ci])
 			_trimesh[ci] = null
 		return
-	var vertices: PackedVector3Array = mesh_arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = mesh_arrays[Mesh.ARRAY_INDEX]
-	var voxel_size := _body.voxel_size
-	var faces := PackedVector3Array()
-	faces.resize(indices.size())
-	for i in indices.size():
-		faces[i] = vertices[indices[i]] * voxel_size
 	if shape != null:
 		# In place: no shape add or remove, so no compound rebuild.
 		shape.set_faces(faces)

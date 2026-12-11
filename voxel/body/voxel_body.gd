@@ -611,10 +611,10 @@ func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 		if _dirty.has(ci):
 			continue
 		var t := Time.get_ticks_usec()
-		var arrays := _mesh_chunk(ci)
+		_mesh_chunk(ci)
 		if freeze:
-			# Trimesh collision is built from the mesh, so keep it in step (cheap, in place).
-			_collision.rebuild_trimesh(ci, arrays)
+			# Exposed faces change the trimesh surface too (in place, no shape changes).
+			_collision.rebuild_trimesh(ci)
 		mesh_time += Time.get_ticks_usec() - t
 	_mesh_dirty.clear()
 	for ci: int in _dirty:
@@ -659,9 +659,9 @@ func _rebuild_deferred() -> void:
 ## Mesh and collision for one chunk. Returns (mesh usec, collision usec).
 func _rebuild_chunk(ci: int) -> Vector2i:
 	var t0 := Time.get_ticks_usec()
-	var arrays := _mesh_chunk(ci)
+	_mesh_chunk(ci)
 	var t1 := Time.get_ticks_usec()
-	_collision.rebuild_chunk(ci, arrays)
+	_collision.rebuild_chunk(ci)
 	return Vector2i(t1 - t0, Time.get_ticks_usec() - t1)
 
 
@@ -676,7 +676,7 @@ func _mesh_chunk(ci: int) -> Array:
 
 func _apply_chunk(ci: int, arrays: Array) -> void:
 	_apply_chunk_mesh(ci, arrays)
-	_collision.rebuild_chunk(ci, arrays)
+	_collision.rebuild_chunk(ci)
 
 
 func _apply_chunk_mesh(ci: int, arrays: Array) -> void:

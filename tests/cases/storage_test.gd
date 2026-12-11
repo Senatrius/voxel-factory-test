@@ -1,7 +1,9 @@
 extends TestCase
 ## Storage: things rest on perforated shelves, small things fall through the holes, a shelf cut
-## loose falls with what is on it; a chest holds loose things that slide about but stay inside
-## when it is shaken, its lid opens upwards and stays open, and cash can be pocketed.
+## loose falls with what is on it, and the shelving's collision stays light enough for the
+## player to brush past; a chest holds loose things that slide about but stay inside when it is
+## shaken, its lid opens upwards and stays open, cash can be pocketed, and cutting along the
+## hinge takes the lid off.
 
 const SHELVING := "res://data/props/shelving.tres"
 const CHEST := "res://data/props/chest.tres"
@@ -13,6 +15,7 @@ func run() -> void:
 	await load_level()
 	await _shelving()
 	await _chest()
+	await _hinge_cut()
 
 
 ## Every VoxelBody whose centre is inside the given body's box (local space, with a margin).
@@ -40,6 +43,16 @@ func _shelving() -> void:
 	seed(7)
 	var shelf := _spawn_anchored(SHELVING, Vector3(-6.0, 0.0, -6.0))
 	await frames(10)
+	# The collision surface ignores colours: the weathered render mesh was 28k triangles here,
+	# and the player's movement near it cost several ms a tick.
+	var triangles := 0
+	for owner_id in shelf.get_shape_owners():
+		for k in shelf.shape_owner_get_shape_count(owner_id):
+			var shape := shelf.shape_owner_get_shape(owner_id, k) as ConcavePolygonShape3D
+			if shape != null:
+				@warning_ignore("integer_division")
+				triangles += shape.get_faces().size() / 3
+	check(triangles > 0 and triangles < 8000, "the shelving's collision is light (%d triangles)" % triangles)
 	var items := inside(shelf)
 	note("%d things on the shelves" % items.size())
 	check(items.size() >= 3, "the shelves come with things on them")
@@ -159,6 +172,30 @@ func _chest() -> void:
 	collectible.interact(self)
 	await frames(2)
 	check(Wallet.money - money >= 24.0 and not is_instance_valid(cash), "taking it pays $%.2f" % (Wallet.money - money))
+
+
+func _hinge_cut() -> void:
+	var chest := spawn(CHEST, Vector3(8.0, 0.02, -6.0))
+	await frames(30)
+	var hinge := chest.get_node("Hinge") as HingedDoor
+	var lid := hinge.door
+	var vs := chest.voxel_size
+	# A nick at one end of the hinge: it still holds.
+	for x in [3.0, 4.5]:
+		chest.carve_sphere(chest.to_global(Vector3(x, 20.0, 1.0) * vs), 0.035)
+	await frames(10)
+	check(hinge.is_attached(), "a nick in the hinge leaves the lid on")
+	# Along the whole hinge line: the lid comes off and can't be opened any more.
+	for x in range(0, 47, 2):
+		chest.carve_sphere(chest.to_global(Vector3(x, 20.0, 1.0) * vs), 0.035)
+	await frames(10)
+	check(not is_instance_valid(hinge) or not hinge.is_attached(), "cutting along the hinge takes the lid off")
+	check(is_instance_valid(lid) and lid.get_node_or_null("Handle") == null, "and it no longer opens")
+	# Lift it off: nothing holds it.
+	var start := lid.global_position
+	lid.apply_central_impulse(Vector3(0.0, 3.0, 0.0) * lid.mass)
+	await frames(20)
+	check(lid.global_position.y - start.y > 0.2, "it lifts off freely (%.2f m)" % (lid.global_position.y - start.y))
 
 
 func _first_cash(chest: VoxelBody) -> VoxelBody:

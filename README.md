@@ -119,7 +119,10 @@ in the parts bin.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
 line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN;
 a lid hinged on the back top edge opens around LEFT, see `data/props/chest.tres`). Open lids
-should go past 90 degrees so they rest open. `locked` doors don't open; they have to be cut.
+should go past 90 degrees so they rest open. `locked` doors don't open; they have to be cut,
+either through or along the hinge: the voxels within 2 voxels of the hinge line, on the door
+and on the cabinet, hold the hinge, and it breaks when either side keeps less than a quarter
+of them. Put the hinge point where the door and cabinet actually meet.
 
 **A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
 `PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or
