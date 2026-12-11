@@ -2,6 +2,12 @@ shader_type spatial;
 // Vertices arrive in voxel units (the MeshInstance is scaled by voxel_size), so each voxel
 // cell can be found in the fragment shader even after greedy meshing merged faces.
 //
+// Colours come from textures (see VoxelColors): the voxel behind the pixel gives a palette
+// index, the palette its colour. Meshes merge faces by shape alone, so one quad can cover many
+// differently coloured voxels. CUSTOM0 carries each quad's centre: samples are pulled a hair
+// towards it, so pixels on a quad's very edge (quads overlap their neighbours slightly to close
+// hairline gaps) still read the quad's own voxel, never the empty one beyond.
+//
 // Hot chunks get their own material with a heat texture: one texel per voxel holding
 // (heat when last heated, time when last heated). Heat decays as h0 * exp(-cooling_rate * dt),
 // the same formula VoxelHeatField uses, so the glow fades without CPU work.
@@ -11,6 +17,11 @@ global uniform float voxel_time;
 uniform float cell_noise : hint_range(0.0, 0.5) = 0.05;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.75;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.25;
+
+uniform sampler3D voxel_colors : filter_nearest;
+uniform sampler2D palette : filter_nearest, source_color;
+// Where this body's grid starts in the colour texture (pieces share their source's texture).
+uniform ivec3 color_offset;
 
 uniform bool has_heat = false;
 uniform sampler2D heat_tex : filter_nearest;
@@ -22,10 +33,12 @@ uniform float glow_energy = 12.0;
 
 varying vec3 local_pos;
 varying vec3 local_normal;
+varying vec3 quad_center;
 
 void vertex() {
 	local_pos = VERTEX;
 	local_normal = NORMAL;
+	quad_center = CUSTOM0.xyz;
 }
 
 float hash13(vec3 p) {
@@ -60,9 +73,13 @@ vec3 blackbody(float t) {
 }
 
 void fragment() {
-	vec3 cell = floor(local_pos - local_normal * 0.5);
+	vec3 inside = local_pos - local_normal * 0.5;
+	vec3 toward = quad_center - local_normal * 0.5 - inside;
+	inside += sign(toward) * min(abs(toward), vec3(0.01));
+	vec3 cell = floor(inside);
+	int index = int(texelFetch(voxel_colors, ivec3(cell) + color_offset, 0).r * 255.0 + 0.5);
 	float n = hash13(cell) - 0.5;
-	vec3 albedo = srgb_to_linear(COLOR.rgb) * (1.0 + n * cell_noise * 2.0);
+	vec3 albedo = texelFetch(palette, ivec2(index, 0), 0).rgb * (1.0 + n * cell_noise * 2.0);
 
 	if (has_heat) {
 		ivec3 lc = clamp(ivec3(cell - chunk_origin), ivec3(0), ivec3(15));

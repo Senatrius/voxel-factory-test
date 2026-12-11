@@ -150,7 +150,7 @@ func _create_body(source: VoxelBody) -> void:
 		material_delta.resize(source.tags.materials.size())
 		part_delta.resize(source.tags.parts.size())
 	body = source.create_piece_body()
-	body.begin_offline_build(grid, source.palette, source.tags)
+	body.begin_offline_build(grid, source.palette, source.tags, source.colors, source.color_offset + lo)
 
 
 ## Takes a cell that was removed from the source after it was copied back out of the deltas.

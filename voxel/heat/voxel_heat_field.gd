@@ -293,33 +293,27 @@ func transfer_to(piece: VoxelBody, lo: Vector3i) -> void:
 				piece.heat.set_raw(local, h0, data[i * 2 + 1])
 
 
-## Uploads changed chunks to their textures and attaches heat materials to chunk meshes.
+## Uploads changed chunks to their textures; a chunk that just got hot gets a heat material (a
+## copy of the body's material with its heat texture).
 func flush() -> void:
 	for ci: int in _needs_upload:
 		if not _data.has(ci):
 			continue
 		var image := Image.create_from_data(_CHUNK, _CHUNK * _CHUNK, false, Image.FORMAT_RGF, _data[ci].to_byte_array())
 		var texture: ImageTexture = _textures.get(ci)
-		if texture == null:
-			texture = ImageTexture.create_from_image(image)
-			_textures[ci] = texture
-			var material := ShaderMaterial.new()
-			material.shader = VoxelBody.SHADER
-			material.set_shader_parameter(&"has_heat", true)
-			material.set_shader_parameter(&"heat_tex", texture)
-			material.set_shader_parameter(&"chunk_origin", Vector3(_body.chunks.origin(ci)))
-			material.set_shader_parameter(&"cooling_rate", cooling_rate)
-			_materials[ci] = material
-		else:
+		if texture != null:
 			texture.update(image)
-		attach(ci, _body.get_chunk_mesh(ci))
+			continue
+		texture = ImageTexture.create_from_image(image)
+		_textures[ci] = texture
+		var material := _body.get_render_material().duplicate() as ShaderMaterial
+		material.set_shader_parameter(&"has_heat", true)
+		material.set_shader_parameter(&"heat_tex", texture)
+		material.set_shader_parameter(&"chunk_origin", Vector3(_body.chunks.origin(ci)))
+		material.set_shader_parameter(&"cooling_rate", cooling_rate)
+		_materials[ci] = material
+		_body.set_chunk_override(ci, material)
 	_needs_upload.clear()
-
-
-## Called when a chunk's MeshInstance3D is created, so a hot chunk keeps glowing.
-func attach(ci: int, instance: MeshInstance3D) -> void:
-	if instance != null and _materials.has(ci):
-		instance.material_override = _materials[ci]
 
 
 ## Drops chunks that are guaranteed cold. Returns true while anything is still hot.
@@ -334,9 +328,7 @@ func expire() -> bool:
 		_data.erase(ci)
 		_textures.erase(ci)
 		_materials.erase(ci)
-		var instance := _body.get_chunk_mesh(ci)
-		if instance != null:
-			instance.material_override = null
+		_body.set_chunk_override(ci, null)
 	return is_hot()
 
 

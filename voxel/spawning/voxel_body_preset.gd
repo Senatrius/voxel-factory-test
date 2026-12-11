@@ -34,14 +34,16 @@ func create_body(source_override: VoxelSource = null) -> VoxelBody:
 	body.heat_resistance = heat_resistance
 	var grid: VoxelGrid
 	var palette: PackedColorArray
+	var colors: VoxelColors = null
 	if weathering != null:
 		var weathered := weathering.apply(from)
 		grid = weathered.grid
 		palette = weathered.palette
+		colors = weathered.colors
 	else:
 		grid = from.build_grid()
 		palette = from.get_palette()
-	body.setup(grid, palette, VoxelTags.tag(grid, from))
+	body.setup(grid, palette, VoxelTags.tag(grid, from), colors)
 	return body
 
 

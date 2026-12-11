@@ -2,9 +2,14 @@ class_name VoxelBody
 extends RigidBody3D
 ## A rigid body made of voxels that can be cut, melted and broken apart at runtime.
 ##
-## The grid is split into chunks (VoxelChunkLayout). Each chunk owns one mesh and its own
-## collision (VoxelBodyCollision), and only chunks touched by an edit are rebuilt. The body
-## origin is the grid's minimum corner.
+## The grid is split into chunks (VoxelChunkLayout). Each chunk has its own mesh and collision
+## (VoxelBodyCollision), and only chunks touched by an edit are rebuilt. The body origin is the
+## grid's minimum corner. Colours live in textures (VoxelColors), so meshes merge by shape.
+##
+## Big bodies draw their chunks in render groups (2 x 2 x 2 chunks as one mesh) to save draw
+## calls; a group is re-joined from its chunks' cached meshes when one changes, which is cheap
+## next to meshing. Hot chunks draw on their own (they need their heat material), so the
+## torch's chunks never wait on a group.
 ##
 ## Edits made by the player (carve_sphere, apply_heat) update the touched chunks in the same
 ## call, so a cut is visible at once. Edits that can wait (apply_bath_heat) queue their chunks.
@@ -26,7 +31,10 @@ signal piece_detached(piece: VoxelBody)
 const GROUP := &"voxel_bodies"
 ## Loose pieces smaller than this are deleted (they become "slag") instead of simulated.
 const MIN_PIECE_VOXELS := 8
-const SHADER := preload("res://voxel/shaders/voxel.gdshader")
+## Bodies with at least this many chunks draw in render groups.
+static var render_group_min_chunks := 48
+## Chunks per side of a render group.
+const RENDER_GROUP_SIZE := 2
 ## Seconds between checks for chunks that have cooled down completely.
 const _HEAT_EXPIRE_INTERVAL := 0.5
 const _NEIGHBOURS: Array[Vector3i] = [
@@ -67,18 +75,29 @@ var preset: VoxelBodyPreset
 var pinned_cells := PackedInt32Array()
 var grid: VoxelGrid
 var palette: PackedColorArray
+## Colour textures (shared with copies and pieces) and where this grid starts in them.
+var colors: VoxelColors
+var color_offset := Vector3i.ZERO
 ## Materials and parts (shared with pieces cut from this body). null if the object has none.
 var tags: VoxelTags
 var chunks: VoxelChunkLayout
 var heat: VoxelHeatField
 var solid_count := 0
 
-static var _material: ShaderMaterial
 static var _physics_material: PhysicsMaterial
 
 var _collision: VoxelBodyCollision
 var _visual: Node3D
+var _render_material: ShaderMaterial
+## Chunks that draw on their own (all of them, or hot chunks of grouped bodies).
 var _chunk_meshes: Array[MeshInstance3D] = []
+## Grouped bodies: every chunk's latest mesh, the group meshes, and groups to re-join.
+var _group_dims := Vector3i.ZERO
+var _chunk_arrays: Array[Array] = []
+var _group_meshes: Array[MeshInstance3D] = []
+var _group_dirty: Dictionary[int, bool] = {}
+## Material overrides of hot chunks (their heat material).
+var _chunk_override: Dictionary[int, Material] = {}
 var _chunk_counts := PackedInt32Array()
 ## Solid voxels per material slot and per part slot (see VoxelTags).
 var _material_counts := PackedInt32Array()
@@ -117,10 +136,14 @@ func _init() -> void:
 
 
 ## Call before adding the body to the tree. p_tags: materials and parts, if the grid has them.
-func setup(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags = null) -> void:
+## p_colors: textures of this grid's colours if they exist already (shared between copies);
+## built from the grid otherwise.
+func setup(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags = null,
+		p_colors: VoxelColors = null) -> void:
 	grid = p_grid
 	palette = p_palette
 	tags = p_tags if p_grid.has_tags() else null
+	colors = p_colors
 
 
 func _ready() -> void:
@@ -317,8 +340,35 @@ func get_chunk_count(ci: int) -> int:
 	return _chunk_counts[ci]
 
 
-func get_chunk_mesh(ci: int) -> MeshInstance3D:
-	return _chunk_meshes[ci]
+## The material every chunk draws with (heat materials start from a copy of it).
+func get_render_material() -> ShaderMaterial:
+	return _render_material
+
+
+## Draws chunk ci with this material instead (a hot chunk's heat material), or normally again
+## with null. Grouped bodies take the chunk out of its group meanwhile.
+func set_chunk_override(ci: int, material: Material) -> void:
+	if material != null:
+		_chunk_override[ci] = material
+	else:
+		_chunk_override.erase(ci)
+	if _group_dims == Vector3i.ZERO:
+		var instance := _chunk_meshes[ci]
+		if instance != null:
+			instance.material_override = material
+		return
+	_show_chunk(ci)
+	_group_dirty[_group_of(ci)] = true
+	_flush_groups()
+
+
+## Mesh instances drawing this body (chunks and render groups).
+func get_mesh_instances() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for instance in _chunk_meshes + _group_meshes:
+		if instance != null:
+			out.append(instance)
+	return out
 
 
 ## Grid index of the solid cell at a world point, or -1.
@@ -430,9 +480,12 @@ func create_piece_body() -> VoxelBody:
 	return body
 
 
-## For pieces built over several frames before entering the tree.
-func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags = null) -> void:
-	setup(p_grid, p_palette, p_tags)
+## For pieces built over several frames before entering the tree. The piece draws its colours
+## from the source's textures, at the piece's offset in them.
+func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags,
+		p_colors: VoxelColors, p_color_offset: Vector3i) -> void:
+	setup(p_grid, p_palette, p_tags, p_colors)
+	color_offset = p_color_offset
 	tags = p_tags
 	_init_tables()
 	_ensure_visual()
@@ -462,12 +515,13 @@ func rebuild_dirty_step(deadline_usec: int) -> bool:
 			return false
 		_rebuild_chunk(ci)
 		_dirty.erase(ci)
+	_flush_groups()
 	return true
 
 
 ## Meshes chunk ci of the given grid (this body's grid, or a same-sized preview copy).
 func build_chunk_arrays(view: VoxelGrid, ci: int) -> Array:
-	return VoxelChunkMesher.build(view, chunks.origin(ci), chunks.extent(ci), palette)
+	return VoxelChunkMesher.build(view, chunks.origin(ci), chunks.extent(ci))
 
 
 ## Clears one cell and updates bookkeeping. For fix-ups, not bulk edits.
@@ -491,6 +545,12 @@ func _init_tables() -> void:
 	_chunk_counts.resize(chunks.count)
 	_chunk_meshes.resize(chunks.count)
 	_collision.resize(chunks.count)
+	if chunks.count >= render_group_min_chunks:
+		_group_dims = (chunks.dims + Vector3i.ONE * (RENDER_GROUP_SIZE - 1)) / RENDER_GROUP_SIZE
+		_chunk_arrays.resize(chunks.count)
+		for ci in chunks.count:
+			_chunk_arrays[ci] = []
+		_group_meshes.resize(_group_dims.x * _group_dims.y * _group_dims.z)
 	solid_count = 0
 	_sum = Vector3i.ZERO
 	if tags != null:
@@ -611,10 +671,10 @@ func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 		if _dirty.has(ci):
 			continue
 		var t := Time.get_ticks_usec()
-		_mesh_chunk(ci)
+		var arrays := _mesh_chunk(ci)
 		if freeze:
-			# Exposed faces change the trimesh surface too (in place, no shape changes).
-			_collision.rebuild_trimesh(ci)
+			# Trimesh collision is the mesh, so keep it in step (cheap, in place).
+			_collision.rebuild_trimesh(ci, arrays)
 		mesh_time += Time.get_ticks_usec() - t
 	_mesh_dirty.clear()
 	for ci: int in _dirty:
@@ -632,6 +692,9 @@ func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 			_collision_queue.erase(ci)
 	_dirty.clear()
 	_collision.end_batch(batch)
+	var t := Time.get_ticks_usec()
+	_flush_groups()
+	mesh_time += Time.get_ticks_usec() - t
 	return Vector3i(mesh_time, collision_time, count)
 
 
@@ -653,15 +716,16 @@ func _rebuild_deferred() -> void:
 		_collision_queue.erase(ci)
 		_rebuild_chunk(ci)
 	_collision.end_batch(batch)
+	_flush_groups()
 	VoxelBudget.report_used(Time.get_ticks_usec() - t0)
 
 
 ## Mesh and collision for one chunk. Returns (mesh usec, collision usec).
 func _rebuild_chunk(ci: int) -> Vector2i:
 	var t0 := Time.get_ticks_usec()
-	_mesh_chunk(ci)
+	var arrays := _mesh_chunk(ci)
 	var t1 := Time.get_ticks_usec()
-	_collision.rebuild_chunk(ci)
+	_collision.rebuild_chunk(ci, arrays)
 	return Vector2i(t1 - t0, Time.get_ticks_usec() - t1)
 
 
@@ -676,35 +740,103 @@ func _mesh_chunk(ci: int) -> Array:
 
 func _apply_chunk(ci: int, arrays: Array) -> void:
 	_apply_chunk_mesh(ci, arrays)
-	_collision.rebuild_chunk(ci)
+	_collision.rebuild_chunk(ci, arrays)
 
 
 func _apply_chunk_mesh(ci: int, arrays: Array) -> void:
+	if _group_dims == Vector3i.ZERO:
+		_set_instance_mesh(ci, arrays)
+		return
+	_chunk_arrays[ci] = arrays
+	if _chunk_override.has(ci):
+		_set_instance_mesh(ci, arrays)
+	else:
+		_group_dirty[_group_of(ci)] = true
+
+
+## Grouped bodies: draws chunk ci on its own while it has an override, in its group otherwise.
+func _show_chunk(ci: int) -> void:
+	_set_instance_mesh(ci, _chunk_arrays[ci] if _chunk_override.has(ci) else [])
+
+
+## Creates, updates or (for []) removes chunk ci's own mesh instance.
+func _set_instance_mesh(ci: int, arrays: Array) -> void:
 	var instance := _chunk_meshes[ci]
 	if arrays.is_empty():
 		if instance != null:
 			instance.queue_free()
 			_chunk_meshes[ci] = null
 		return
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, _material)
 	if instance == null:
-		instance = MeshInstance3D.new()
-		instance.name = "Chunk%d" % ci
-		_visual.add_child(instance)
+		instance = _new_instance("Chunk%d" % ci)
 		_chunk_meshes[ci] = instance
-		heat.attach(ci, instance)
-	instance.mesh = mesh
+	instance.mesh = _make_mesh(arrays)
+	instance.material_override = _chunk_override.get(ci)
+
+
+## Re-joins the render groups whose chunks changed.
+func _flush_groups() -> void:
+	if _group_dirty.is_empty():
+		return
+	for gi: int in _group_dirty:
+		var parts: Array[Array] = []
+		for ci in _group_chunks(gi):
+			if not _chunk_override.has(ci):
+				parts.append(_chunk_arrays[ci])
+		var arrays := VoxelChunkMesher.join(parts)
+		var instance := _group_meshes[gi]
+		if arrays.is_empty():
+			if instance != null:
+				instance.queue_free()
+				_group_meshes[gi] = null
+			continue
+		if instance == null:
+			instance = _new_instance("Group%d" % gi)
+			_group_meshes[gi] = instance
+		instance.mesh = _make_mesh(arrays)
+	_group_dirty.clear()
+
+
+func _group_of(ci: int) -> int:
+	var g := chunks.origin(ci) / (VoxelChunkLayout.SIZE * RENDER_GROUP_SIZE)
+	return g.x + g.y * _group_dims.x + g.z * _group_dims.x * _group_dims.y
+
+
+@warning_ignore("integer_division")
+func _group_chunks(gi: int) -> PackedInt32Array:
+	var g := Vector3i(gi % _group_dims.x, (gi / _group_dims.x) % _group_dims.y,
+			gi / (_group_dims.x * _group_dims.y))
+	var out := PackedInt32Array()
+	for z in RENDER_GROUP_SIZE:
+		for y in RENDER_GROUP_SIZE:
+			for x in RENDER_GROUP_SIZE:
+				var c := g * RENDER_GROUP_SIZE + Vector3i(x, y, z)
+				if c.x < chunks.dims.x and c.y < chunks.dims.y and c.z < chunks.dims.z:
+					out.append(chunks.index(c))
+	return out
+
+
+func _new_instance(instance_name: String) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = instance_name
+	_visual.add_child(instance)
+	return instance
+
+
+func _make_mesh(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, VoxelChunkMesher.FORMAT)
+	mesh.surface_set_material(0, _render_material)
+	return mesh
 
 
 ## Mesh vertices are in voxel units; one scaled node holds every chunk mesh.
 func _ensure_visual() -> void:
 	if _visual != null:
 		return
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = SHADER
+	if colors == null:
+		colors = VoxelColors.build(grid, palette)
+	_render_material = colors.material_for(color_offset)
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	_visual.scale = Vector3.ONE * voxel_size

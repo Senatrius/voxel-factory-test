@@ -12,13 +12,13 @@ counts bodies keep.
 |---|---|
 | `core/` | `VoxelGrid` (dense cells, 1 byte palette index each), `VoxelChunkLayout` (16³ chunk math), `VoxelTags` (per-cell material and part slots), `VoxelBudget` (shared per-frame time budget), `VoxelStats` (timings for the debug overlay). |
 | `body/` | `VoxelBody` (the RigidBody3D), `VoxelBodyCollision` (per-chunk shapes), `VoxelSplitter` (finds loose pieces), `VoxelPieceBuild` (prepares a piece over several frames). |
-| `meshing/` | `VoxelChunkMesher` (greedy mesher per chunk), `VoxelBoxBuilder` (box decomposition for collision). |
+| `meshing/` | `VoxelChunkMesher` (greedy mesher per chunk, merges by shape), `VoxelColors` (colour textures), `VoxelBoxBuilder` (box decomposition for collision). |
 | `heat/` | `VoxelHeatField` (per-voxel heat, glow textures), `VoxelBath` (settings for liquid-bath heating, e.g. a crucible). |
 | `materials/` | `VoxelMaterial` (heat resistance, rusts) and `VoxelPart` (a named group of voxels). |
 | `sources/` | Where voxels come from: a `.vox` model, an assembly of modules, procedural boxes and cylinders, a face-connected line along points (`VoxelPathSource`, for cables). |
 | `spawning/` | `VoxelBodyPreset` (one kind of object) and `VoxelSpawner` (scene marker that becomes a body). |
 | `weathering/` | `VoxelWeathering`: rust, grime and chipped paint, applied when an object spawns. |
-| `shaders/` | `voxel.gdshader`: vertex colour, per-voxel shade noise, black-body glow from the heat texture. |
+| `shaders/` | `voxel.gdshader`: colour from the colour textures, per-voxel shade noise, black-body glow from the heat texture. |
 
 ## Using it
 
@@ -53,6 +53,25 @@ cost nothing extra.
 - Bodies count voxels per material and part slot; `get_part_integrity(slot)` is the fraction of
   the part's original voxels still in this body.
 
+## Drawing
+
+- Meshes merge faces by shape alone. Colours are not in the mesh: `VoxelColors` keeps every
+  cell's palette index in a 3D texture (one byte per voxel) and the palette in a 256 x 1
+  texture, and the shader looks up the voxel behind each pixel. Weathering used to split
+  greedy quads at every colour change: the yard went from 453k voxel triangles to 32k, the
+  container from 221k to 9k.
+- Colours never change after a body is made (removed voxels have no faces), so the textures are
+  made once and shared: per weathered variant (every copy spawned from it) and with every piece
+  cut from them, which reads at its offset (`color_offset`). No texture work when cutting.
+- Each quad carries its centre (`CUSTOM0`); the shader pulls colour lookups a hair towards it,
+  so pixels on a quad's very edge never read the empty voxel beyond.
+- Bodies with at least `VoxelBody.render_group_min_chunks` chunks (48) draw 2 x 2 x 2 chunks as
+  one mesh: the container is 49 meshes instead of 201. Chunk meshes are kept, and a changed
+  group is re-joined from them (array appends, no meshing). Hot chunks draw on their own with
+  their heat material and rejoin their group when cold, so torch work never re-joins groups.
+- Meshes are triangle soups (no index array), so joining is a plain append; frozen bodies use
+  the same triangles as their trimesh collision.
+
 ## Rebuild scheduling
 
 - Player edits (`carve_sphere`, `apply_heat`) rebuild the meshes of touched chunks immediately,
@@ -71,10 +90,9 @@ operations per edit is what costs time, not the number of voxels (`VoxelBodyColl
 
 - Anchored (frozen) bodies: one `ConcavePolygonShape3D` per chunk, updated in place with
   `set_faces()`. Many changes at once take the body out of the physics space and back. The
-  surface comes from `VoxelChunkMesher.build_faces()`, which merges faces by solidity alone:
-  the render mesh splits at every colour change, and weathered props made 5 to 25 times more
-  triangles than needed (the shipping container 221k instead of 9k), which made the player's
-  movement near them cost several ms a tick.
+  faces are the chunk's mesh (in voxel units, scaled by the shape owner's transform), which is
+  merged by shape: when it was split by colour, weathered props had 5 to 25 times more
+  triangles and the player's movement near them cost several ms a tick.
 - Dynamic bodies: boxes. An edit removes only boxes that changed and adds only new ones.
 - Mesh quads overlap their neighbours by 0.002 voxels (`VoxelChunkMesher.QUAD_OVERLAP`).
   Greedy quads meet mid-edge (T-junctions) and along shared edges, where rounding left hairline
@@ -161,8 +179,8 @@ volume, so cuts go across module seams.
   and only become VoxelBodies when the torch touches them.
 - Perforated sheet makes many boxes too: a loose 1 m perforated shelf is about 125.
 - Large dynamic bodies have many box shapes, and edits on them get slower as the count grows.
-- Weathered surfaces have many colours, so greedy meshing merges fewer faces (about 2 ms per
-  torch tick on the container). Keeping colours in a per-chunk texture, like heat, and meshing
-  by solid only would fix it. Baking weathering at import would remove its load time.
+- Baking weathering at import would remove its load time.
+- The colour texture is one 3D texture per grid; GPUs allow at least 2048 voxels per side
+  (41 m at 2 cm), far beyond what a dense grid can hold anyway.
 - Density is one value per body; materials change cutting resistance (and, in the game, value),
   not mass.

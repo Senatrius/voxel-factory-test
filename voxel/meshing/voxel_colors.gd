@@ -1,0 +1,53 @@
+class_name VoxelColors
+extends RefCounted
+## The colours of a voxel grid as GPU textures, so meshes can merge faces by shape alone.
+##
+## One 3D texture holds every cell's palette index (R8, one texel per voxel) and a 256 x 1
+## texture holds the palette. The shader finds the voxel behind each pixel and looks its colour
+## up, instead of the mesh carrying a colour per vertex: weathering gives neighbouring voxels
+## different colours, which used to split greedy-merged faces into thousands of small quads.
+##
+## Colours never change after a body is made (removed voxels have no faces, so stale texels
+## are never read). So the textures are made once and shared: by every body spawned from the
+## same weathered variant, and by every piece cut from them, each reading at its own offset.
+
+const SHADER := preload("res://voxel/shaders/voxel.gdshader")
+
+var cells_texture: ImageTexture3D
+var palette_texture: ImageTexture
+
+## Shared by every body at offset zero (all spawned copies).
+var _base_material: ShaderMaterial
+
+
+## Builds the textures for a grid and its palette (at most 256 colours, index 0 = empty).
+static func build(grid: VoxelGrid, palette: PackedColorArray) -> VoxelColors:
+	var colors := VoxelColors.new()
+	var size := grid.size
+	var slices: Array[Image] = []
+	var slice_size := size.x * size.y
+	for z in size.z:
+		var data := grid.cells.slice(z * slice_size, (z + 1) * slice_size)
+		slices.append(Image.create_from_data(size.x, size.y, false, Image.FORMAT_R8, data))
+	colors.cells_texture = ImageTexture3D.new()
+	colors.cells_texture.create(Image.FORMAT_R8, size.x, size.y, size.z, false, slices)
+	var image := Image.create_empty(256, 1, false, Image.FORMAT_RGBA8)
+	for i in mini(palette.size(), 256):
+		image.set_pixel(i, 0, palette[i])
+	colors.palette_texture = ImageTexture.create_from_image(image)
+	return colors
+
+
+## The material for a body whose grid starts at `offset` in this grid. Spawned copies (offset
+## zero) share one; each piece gets its own.
+func material_for(offset: Vector3i) -> ShaderMaterial:
+	if offset == Vector3i.ZERO and _base_material != null:
+		return _base_material
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter(&"voxel_colors", cells_texture)
+	material.set_shader_parameter(&"palette", palette_texture)
+	material.set_shader_parameter(&"color_offset", offset)
+	if offset == Vector3i.ZERO:
+		_base_material = material
+	return material

@@ -78,14 +78,18 @@ var _cache: Dictionary[String, Result] = {}
 
 
 ## Weathers the source. variant < 0 picks one at random. The grid is a fresh copy (bodies edit
-## their grid); the palette is shared.
+## their grid); the palette and the colour textures are shared by every copy of the variant.
 func apply(source: VoxelSource, variant := -1) -> Result:
 	if variant < 0:
 		variant = randi() % variants
 	var cached := _cached(source, variant)
+	if cached.colors == null:
+		cached.colors = VoxelColors.build(cached.grid, cached.palette)
 	var copy := VoxelGrid.new(cached.grid.size)
 	copy.cells = cached.grid.cells.duplicate()
-	return Result.new(copy, cached.palette)
+	var result := Result.new(copy, cached.palette)
+	result.colors = cached.colors
+	return result
 
 
 ## Weathers every variant of the source now, so later apply() calls are cheap.
@@ -364,10 +368,11 @@ class _PaletteBuilder:
 		return best
 
 
-## A weathered grid and its palette.
+## A weathered grid, its palette and (once a body uses it) its colour textures.
 class Result:
 	var grid: VoxelGrid
 	var palette: PackedColorArray
+	var colors: VoxelColors
 
 	func _init(p_grid: VoxelGrid, p_palette: PackedColorArray) -> void:
 		grid = p_grid
