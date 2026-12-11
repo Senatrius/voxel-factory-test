@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://by0cthjsrvc6r"]
+[gd_scene format=3 uid="uid://bw2ulvmopd3ms"]
 
 [ext_resource type="PackedScene" uid="uid://bqkjw76h5lwmx" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/spawning/voxel_spawner.gd" id="2_spawner"]
@@ -33,11 +33,11 @@ size = Vector3(40, 1, 40)
 [sub_resource type="ShaderMaterial" id="Floor_material"]
 render_priority = 0
 shader = ExtResource("23_floor")
-shader_parameter/concrete = null
-shader_parameter/stain = null
-shader_parameter/cell_size = null
-shader_parameter/stain_scale = null
-shader_parameter/wet_amount = null
+shader_parameter/concrete = Color(0.42, 0.4, 0.37, 1)
+shader_parameter/stain = Color(0.22, 0.19, 0.16, 1)
+shader_parameter/cell_size = 0.04
+shader_parameter/stain_scale = 0.35
+shader_parameter/wet_amount = 0.35
 
 [sub_resource type="BoxMesh" id="Floor_mesh"]
 material = SubResource("Floor_material")
@@ -75,7 +75,8 @@ light_color = Color(1, 0.8, 0.6, 1)
 light_energy = 2.2
 light_angular_distance = 0.5
 shadow_enabled = true
-directional_shadow_max_distance = 40.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 120.0
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1946317475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)

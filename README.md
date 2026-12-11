@@ -148,6 +148,8 @@ needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with
 **A level.** New folder in `levels/`. It needs a floor, light, the player (`player/player.tscn`)
 and one instance of `game/gameplay.tscn`; then add a crucible, parts bin, junk field, spawners
 and powered props as wanted. The yard's power setup is under its `Power` node.
+For the sun, copy the yard's: 2 shadow splits over 40 m (4 splits drew noticeably more for no
+visible gain), `light_angular_distance` 0.5, soft shadow quality Medium (project setting).
 
 ## Testing
 

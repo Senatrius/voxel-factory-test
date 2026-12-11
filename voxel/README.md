@@ -65,10 +65,15 @@ cost nothing extra.
   cut from them, which reads at its offset (`color_offset`). No texture work when cutting.
 - Each quad carries its centre (`CUSTOM0`); the shader pulls colour lookups a hair towards it,
   so pixels on a quad's very edge never read the empty voxel beyond.
-- Bodies with at least `VoxelBody.render_group_min_chunks` chunks (48) draw 2 x 2 x 2 chunks as
-  one mesh: the container is 49 meshes instead of 201. Chunk meshes are kept, and a changed
+- Render groups: a body with fewer than `VoxelBody.render_group_min_chunks` chunks (48) draws
+  as one mesh; bigger bodies draw 2 x 2 x 2 chunks as one mesh (the container is 49 meshes
+  instead of 201), so an edit re-joins only part of them. Chunk meshes are kept, and a changed
   group is re-joined from them (array appends, no meshing). Hot chunks draw on their own with
-  their heat material and rejoin their group when cold, so torch work never re-joins groups.
+  their heat material and rejoin their group when cold, so torch work rarely re-joins groups.
+- Distance detail (`VoxelBodyLod`): bodies whose longest side is under 0.6 m swap to a box in
+  their average colour at 70 x their size (a tin can at 8 m, a toolbox at 28 m), and disappear
+  at 400 x their size (48 m and 160 m), fading over 15% of the distance. Boxes cast no shadow;
+  bodies under 10 cm never do. Godot visibility ranges do the switching, so it costs no CPU.
 - Meshes are triangle soups (no index array), so joining is a plain append; frozen bodies use
   the same triangles as their trimesh collision.
 

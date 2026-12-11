@@ -1,7 +1,8 @@
 extends TestCase
-## Rendering: meshes merge by shape (colours come from textures), big bodies draw in render
-## groups, hot chunks draw on their own with their heat material and rejoin their group when
-## cold, and pieces read their source's colour textures at their own offset.
+## Rendering: meshes merge by shape (colours come from textures), bodies draw in render groups
+## (one mesh for small and medium bodies), hot chunks draw on their own with their heat
+## material and rejoin their group when cold, pieces read their source's colour textures at
+## their own offset, and small bodies swap to a box further away and then disappear.
 
 
 func _triangles(body: VoxelBody) -> int:
@@ -29,8 +30,8 @@ func run() -> void:
 
 	var locker := spawn("res://data/props/locker.tres", Vector3(6.0, 0.02, -6.0))
 	await frames(5)
-	check(locker.get_mesh_instances().size() == locker.get_solid_chunks().size(),
-			"a small body draws chunk by chunk")
+	check(locker.get_mesh_instances().size() == 1,
+			"a medium body draws as one mesh (%d chunks)" % locker.get_solid_chunks().size())
 	var door := (locker.get_node("Hinge") as HingedDoor).door
 	check(door.colors == locker.colors and door.color_offset != Vector3i.ZERO,
 			"a piece reads its source's colour texture at its own offset")
@@ -54,3 +55,19 @@ func run() -> void:
 	await frames(2)
 	check(_overrides(container) == 0 and container.get_mesh_instances().size() == instances,
 			"once cold it rejoins its group")
+
+	# Distance detail: a tin can swaps to a box a few metres out and is gone further away; it
+	# casts no shadow as a box. The container is too big for any of it.
+	var can := spawn("res://data/props/tin_can.tres", Vector3(6.0, 0.02, -8.0))
+	await frames(5)
+	var ranges := can.get_lod_ranges()
+	var mesh := can.get_mesh_instances()[0]
+	var box := can.get_node_or_null("Impostor") as MeshInstance3D
+	note("tin can: voxels to %.1f m, box to %.1f m" % [ranges.x, ranges.y])
+	check(box != null and mesh.visibility_range_end == ranges.x and box.visibility_range_begin == ranges.x \
+			and box.visibility_range_end == ranges.y and ranges.y > ranges.x,
+			"a small body swaps to a box further out, then disappears")
+	check(box != null and box.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"the box casts no shadow")
+	check(container.get_lod_ranges() == Vector2.ZERO and container.get_node_or_null("Impostor") == null,
+			"large bodies keep full detail")

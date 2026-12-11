@@ -10,9 +10,7 @@
 [ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="8_xc04c"]
 [ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="9_5arxt"]
 [ext_resource type="Resource" uid="uid://bv7ixpwg82uve" path="res://data/props/locker.tres" id="10_tyq57"]
-[ext_resource type="Resource" uid="uid://63supxdbb0y4" path="res://data/props/fuel_can.tres" id="11_ficxw"]
 [ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="11_mympt"]
-[ext_resource type="Resource" uid="uid://x1jvh3y81o6c" path="res://data/props/ammo_box.tres" id="12_xar8l"]
 
 [sub_resource type="Resource" id="Resource_naif5"]
 script = ExtResource("1_wk4j2")

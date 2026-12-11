@@ -18,6 +18,9 @@ var palette_texture: ImageTexture
 
 ## Shared by every body at offset zero (all spawned copies).
 var _base_material: ShaderMaterial
+var _impostor_material: StandardMaterial3D
+var _counts := PackedInt32Array()
+var _palette := PackedColorArray()
 
 
 ## Builds the textures for a grid and its palette (at most 256 colours, index 0 = empty).
@@ -35,7 +38,38 @@ static func build(grid: VoxelGrid, palette: PackedColorArray) -> VoxelColors:
 	for i in mini(palette.size(), 256):
 		image.set_pixel(i, 0, palette[i])
 	colors.palette_texture = ImageTexture.create_from_image(image)
+	# How often each colour occurs, for the average colour (native counts, cheap).
+	colors._palette = palette
+	colors._counts.resize(mini(palette.size(), 256))
+	for i in range(1, colors._counts.size()):
+		colors._counts[i] = grid.cells.count(i)
 	return colors
+
+
+## The voxels' average colour (in linear light, returned as sRGB), for things seen from afar.
+func average_color() -> Color:
+	var sum := Vector3.ZERO
+	var total := 0
+	for i in range(1, _counts.size()):
+		if _counts[i] == 0:
+			continue
+		var c := _palette[i].srgb_to_linear()
+		sum += Vector3(c.r, c.g, c.b) * _counts[i]
+		total += _counts[i]
+	if total == 0:
+		return Color.GRAY
+	sum /= total
+	return Color(sum.x, sum.y, sum.z).linear_to_srgb()
+
+
+## Plain material in the average colour, for distant stand-in boxes (see VoxelBodyLod).
+func impostor_material() -> StandardMaterial3D:
+	if _impostor_material == null:
+		_impostor_material = StandardMaterial3D.new()
+		_impostor_material.albedo_color = average_color()
+		_impostor_material.roughness = 0.75
+		_impostor_material.metallic = 0.25
+	return _impostor_material
 
 
 ## The material for a body whose grid starts at `offset` in this grid. Spawned copies (offset
