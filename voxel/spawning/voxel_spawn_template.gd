@@ -20,6 +20,7 @@ var material_counts := PackedInt32Array()
 var part_counts := PackedInt32Array()
 var sum := Vector3i.ZERO
 var solid_count := 0
+var coarse_counts := PackedByteArray()
 ## Chunk index -> mesh arrays / collision boxes, filled as copies build them.
 var chunk_arrays: Dictionary[int, Array] = {}
 var chunk_boxes: Dictionary[int, Array] = {}

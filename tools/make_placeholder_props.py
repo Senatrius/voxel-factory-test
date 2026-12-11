@@ -45,6 +45,27 @@ class Model:
             for z in range(int(cz - r_out) - 1, int(cz + r_out) + 2):
                 d = math.hypot(x + 0.5 - cx, z + 0.5 - cz)
                 if r_in <= d <= r_out: self.set(x, y, z, c)
+    def blob(self, p, c, thick=1):
+        """A thick x thick x thick block starting at p (for lines with a cross-section)."""
+        for dx in range(thick):
+            for dy in range(thick):
+                for dz in range(thick): self.set(p[0] + dx, p[1] + dy, p[2] + dz, c)
+    def line(self, p0, p1, c, thick=1):
+        """A face-connected line of voxels from p0 to p1 (voxel coordinates, floats allowed).
+        Diagonals become staircases: voxels must share faces to hold together when cut."""
+        n = int(max(abs(p1[i] - p0[i]) for i in range(3)) * 2) + 1
+        prev = None
+        for k in range(n + 1):
+            t = k / n
+            p = tuple(int(math.floor(p0[i] + (p1[i] - p0[i]) * t + 0.5)) for i in range(3))
+            if prev is not None:
+                q = list(prev)
+                for i in range(3):
+                    while q[i] != p[i]:
+                        q[i] += 1 if p[i] > q[i] else -1
+                        self.blob(q, c, thick)
+            self.blob(p, c, thick)
+            prev = p
     def save(self, path):
         sx, sy, sz = self.size
         # MagicaVoxel: z up; our importer maps vox (x, y, z) -> godot (x, z, sy_vox - 1 - y).
@@ -312,6 +333,101 @@ def cash_wad():
     m.box(3, 0, 0, 4, 2, 3, band)                                                      # paper band
     return m
 
+def pylon():
+    # A lattice transmission tower, 200 voxels tall (6 m at 3 cm): four tapering legs on
+    # concrete footings, X-braced faces, three crossarms with insulator strings, a pointed top.
+    m = Model(96, 200, 48)
+    steel, concrete, insulator, dark = (m.color(c) for c in [(150, 156, 160), (156, 152, 144), (110, 64, 36), (60, 62, 66)])
+    cx, cz = 47.5, 23.5
+    def hw(y):
+        return 21 - 13 * (y - 6) / 144 if y <= 150 else 8
+    def corner(sx, sz, y):
+        return (cx + sx * hw(y) - 0.5, y, cz + sz * hw(y) - 0.5)
+    corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    for sx, sz in corners:                                                     # footings
+        x, _, z = corner(sx, sz, 6)
+        m.box(int(x) - 2, 0, int(z) - 2, int(x) + 3, 5, int(z) + 3, concrete)
+    for sx, sz in corners:                                                     # legs
+        m.line(corner(sx, sz, 6), corner(sx, sz, 150), steel, 2)
+        m.line(corner(sx, sz, 150), corner(sx, sz, 194), steel, 2)
+    levels = [6, 28, 48, 66, 82, 96, 110, 122, 136, 150, 165, 180, 194]
+    faces = [(corners[i], corners[(i + 1) % 4]) for i in range(4)]
+    for i, y in enumerate(levels):
+        for a, b in faces:                                                     # struts
+            m.line(corner(*a, y), corner(*b, y), steel)
+        if i + 1 < len(levels):
+            y2 = levels[i + 1]
+            for a, b in faces:                                                 # X bracing
+                m.line(corner(*a, y), corner(*b, y2), steel)
+                m.line(corner(*b, y), corner(*a, y2), steel)
+    for y, reach in [(122, 44), (150, 46), (180, 38)]:                         # crossarms
+        for side in (-1, 1):
+            for sz in (-1, 1):
+                z = cz + sz * 8 - 0.5
+                root = cx + side * 8 - 0.5
+                tip = cx + side * reach - 0.5
+                m.line((root, y, z), (tip, y, z), steel)                        # bottom chord
+                m.line((root, y + 12, z), (tip, y + 1, z), steel)               # top chord
+                steps = int(abs(tip - root) // 8)
+                for k in range(steps):                                          # web
+                    xa = root + side * 8 * k
+                    xb = root + side * 8 * (k + 1)
+                    ya = y + 12 - 11 * (8 * k) / abs(tip - root)
+                    m.line((xa, ya, z), (xb, y, z), steel)
+            m.line((tip, y, cz - 8.5), (tip, y, cz + 7.5), steel)               # tip cross strut
+            for k in range(1, 4):
+                xk = root + side * (abs(tip - root) * k / 4)
+                m.line((xk, y, cz - 8.5), (xk, y, cz + 7.5), steel)
+            # Insulator string hanging from the tip.
+            ix, iz = int(tip), int(cz)
+            m.box(ix, y - 2, iz, ix, y - 1, iz, dark)
+            for k in range(4):
+                m.box(ix - 1, y - 4 - k * 3, iz - 1, ix + 1, y - 4 - k * 3, iz + 1, insulator)
+                m.box(ix, y - 5 - k * 3, iz, ix, y - 3 - k * 3, iz, insulator)
+            m.box(ix - 1, y - 16, iz - 1, ix + 1, y - 15, iz + 1, dark)
+    for sx, sz in corners:                                                     # pointed top
+        m.line(corner(sx, sz, 194), (cx - 0.5, 199, cz - 0.5), steel)
+    return m
+
+FENCE_COLORS = [(92, 96, 98), (120, 124, 126), (150, 154, 152), (104, 110, 108), (140, 146, 144), (54, 56, 58), (70, 72, 74)]
+
+def fence_palette(m):
+    """Every fence module shares one palette (assemblies use the first module's)."""
+    return [m.color(c) for c in FENCE_COLORS]
+
+def chain_link(m, x0, y0, x1, y1, z, c):
+    """Diamond mesh in the plane z: two families of 2-thick 45 degree staircases, 8 apart."""
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            if (x + y) % 8 in (0, 1) or (x - y) % 8 in (0, 1): m.set(x, y, z, c)
+
+def fence_post():
+    m = Model(6, 112, 6)
+    post, rail, mesh, gate, gate_mesh, latch, base = fence_palette(m)
+    for y in range(4, 108): m.ring_y(3, 3, y, 3.0, 0.0, post)
+    m.box(0, 0, 0, 5, 1, 5, base); m.box(1, 2, 1, 4, 3, 4, base)
+    for y in range(108, 112): m.ring_y(3, 3, y, 2.6 - (y - 108) * 0.5, 0.0, rail)
+    for y in (24, 58, 96): m.ring_y(3, 3, y, 3.0, 0.0, base)                   # clamp bands
+    return m
+
+def fence_panel():
+    m = Model(72, 100, 3)
+    post, rail, mesh, gate, gate_mesh, latch, base = fence_palette(m)
+    for y0 in (0, 48, 96): m.box(0, y0, 0, 71, y0 + 2, 2, rail)                # rails
+    m.box(0, 3, 1, 0, 95, 1, rail); m.box(71, 3, 1, 71, 95, 1, rail)          # tension bars
+    chain_link(m, 1, 3, 70, 95, 1, mesh)
+    return m
+
+def fence_gate():
+    m = Model(60, 96, 3)
+    post, rail, mesh, gate, gate_mesh, latch, base = fence_palette(m)
+    m.box(0, 0, 0, 59, 2, 2, gate); m.box(0, 93, 0, 59, 95, 2, gate)          # frame
+    m.box(0, 0, 0, 2, 95, 2, gate); m.box(57, 0, 0, 59, 95, 2, gate)
+    m.box(3, 46, 0, 56, 48, 2, gate)
+    chain_link(m, 3, 3, 56, 92, 1, gate_mesh)
+    m.box(53, 52, 0, 56, 58, 2, latch)                                         # latch box
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -331,3 +447,8 @@ gas_cylinder().save(os.path.join(out, "gas_cylinder.vox"))
 shelving().save(os.path.join(out, "shelving.vox"))
 chest().save(os.path.join(out, "chest.vox"))
 cash_wad().save(os.path.join(out, "cash_wad.vox"))
+structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
+pylon().save(os.path.join(structures, "pylon.vox"))
+fence_post().save(os.path.join(structures, "fence_post.vox"))
+fence_panel().save(os.path.join(structures, "fence_panel.vox"))
+fence_gate().save(os.path.join(structures, "fence_gate.vox"))

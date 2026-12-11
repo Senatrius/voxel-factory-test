@@ -44,8 +44,32 @@ func rebuild_chunk(ci: int, mesh_arrays: Array, boxes: Array[Vector3i] = []) -> 
 	return rebuild_boxes(ci, boxes)
 
 
+## The grid collision is built from, and the scale of its cells (voxel_size, or the block size).
+func _source_grid() -> VoxelGrid:
+	_body.sync_coarse()
+	return _body.coarse if _body.coarse != null else _body.grid
+
+
+func _cell_size() -> float:
+	return _body.voxel_size * _body.collision_cell
+
+
+## Chunk ci's region in the collision grid: (origin, extent).
+func _region(ci: int) -> Array[Vector3i]:
+	var f := _body.collision_cell
+	var origin := _body.chunks.origin(ci) / f
+	var extent := ((_body.chunks.origin(ci) + _body.chunks.extent(ci) + Vector3i.ONE * (f - 1)) / f) - origin
+	return [origin, extent]
+
+
 func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
 	var shape := _trimesh[ci]
+	if _body.coarse != null and _body.get_chunk_count(ci) > 0:
+		# Built from the blocks instead of the drawn mesh.
+		var region := _region(ci)
+		mesh_arrays = VoxelChunkMesher.build(_source_grid(), region[0], region[1])
+	elif _body.coarse != null:
+		mesh_arrays = []
 	if mesh_arrays.is_empty():
 		if shape != null:
 			_body.remove_shape_owner(_trimesh_owner[ci])
@@ -60,7 +84,7 @@ func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
 	shape = ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
 	var owner_id := _body.create_shape_owner(_body)
-	_body.shape_owner_set_transform(owner_id, Transform3D(Basis.from_scale(Vector3.ONE * _body.voxel_size), Vector3.ZERO))
+	_body.shape_owner_set_transform(owner_id, Transform3D(Basis.from_scale(Vector3.ONE * _cell_size()), Vector3.ZERO))
 	_body.shape_owner_add_shape(owner_id, shape)
 	_trimesh[ci] = shape
 	_trimesh_owner[ci] = owner_id
@@ -71,9 +95,10 @@ func rebuild_boxes(ci: int, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
 	var old: Dictionary = _boxes[ci]
 	var fresh := {}
 	if _body.get_chunk_count(ci) > 0:
-		var voxel_size := _body.voxel_size
+		var voxel_size := _cell_size()
 		if boxes.is_empty():
-			boxes = VoxelBoxBuilder.build(_body.grid, _body.chunks.origin(ci), _body.chunks.extent(ci))
+			var region := _region(ci)
+			boxes = VoxelBoxBuilder.build(_source_grid(), region[0], region[1])
 		for i in range(0, boxes.size(), 2):
 			var key := _box_key(boxes[i], boxes[i + 1])
 			if old.has(key):

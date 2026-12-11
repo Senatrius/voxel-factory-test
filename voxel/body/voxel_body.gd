@@ -51,6 +51,11 @@ const _NEIGHBOURS: Array[Vector3i] = [
 ## How much heat it takes to melt a voxel, relative to the torch's reference (1 = thin sheet).
 ## Thick plate or solid blocks should be higher. Materials multiply it per voxel.
 @export var heat_resistance := 1.0
+## Collision cell size in voxels: 1 = exact, 2 or 4 = collide as if built from blocks of that
+## many voxels (a block is solid if any voxel in it is). For lattices and mesh (chain-link,
+## pylons): far fewer triangles and boxes, at the price of collision up to a block coarser than
+## what is drawn. Rendering and cutting stay exact. Pieces keep their source's setting.
+@export_enum("1:1", "2:2", "4:4") var collision_cell := 1
 ## Anchored bodies are frozen in place. Pieces cut from them are always dynamic.
 @export var anchored := false:
 	set(value):
@@ -76,6 +81,9 @@ var preset: VoxelBodyPreset
 ## ends of a cable. Empty: the bottom layer (y = 0) anchors, as if standing on the ground.
 var pinned_cells := PackedInt32Array()
 var grid: VoxelGrid
+## With collision_cell > 1: the block grid collision is built from (non-zero = solid), else
+## null. Its cells are the voxel counts per block; call sync_coarse() before reading them.
+var coarse: VoxelGrid
 var palette: PackedColorArray
 ## What this body was spawned from, if it came from a preset variant: its first build copies
 ## the template's counts, meshes and boxes instead of working them out (see VoxelSpawnTemplate).
@@ -107,6 +115,9 @@ var _group_dirty: Dictionary[int, bool] = {}
 ## Material overrides of hot chunks (their heat material).
 var _chunk_override: Dictionary[int, Material] = {}
 var _chunk_counts := PackedInt32Array()
+## Solid voxels per block of `coarse`, kept up to date in place (coarse.cells is synced from it:
+## writing another object's packed array element by element would copy it every time).
+var _coarse_counts := PackedByteArray()
 ## Solid voxels per material slot and per part slot (see VoxelTags).
 var _material_counts := PackedInt32Array()
 var _part_counts := PackedInt32Array()
@@ -493,6 +504,7 @@ func create_piece_body() -> VoxelBody:
 	body.voxel_size = voxel_size
 	body.density = density
 	body.heat_resistance = heat_resistance
+	body.collision_cell = collision_cell
 	body.physics_material_override = physics_material_override
 	body.collision_layer = collision_layer
 	body.collision_mask = collision_mask
@@ -519,8 +531,11 @@ func count_cell(p: Vector3i, material_slot := 0, part_slot := 0) -> void:
 	if tags != null:
 		_material_counts[material_slot] += 1
 		_part_counts[part_slot] += 1
+	if coarse != null:
+		_coarse_counts[coarse.index_of(p / collision_cell)] += 1
 
 
+## Marks every chunk for a rebuild, once the grid is complete (bookkeeping counted).
 func mark_all_dirty() -> void:
 	for ci in _chunk_counts.size():
 		if _chunk_counts[ci] > 0:
@@ -564,6 +579,11 @@ func _init_tables() -> void:
 	_chunk_counts.resize(chunks.count)
 	_chunk_meshes.resize(chunks.count)
 	_collision.resize(chunks.count)
+	coarse = null
+	if collision_cell > 1:
+		coarse = VoxelGrid.new((grid.size + Vector3i.ONE * (collision_cell - 1)) / collision_cell)
+		_coarse_counts = PackedByteArray()
+		_coarse_counts.resize(coarse.get_volume())
 	_group_dims = Vector3i.ZERO
 	if chunks.count > 1:
 		_group_span = Vector3i.ONE * RENDER_GROUP_SIZE if chunks.count >= render_group_min_chunks else chunks.dims
@@ -595,6 +615,8 @@ func _count_cells() -> void:
 
 
 func _store_counts() -> void:
+	if coarse != null:
+		template.coarse_counts = _coarse_counts.duplicate()
 	template.chunk_counts = _chunk_counts.duplicate()
 	template.material_counts = _material_counts.duplicate()
 	template.part_counts = _part_counts.duplicate()
@@ -604,6 +626,8 @@ func _store_counts() -> void:
 
 
 func _copy_counts() -> void:
+	if coarse != null:
+		_coarse_counts = template.coarse_counts.duplicate()
 	_chunk_counts = template.chunk_counts.duplicate()
 	_material_counts = template.material_counts.duplicate()
 	_part_counts = template.part_counts.duplicate()
@@ -670,9 +694,17 @@ func _apply_removed(removed: PackedInt32Array) -> void:
 		if tagged:
 			_material_counts[mats[idx]] -= 1
 			_part_counts[parts[idx]] -= 1
+		if coarse != null:
+			_coarse_counts[coarse.index_of(p / collision_cell)] -= 1
 		# The chunk holding p needs a full rebuild; neighbours whose faces it exposes, a mesh.
 		chunks.add_chunks_around(p, _mesh_dirty)
 		_dirty[chunks.index_of_cell(p)] = true
+
+
+## Points coarse.cells at the current block counts (cheap: shares the array).
+func sync_coarse() -> void:
+	if coarse != null:
+		coarse.cells = _coarse_counts
 
 
 func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
@@ -1005,11 +1037,15 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 		var local := p - lo
 		if body.grid.is_inside(local) and body.grid.get_cell(local) != VoxelGrid.EMPTY:
 			body.clear_cell(local)
-			piece.uncount(idx, p, chunks.index_of_cell(p), grid)
+			piece.uncount(idx, p, chunks.index_of_cell(p), grid, coarse, collision_cell)
 
 	for idx in piece.cells:
 		cells[idx] = VoxelGrid.EMPTY
 	grid.cells = cells
+	if coarse != null:
+		# Counted per block while the piece was prepared, so this is one step per block.
+		for k: int in piece.source_coarse_delta:
+			_coarse_counts[k] -= piece.source_coarse_delta[k]
 	_sum -= piece.sum_delta
 	solid_count -= piece.count
 	if tags != null:

@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_r48so"]
 [ext_resource type="Script" uid="uid://2ev58cj6nxfv" path="res://voxel/sources/voxel_assembly_part.gd" id="2_21l76"]
 [ext_resource type="Resource" uid="uid://dakfc2ddpxpgf" path="res://assets/voxels/structures/shipping_container_end_frame.vox" id="3_iar4k"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="3_s6bf3"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="4_8nyyh"]
 [ext_resource type="Resource" uid="uid://c3qr3afovs8oc" path="res://assets/voxels/structures/shipping_container_section.vox" id="4_s6bf3"]
 [ext_resource type="Resource" uid="uid://dlvp2txyrcuaq" path="res://assets/voxels/structures/shipping_container_doors.vox" id="5_8nyyh"]
 [ext_resource type="Script" uid="uid://c8oksfm5auxml" path="res://voxel/sources/voxel_assembly_source.gd" id="6_xw4h0"]
@@ -31,6 +33,7 @@ offset = Vector3i(0, 0, 184)
 [sub_resource type="Resource" id="Resource_awfe6"]
 script = ExtResource("6_xw4h0")
 parts = Array[ExtResource("2_21l76")]([SubResource("Resource_yld7f"), SubResource("Resource_7m8ib"), SubResource("Resource_bn6oa"), SubResource("Resource_0mhac")])
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("1_r48so")

@@ -27,6 +27,9 @@ const HEAD_BOB_RUN_INTENSITY := 0.15
 ## How quickly a knockback wears off on the ground and in the air (1/s).
 const KNOCKBACK_GROUND_DECAY := 6.0
 const KNOCKBACK_AIR_DECAY := 0.8
+## How hard the player pushes loose physics objects they walk into (N). Things much heavier
+## than this can lift barely move; a gate swinging free or a crate gives way.
+const PUSH_FORCE := 600.0
 
 var state := State.IDLE
 
@@ -96,6 +99,22 @@ func _physics_process(delta: float) -> void:
 	_knockback *= exp(-(KNOCKBACK_GROUND_DECAY if is_on_floor() else KNOCKBACK_AIR_DECAY) * delta)
 
 	move_and_slide()
+	_push_bodies(delta)
+
+
+## move_and_slide treats physics objects as walls; push the ones we walked into, sideways only,
+## so doors can be shoved open and crates nudged (the common CharacterBody3D pattern).
+func _push_bodies(delta: float) -> void:
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		var body := collision.get_collider() as RigidBody3D
+		if body == null or body.freeze:
+			continue
+		var push := -collision.get_normal()
+		push.y = 0.0
+		if push.length_squared() < 0.01:
+			continue
+		body.apply_impulse(push.normalized() * PUSH_FORCE * delta, collision.get_position() - body.global_position)
 
 
 func _update_state() -> void:

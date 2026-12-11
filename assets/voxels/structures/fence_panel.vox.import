@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c6u3g47yk4v3h"
+path="res://.godot/imported/fence_panel.vox-f96fbba2432125997636bdf8da62c47f.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/fence_panel.vox"
+dest_files=["res://.godot/imported/fence_panel.vox-f96fbba2432125997636bdf8da62c47f.res"]
+
+[params]
+

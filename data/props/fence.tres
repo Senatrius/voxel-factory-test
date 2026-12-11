@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://b6qxa7pp7x05f"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
+[ext_resource type="Resource" uid="uid://b4vuxutfnx4gp" path="res://assets/voxels/structures/fence_post.vox" id="2_post"]
+[ext_resource type="Resource" uid="uid://c6u3g47yk4v3h" path="res://assets/voxels/structures/fence_panel.vox" id="3_panel"]
+[ext_resource type="Resource" uid="uid://4hn0ctnfeks7" path="res://assets/voxels/structures/fence_gate.vox" id="4_gate"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="5_1vevk"]
+[ext_resource type="Script" uid="uid://2ev58cj6nxfv" path="res://voxel/sources/voxel_assembly_part.gd" id="5_part"]
+[ext_resource type="Script" uid="uid://c8oksfm5auxml" path="res://voxel/sources/voxel_assembly_source.gd" id="6_src"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_vpart"]
+[ext_resource type="Resource" uid="uid://dhpue83e7de5j" path="res://data/parts/fence_gate.tres" id="8_gate_part"]
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="9_feat"]
+[ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="10_door"]
+[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="11_weather"]
+
+[sub_resource type="Resource" id="Gate"]
+script = ExtResource("10_door")
+door_part = ExtResource("8_gate_part")
+hinge_voxels = Vector3(162.5, 0, 2.5)
+open_degrees = 100.0
+
+[sub_resource type="Resource" id="Part0"]
+script = ExtResource("5_part")
+model = ExtResource("2_post")
+
+[sub_resource type="Resource" id="Part1"]
+script = ExtResource("5_part")
+model = ExtResource("3_panel")
+offset = Vector3i(6, 4, 1)
+
+[sub_resource type="Resource" id="Part2"]
+script = ExtResource("5_part")
+model = ExtResource("2_post")
+offset = Vector3i(78, 0, 0)
+
+[sub_resource type="Resource" id="Part3"]
+script = ExtResource("5_part")
+model = ExtResource("3_panel")
+offset = Vector3i(84, 4, 1)
+
+[sub_resource type="Resource" id="Part4"]
+script = ExtResource("5_part")
+model = ExtResource("2_post")
+offset = Vector3i(156, 0, 0)
+
+[sub_resource type="Resource" id="Part5"]
+script = ExtResource("5_part")
+model = ExtResource("4_gate")
+offset = Vector3i(163, 6, 1)
+
+[sub_resource type="Resource" id="Part6"]
+script = ExtResource("5_part")
+model = ExtResource("2_post")
+offset = Vector3i(224, 0, 0)
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("6_src")
+parts = Array[ExtResource("5_part")]([SubResource("Part0"), SubResource("Part1"), SubResource("Part2"), SubResource("Part3"), SubResource("Part4"), SubResource("Part5"), SubResource("Part6")])
+protected_indices = PackedInt32Array()
+part_map = Dictionary[int, ExtResource("7_vpart")]({
+4: ExtResource("8_gate_part"),
+5: ExtResource("8_gate_part"),
+6: ExtResource("8_gate_part")
+})
+
+[resource]
+script = ExtResource("1_preset")
+value_per_kg = 0.6
+features = Array[ExtResource("9_feat")]([SubResource("Gate")])
+display_name = "Fence"
+source = SubResource("Source")
+weathering = ExtResource("11_weather")
+density = 1600.0
+collision_cell = 4

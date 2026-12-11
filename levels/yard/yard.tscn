@@ -26,6 +26,8 @@
 [ext_resource type="PackedScene" uid="uid://bd07qu0pxfdx0" path="res://world/parts_bin/parts_bin.tscn" id="30_bin"]
 [ext_resource type="Resource" uid="uid://b60gmjmtcuw1n" path="res://data/props/shelving.tres" id="40_shelf"]
 [ext_resource type="Resource" uid="uid://1tv4cp485e51" path="res://data/props/chest.tres" id="41_chest"]
+[ext_resource type="Resource" uid="uid://b4yfj51rk70i2" path="res://data/props/pylon.tres" id="42_pylon"]
+[ext_resource type="Resource" uid="uid://b6qxa7pp7x05f" path="res://data/props/fence.tres" id="43_fence"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -221,3 +223,17 @@ anchored = true
 transform = Transform3D(0.3420201, 0, -0.9396926, 0, 1, 0, 0.9396926, 0, 0.3420201, -2.3, 0, 2.3)
 script = ExtResource("2_spawner")
 preset = ExtResource("41_chest")
+
+[node name="Structures" type="Node3D" parent="." unique_id=1431225910]
+
+[node name="Pylon" type="Marker3D" parent="Structures" unique_id=1431225911]
+transform = Transform3D(0.9396926, 0, -0.3420201, 0, 1, 0, 0.3420201, 0, 0.9396926, 9.5, 0, -5.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("42_pylon")
+anchored = true
+
+[node name="Fence" type="Marker3D" parent="Structures" unique_id=1431225912]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -7)
+script = ExtResource("2_spawner")
+preset = ExtResource("43_fence")
+anchored = true

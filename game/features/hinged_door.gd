@@ -7,7 +7,9 @@ extends Node3D
 ##
 ## The joint itself is not made of voxels, so the voxels along the hinge line stand in for it:
 ## the hinge holds while the door and the cabinet each keep enough of theirs. Cut along the hinge
-## (on either side) and it breaks; the door comes off.
+## (on either side) and it breaks; the door comes off. If the part of the cabinet holding the
+## hinge is cut loose as a piece (a gate post sawn off), the hinge moves to that piece, and the
+## door goes with it.
 
 signal broken
 
@@ -16,6 +18,11 @@ const MOTOR_SPEED := 3.0
 const MOTOR_IMPULSE := 4.0
 ## Within this angle (rad) of closed, a closing door latches.
 const LATCH_ANGLE := 0.05
+## A driven door that turns less than STALL_ANGLE (rad) in STALL_TIME (s) is blocked (someone
+## stands in the way): the motor lets go, like a powered gate's safety stop, and the door
+## swings free so it can be pushed aside.
+const STALL_ANGLE := 0.02
+const STALL_TIME := 0.3
 ## Voxels whose centre is within this many voxels of the hinge line hold the hinge.
 const HINGE_REACH := 2.0
 ## The hinge breaks when either side keeps less than this share of its hinge voxels.
@@ -37,6 +44,12 @@ var _door_hinge := PackedInt32Array()
 var _cabinet_hinge := PackedInt32Array()
 var _door_needs := 1
 var _cabinet_needs := 1
+## The joint measures angles from the pose it was configured in; after moving to another
+## cabinet body that pose may be open, so limits are shifted by the angle at that moment.
+var _limit_offset := 0.0
+## Stall check while driving: angle at the last check and time since.
+var _stall_angle := 0.0
+var _stall_time := 0.0
 
 
 func _ready() -> void:
@@ -63,21 +76,38 @@ func _ready() -> void:
 	_cabinet_hinge = _cells_along_hinge(cabinet)
 	_door_needs = maxi(1, ceili(_door_hinge.size() * MIN_HINGE_SHARE))
 	_cabinet_needs = maxi(1, ceili(_cabinet_hinge.size() * MIN_HINGE_SHARE))
-	for body: VoxelBody in [door, cabinet]:
-		body.voxels_removed.connect(_on_voxels_removed)
-		body.piece_detached.connect(_on_piece_detached)
+	door.voxels_removed.connect(_on_voxels_removed)
+	door.piece_detached.connect(_on_piece_detached)
+	_watch_cabinet(cabinet)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not is_instance_valid(door) or not door.is_inside_tree():
 		queue_free()
 		return
 	if not is_attached():
 		return
-	if _moving > 0 and get_angle() >= open_angle - 0.05:
+	var angle := get_angle()
+	if _moving > 0 and angle >= open_angle - 0.05:
 		_stop()
-	elif _moving < 0 and get_angle() <= LATCH_ANGLE:
+	elif _moving < 0 and angle <= LATCH_ANGLE:
 		_latch()
+	elif _moving != 0:
+		_stall_time += delta
+		if absf(angle - _stall_angle) >= STALL_ANGLE:
+			_stall_angle = angle
+			_stall_time = 0.0
+		elif _stall_time >= STALL_TIME:
+			_stop()
+
+
+## How far (m) the door is from where the hinge should hold it at its current angle. Joints
+## give a little under load; after a hard knock this can stay at a few centimetres.
+func get_hinge_error() -> float:
+	var cabinet := get_parent() as Node3D
+	var ideal := cabinet.global_transform * transform * Transform3D(Basis(Vector3.BACK, get_angle()), Vector3.ZERO) \
+			* transform.affine_inverse() * _closed_relative
+	return ideal.origin.distance_to(door.global_position)
 
 
 ## Whether the hinge still holds the door.
@@ -110,8 +140,8 @@ func toggle() -> void:
 func open() -> void:
 	if locked or not is_attached():
 		return
-	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, 0.0)
-	_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, open_angle)
+	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -_limit_offset)
+	_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, open_angle - _limit_offset)
 	_drive(1)
 
 
@@ -123,6 +153,8 @@ func _drive(direction: int) -> void:
 	if not is_attached():
 		return
 	_moving = direction
+	_stall_angle = get_angle()
+	_stall_time = 0.0
 	_joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, true)
 	_joint.set_param(HingeJoint3D.PARAM_MOTOR_TARGET_VELOCITY, MOTOR_SPEED * direction)
 	door.sleeping = false
@@ -144,8 +176,8 @@ func _latch() -> void:
 	if not is_attached():
 		return
 	_joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, false)
-	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, 0.0)
-	_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, 0.0)
+	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -_limit_offset)
+	_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, -_limit_offset)
 	_update_prompt()
 
 
@@ -171,13 +203,80 @@ func detach() -> void:
 			body.sleeping = false
 			if body.voxels_removed.is_connected(_on_voxels_removed):
 				body.voxels_removed.disconnect(_on_voxels_removed)
+			if body.piece_detached.is_connected(_on_piece_detached):
 				body.piece_detached.disconnect(_on_piece_detached)
+			if body.piece_detached.is_connected(_on_cabinet_piece_detached):
+				body.piece_detached.disconnect(_on_cabinet_piece_detached)
 	broken.emit()
 	queue_free()
 
 
 func _on_voxels_removed(_cells: PackedInt32Array) -> void:
 	_check_hinge()
+
+
+func _watch_cabinet(cabinet: VoxelBody) -> void:
+	cabinet.voxels_removed.connect(_on_voxels_removed)
+	cabinet.piece_detached.connect(_on_cabinet_piece_detached)
+
+
+## A piece came off the cabinet: if it took the hinge with it, the hinge (and the door) go with
+## the piece; otherwise check what is left.
+func _on_cabinet_piece_detached(piece: VoxelBody) -> void:
+	if not is_attached() or not is_instance_valid(door):
+		return
+	var cabinet := get_parent() as VoxelBody
+	if _count_solid(cabinet, _cabinet_hinge) >= _cabinet_needs:
+		_check_hinge()
+		return
+	var moved := _map_cells(cabinet, piece, _cabinet_hinge)
+	if moved.size() < _cabinet_needs:
+		_check_hinge()
+		return
+	_move_to(cabinet, piece, moved)
+
+
+## Re-hangs the door on `piece`, which just came off `cabinet` with the hinge voxels `cells`.
+func _move_to(cabinet: VoxelBody, piece: VoxelBody, cells: PackedInt32Array) -> void:
+	var angle := get_angle()
+	var cabinet_to_piece := piece.global_transform.affine_inverse() * cabinet.global_transform
+	_closed_relative = cabinet_to_piece * _closed_relative
+	# The new joint is built from where the door is now; any stretch of the old joint at this
+	# moment would be kept for good. Put the door exactly where the hinge says it is.
+	var hinge_local := cabinet_to_piece * transform
+	door.global_transform = piece.global_transform * hinge_local * Transform3D(Basis(Vector3.BACK, angle), Vector3.ZERO) \
+			* hinge_local.affine_inverse() * _closed_relative
+	cabinet.voxels_removed.disconnect(_on_voxels_removed)
+	cabinet.piece_detached.disconnect(_on_cabinet_piece_detached)
+	reparent(piece)
+	_cabinet_hinge = cells
+	_watch_cabinet(piece)
+	# The joint takes the current pose as its zero; keep limits where they were.
+	_limit_offset = angle
+	_joint.node_a = _joint.get_path_to(piece)
+	if _moving > 0:
+		open()
+	elif _moving < 0:
+		_drive(-1)
+	elif angle <= LATCH_ANGLE:
+		_latch()
+	else:
+		_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -_limit_offset)
+		_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, open_angle - _limit_offset)
+	piece.sleeping = false
+	door.sleeping = false
+
+
+## Grid indices in `to` (a piece cut from `from`) of the given solid cells of `from` that went
+## with it.
+static func _map_cells(from: VoxelBody, to: VoxelBody, cells: PackedInt32Array) -> PackedInt32Array:
+	var offset := Vector3i((from.to_local(to.global_position) / from.voxel_size).round())
+	var out := PackedInt32Array()
+	for idx in cells:
+		var p := from.grid.position_of(idx) - offset
+		if to.grid.is_inside(p) and to.grid.get_cell(p) != VoxelGrid.EMPTY:
+			out.append(to.grid.index_of(p))
+	return out
 
 
 func _on_piece_detached(_piece: VoxelBody) -> void:

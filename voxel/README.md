@@ -99,6 +99,15 @@ operations per edit is what costs time, not the number of voxels (`VoxelBodyColl
   merged by shape: when it was split by colour, weathered props had 5 to 25 times more
   triangles and the player's movement near them cost several ms a tick.
 - Dynamic bodies: boxes. An edit removes only boxes that changed and adds only new ones.
+- `collision_cell` (preset and body, 1, 2 or 4): collide as if built from blocks of that many
+  voxels, a block being solid if any voxel in it is. For lattices and mesh, where exact
+  collision is thousands of tiny boxes or triangles: the chain-link fence goes from 26k
+  triangles to 600 (player movement along it from up to 5.7 ms a tick to 0.3), the pylon cut
+  loose from 2430 boxes to 1170. Collision is then up to a block coarser than what is drawn;
+  rendering and cutting stay exact, and pieces keep their source's setting. Block counts are
+  kept per edit (`coarse` is the count per block) and per piece (counted while it is prepared).
+- A body's first build adds its shapes outside the physics space, so Jolt builds its compound
+  shape once.
 - Mesh quads overlap their neighbours by 0.002 voxels (`VoxelChunkMesher.QUAD_OVERLAP`).
   Greedy quads meet mid-edge (T-junctions) and along shared edges, where rounding left hairline
   gaps that rays slipped through (the trimesh above is built from the mesh) and that could
@@ -147,6 +156,11 @@ two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
   from about 750 K, with brightness following T^4. Pieces keep their heat when they come loose.
 
 ## Weathering
+
+Structures are assemblies of modules (`VoxelAssemblySource`): one grid, so cuts cross module
+seams and the whole thing moves as one body when cut loose. The assembly maps palette indices
+to materials and parts like a model source; a module that moves on its own (a gate) gets its
+own colours mapped to a part, which a feature splits off (`HingedDoorFeature`).
 
 Model with flat colours; `VoxelWeathering` adds the wear when the object spawns. Rust only
 starts where real rust starts:

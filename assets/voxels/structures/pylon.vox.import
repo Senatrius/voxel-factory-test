@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bbhcvh8jiqvqa"
+path="res://.godot/imported/pylon.vox-97a2e9af12b94448e7be459932ddee8b.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/pylon.vox"
+dest_files=["res://.godot/imported/pylon.vox-97a2e9af12b94448e7be459932ddee8b.res"]
+
+[params]
+

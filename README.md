@@ -123,10 +123,20 @@ in the parts bin.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
 line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN;
 a lid hinged on the back top edge opens around LEFT, see `data/props/chest.tres`). Open lids
-should go past 90 degrees so they rest open. `locked` doors don't open; they have to be cut,
+should go past 90 degrees so they rest open. A driven door that stops turning (someone in the way) lets go of its motor and swings free;
+the player pushes loose bodies they walk into (`Player.PUSH_FORCE`). If the part of the
+cabinet holding the hinge is cut loose (a sawn-off gate post), the hinge moves to that piece
+and the door goes with it. `locked` doors don't open; they have to be cut,
 either through or along the hinge: the voxels within 2 voxels of the hinge line, on the door
 and on the cabinet, hold the hinge, and it breaks when either side keeps less than a quarter
 of them. Put the hinge point where the door and cabinet actually meet.
+
+**A structure** (fence, pylon, anything big or built from modules). Model the modules in
+MagicaVoxel with one shared palette, then make a preset with a `VoxelAssemblySource` placing
+them (see `data/props/fence.tres`, modules from `tools/make_placeholder_props.py`). Moving
+modules (gates) get their own colours, mapped to a part in `part_map`, plus a
+`HingedDoorFeature`. Lattices and mesh (chain-link, pylons) should set `collision_cell` to 2 or
+4 on the preset, or exact collision costs thousands of boxes and slows the player near them.
 
 **A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
 `PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or

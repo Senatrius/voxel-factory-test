@@ -20,6 +20,8 @@ var hi := Vector3i.ZERO
 var body: VoxelBody
 ## What the copy took from the source, so the hand-over does not have to walk the cells again.
 var source_chunk_delta: Dictionary[int, int] = {}
+## Source collision block index -> voxels of the piece in it (sources with collision_cell > 1).
+var source_coarse_delta: Dictionary[int, int] = {}
 var sum_delta := Vector3i.ZERO
 var count := 0
 ## Voxels taken from the source per material slot and part slot (when the source has tags).
@@ -155,8 +157,11 @@ func _create_body(source: VoxelBody) -> void:
 
 ## Takes a cell that was removed from the source after it was copied back out of the deltas.
 ## idx and p: its index and position in the source grid; ci: its source chunk.
-func uncount(idx: int, p: Vector3i, ci: int, source_grid: VoxelGrid) -> void:
+func uncount(idx: int, p: Vector3i, ci: int, source_grid: VoxelGrid, source_coarse: VoxelGrid = null,
+		cell := 1) -> void:
 	source_chunk_delta[ci] -= 1
+	if source_coarse != null:
+		source_coarse_delta[source_coarse.index_of(p / cell)] -= 1
 	sum_delta -= p
 	count -= 1
 	if not material_delta.is_empty():
@@ -176,6 +181,8 @@ func _copy(source: VoxelBody, deadline_usec: int) -> bool:
 	var src_materials := src.materials
 	var src_parts := src.parts
 	var budget := _CHECK_INTERVAL
+	var source_coarse := source.coarse
+	var coarse_cell := source.collision_cell
 	while _cursor < cells.size():
 		budget -= 1
 		if budget == 0:
@@ -206,6 +213,9 @@ func _copy(source: VoxelBody, deadline_usec: int) -> bool:
 			body.count_cell(local)
 		var ci := source.chunks.index_of_cell(p)
 		source_chunk_delta[ci] = source_chunk_delta.get(ci, 0) + 1
+		if source_coarse != null:
+			var k := source_coarse.index_of(p / coarse_cell)
+			source_coarse_delta[k] = source_coarse_delta.get(k, 0) + 1
 		sum_delta += p
 		count += 1
 	return true
