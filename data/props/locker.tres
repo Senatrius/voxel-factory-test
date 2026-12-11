@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bv7ixpwg82uve"]
 
-[ext_resource type="Resource" path="res://data/spawn_tables/locker_contents.tres" id="1_f6fab"]
+[ext_resource type="Resource" uid="uid://bd0xujtxd6d1q" path="res://data/spawn_tables/locker_contents.tres" id="1_f6fab"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="3_hmw5s"]

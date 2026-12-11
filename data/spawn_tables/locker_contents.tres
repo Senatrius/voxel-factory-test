@@ -24,4 +24,4 @@ weight = 0.6
 [resource]
 script = ExtResource("5_nk12t")
 entries = Array[ExtResource("1_7adeo")]([SubResource("Resource_8x4mt"), SubResource("Resource_t4540"), SubResource("Resource_53f08")])
-empty_chance = 0.4
+empty_chance = 0.804

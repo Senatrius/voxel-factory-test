@@ -7,7 +7,8 @@ extends Node3D
 ## off quickly (power_falloff), nothing past max_range. Heat goes into a soft spot, so
 ## neighbours warm up too and cut faster afterwards.
 ##
-## The torch only cuts. What melting is worth is up to listeners of `melted` (SlagBeads).
+## The torch only cuts, and works while the GrabTool holds something. What melting is worth is up
+## to listeners of `melted` (SlagBeads).
 
 ## Voxels melted this tick. cells: grid indices in body (see VoxelBody.apply_heat); point and
 ## normal: where the flame hits the surface.
@@ -33,8 +34,6 @@ signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: 
 @export_flags_3d_physics var collision_mask := 1
 ## Body ignored by the flame, usually the player.
 @export var ignore: CollisionObject3D
-## While this holds something, the trigger throws instead of cutting.
-@export var grab: GrabTool
 
 ## Current power, 0..1 (0 when not firing or nothing in range).
 var power := 0.0
@@ -65,9 +64,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	power = 0.0
 	var hit: Hit = null
-	if grab != null and grab.trigger_consumed and not Input.is_action_pressed(InputActions.TORCH):
-		grab.trigger_consumed = false
-	if _wants_to_fire():
+	if Input.is_action_pressed(InputActions.TORCH):
 		hit = _cast()
 		if hit == null:
 			hint = "Torch: nothing in range"
@@ -108,13 +105,6 @@ func _apply_upgrades(_id: StringName) -> void:
 	_range = Upgrades.get_value(UpgradeId.TORCH_RANGE, max_range)
 	_radius = Upgrades.get_value(UpgradeId.FLAME_WIDTH, heat_radius_voxels)
 	_spread = heat_spread_voxels * _radius / heat_radius_voxels
-
-
-func _wants_to_fire() -> bool:
-	if not Input.is_action_pressed(InputActions.TORCH):
-		return false
-	# The press that threw a held piece must not also start cutting.
-	return grab == null or not (grab.is_holding() or grab.trigger_consumed)
 
 
 ## Sweeps a thin sphere along the aim. Returns null when nothing is in range.

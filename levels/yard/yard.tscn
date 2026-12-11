@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bw2ulvmopd3ms"]
 
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" uid="uid://6jvnwxlyvbn2" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://dwytf55xfn5o1" path="res://voxel/spawning/voxel_spawner.gd" id="2_spawner"]
 [ext_resource type="Resource" uid="uid://eh0wep4vgopd" path="res://data/props/old_safe.tres" id="5_hd45g"]
 [ext_resource type="Resource" uid="uid://bst1yqoenvjpa" path="res://data/props/steel_block.tres" id="6_08nny"]

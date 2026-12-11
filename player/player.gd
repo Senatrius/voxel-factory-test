@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## First-person player: walking, running, jumping, mouse look and head bob. The tools under the
 ## camera (TorchTool, GrabTool) do the work; other systems find the player through GROUP.
+## Dragging something heavy slows the player down (GrabTool.get_speed_scale).
 
 enum State { IDLE, WALKING, RUNNING, AIR }
 
@@ -9,7 +10,6 @@ const GROUP := &"player"
 
 const WALK_SPEED := 3.0
 const RUN_SPEED := 5.0
-const CARRY_SPEED_SCALE := 0.7
 const JUMP_VELOCITY := 5.5
 const RISE_GRAVITY_SCALE := 2.0
 const FALL_GRAVITY_SCALE := 3.0
@@ -69,9 +69,7 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed(InputActions.JUMP):
 		velocity.y = JUMP_VELOCITY
 
-	var speed := RUN_SPEED if state == State.RUNNING else WALK_SPEED
-	if grab.is_holding():
-		speed *= CARRY_SPEED_SCALE
+	var speed := (RUN_SPEED if state == State.RUNNING else WALK_SPEED) * grab.get_speed_scale()
 
 	var wish := (transform.basis * Vector3(_input_direction.x, 0.0, _input_direction.y)).normalized()
 	_direction = _direction.lerp(wish, weight)

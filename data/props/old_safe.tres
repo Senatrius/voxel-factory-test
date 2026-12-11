@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://eh0wep4vgopd"]
 
-[ext_resource type="Resource" path="res://data/spawn_tables/safe_contents.tres" id="1_gi8yf"]
+[ext_resource type="Resource" uid="uid://urg61gqo4ntr" path="res://data/spawn_tables/safe_contents.tres" id="1_gi8yf"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="2_5guyk"]
 [ext_resource type="Script" uid="uid://cymtcc12w0mqx" path="res://voxel/sources/voxel_hollow_box_source.gd" id="3_jttdj"]
 [ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="4_kj15g"]

@@ -76,16 +76,20 @@ func _describe_target() -> String:
 		return ""
 	var grab := _player.grab
 	if grab.is_holding():
-		return "Holding %s  ·  %.1f kg  ·  %s   [LMB throw, E drop]" % [
+		return "Holding %s  ·  %.1f kg  ·  %s   [release RMB to drop, swing to throw]" % [
 			grab.held.get_display_name(), grab.held.mass, _worth(grab.held)]
 	var body := grab.looked_at
 	if body == null:
 		return ""
 	if body.freeze:
 		return "%s  ·  %s of scrap  ·  fixed in place" % [body.get_display_name(), _worth(body)]
-	var lift := "[E grab]" if grab.can_carry(body) else "too heavy - cut it"
+	var action := "[hold RMB]"
+	if not grab.can_drag(body):
+		action = "too heavy to move - cut it"
+	elif not grab.can_lift(body):
+		action = "[hold RMB to drag]  too heavy to lift"
 	return "%s  ·  %.1f kg  ·  %s   %s%s" % [
-		body.get_display_name(), body.mass, _worth(body), lift, _describe_parts(body)]
+		body.get_display_name(), body.mass, _worth(body), action, _describe_parts(body)]
 
 
 func _worth(body: VoxelBody) -> String:

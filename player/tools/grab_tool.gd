@@ -1,106 +1,222 @@
 class_name GrabTool
 extends Node3D
-## Picks up loose VoxelBodies light enough to carry and holds them at hold_point.
-## The grab action picks up or drops; the torch action while holding throws. Also reports what
-## the player is looking at, for the HUD.
+## Grabs a loose VoxelBody at the point under the crosshair while the grab action (right mouse)
+## is held, and pulls that point towards the same spot in front of the camera with a spring.
+## Release to let go; let go while swinging to throw. The mouse wheel moves the spot closer or
+## further away.
+##
+## Strength is a force limit, not a yes or no: things up to lift_mass lift off the ground,
+## heavier ones can only be dragged along it (the sideways pull is drag_ratio times stronger
+## than the lift), and too heavy ones don't budge. The Carry strength upgrade multiplies
+## lift_mass. Because the pull acts on the grabbed point, things swing and hang from where they
+## are held.
+##
+## Works alongside the torch: hold a part while cutting it free. When a piece breaks off the held
+## body and the grabbed voxel is in it, the grab moves to that piece. Fixed (anchored) bodies
+## can be grabbed too; they don't move, but whatever is cut loose under your hand comes with you.
+##
+## Also reports what the player is looking at, for the HUD.
 
-## Base carrying limit; the Carry strength upgrade multiplies it.
-@export var max_carry_mass := 40.0
+signal grabbed(body: VoxelBody)
+signal released(body: VoxelBody)
+
+## Heaviest thing you can lift (kg) before upgrades.
+@export var lift_mass := 40.0
+## Sideways pull relative to the lift. Things heavier than lift_mass slide along the ground if
+## this beats their friction; roughly, up to this many times lift_mass.
+@export var drag_ratio := 3.0
+## How far away things can be grabbed (meters).
 @export var reach := 3.0
-@export var hold_point: Node3D
-## How hard the held body is pulled towards the hold point (1/s).
-@export var pull_strength := 12.0
-@export var max_pull_speed := 8.0
-## Held pieces stay at most this far below eye level, so looking down at a crucible or a table
-## doesn't drag them into its rim.
-@export var max_hold_drop := 0.55
-## Throw speed for light pieces; heavy pieces are thrown slower.
-@export var throw_speed := 9.0
-## Pieces up to this mass get the full throw speed.
-@export var full_throw_mass := 8.0
+## Closest and furthest the held point can be brought with the mouse wheel.
+@export var min_hold_distance := 0.6
+@export var max_hold_distance := 2.5
+@export var wheel_step := 0.15
+## Spring frequency (1/s): how quickly the held point follows the view.
+@export var stiffness := 12.0
+@export var damping_ratio := 1.0
+## Spin damping on the held body (1/s), so it swings without spinning wildly.
+@export var spin_damping := 4.0
+## Fastest a held body may move (m/s), so a flick doesn't fire things through walls.
+@export var max_speed := 12.0
+## The grip breaks when the held point is stuck this far behind (not closing in at least
+## min_closing_speed) for break_time seconds. A quick look around doesn't break it; something
+## too heavy, or caught on something, does.
+@export var break_distance := 1.0
+@export var break_time := 0.3
+@export var min_closing_speed := 0.5
+## Walking speed multiplier at full load (dragging the heaviest thing you can move).
+@export_range(0.1, 1.0) var full_load_speed := 0.45
 @export_flags_3d_physics var collision_mask := 1
-@export var ignore: CollisionObject3D
+## Body ignored by the grab ray and never collides with held things, usually the player.
+@export var ignore: PhysicsBody3D
 
 var held: VoxelBody
 ## Status line for the HUD.
 var hint := ""
-## The loose or fixed VoxelBody under the crosshair (not while holding).
+## The VoxelBody under the crosshair (null while holding).
 var looked_at: VoxelBody
-## Set when a trigger press was used to throw; the torch waits for release.
-var trigger_consumed := false
+
+## Grabbed point in the held body's local space, and its distance from the camera.
+var _local_point := Vector3.ZERO
+## The voxel under the grabbed point, in the held body's grid.
+var _cell := Vector3i.ZERO
+var _distance := 1.0
+var _lag_time := 0.0
 
 
 func is_holding() -> bool:
 	return is_instance_valid(held)
 
 
-func get_carry_limit() -> float:
-	return Upgrades.get_value(UpgradeId.CARRY_STRENGTH, max_carry_mass)
+## Heaviest mass that can be lifted, after upgrades.
+func get_lift_mass() -> float:
+	return Upgrades.get_value(UpgradeId.CARRY_STRENGTH, lift_mass)
 
 
-func can_carry(body: VoxelBody) -> bool:
-	return body != null and not body.freeze and body.mass <= get_carry_limit()
+## Roughly the heaviest mass that can be dragged along the ground.
+func get_drag_mass() -> float:
+	return get_lift_mass() * drag_ratio
+
+
+## Fixed bodies can't move, but can be held until a piece comes free.
+func can_hold(body: VoxelBody) -> bool:
+	return body != null
+
+
+func can_lift(body: VoxelBody) -> bool:
+	return body != null and not body.freeze and body.mass <= get_lift_mass()
+
+
+func can_drag(body: VoxelBody) -> bool:
+	return body != null and not body.freeze and body.mass <= get_drag_mass()
+
+
+## Walking speed multiplier for what is held (1 when empty-handed).
+func get_speed_scale() -> float:
+	if not is_holding():
+		return 1.0
+	return lerpf(1.0, full_load_speed, clampf(held.mass / get_drag_mass(), 0.0, 1.0))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(InputActions.TORCH) and is_holding():
-		_throw()
-		trigger_consumed = true
-		get_viewport().set_input_as_handled()
-		return
-	if not event.is_action_pressed(InputActions.GRAB):
-		return
-	if is_holding():
-		_release()
-		return
-	var body := _cast().get("collider") as VoxelBody
-	if body == null:
-		hint = ""
-	elif body.freeze:
-		hint = "%s is fixed in place - cut a piece off" % body.get_display_name()
-	elif not can_carry(body):
-		hint = "Too heavy: %.0f kg (you can lift %.0f kg) - cut it smaller" % [body.mass, get_carry_limit()]
-	else:
-		held = body
-		held.gravity_scale = 0.0
-		held.sleeping = false
-		hint = ""
+	if event.is_action_pressed(InputActions.GRAB):
+		_try_grab()
+	elif event.is_action_released(InputActions.GRAB):
+		release()
+	elif is_holding() and event.is_action_pressed(InputActions.HOLD_CLOSER):
+		_distance = maxf(_distance - wheel_step, min_hold_distance)
+	elif is_holding() and event.is_action_pressed(InputActions.HOLD_FURTHER):
+		_distance = minf(_distance + wheel_step, max_hold_distance)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if is_holding() and not Input.is_action_pressed(InputActions.GRAB):
+		# Missed the release (menu opened, focus lost).
+		release()
 	if not is_holding():
 		held = null
-		looked_at = _cast().get("collider") as VoxelBody
+		var hit := _cast()
+		looked_at = hit.get("collider") as VoxelBody
 		return
 	looked_at = null
-	if not can_carry(held):
-		_release()
-		return
-	var target := hold_point.global_position if hold_point != null else global_position - global_basis.z * 1.5
-	target.y = maxf(target.y, global_position.y - max_hold_drop)
-	var com := held.global_transform * held.center_of_mass
-	var offset := target - com
-	if offset.length() > reach * 1.5:
-		_release()
-		return
-	held.linear_velocity = (offset * pull_strength).limit_length(max_pull_speed)
-	held.angular_velocity *= 0.85
-	hint = ""
+	_pull(delta)
 
 
-func _throw() -> void:
-	var body := held
-	_release()
-	var speed := throw_speed * clampf(full_throw_mass / maxf(body.mass, 0.01), 0.3, 1.0)
-	body.linear_velocity = -global_basis.z * speed + Vector3.UP * speed * 0.15
-	body.angular_velocity = Vector3(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0), randf_range(-2.0, 2.0))
-
-
-func _release() -> void:
+## Lets go of the held body, which keeps its velocity.
+func release() -> void:
 	if is_instance_valid(held):
-		held.gravity_scale = 1.0
+		_detach(held)
+		released.emit(held)
 	held = null
 	hint = ""
+
+
+func _try_grab() -> void:
+	var hit := _cast()
+	var body := hit.get("collider") as VoxelBody
+	if not can_hold(body):
+		return
+	var point: Vector3 = hit.position
+	var normal: Vector3 = hit.normal
+	_attach(body, point)
+	# The hit is on the surface; the grabbed voxel is half a voxel inside it.
+	_cell = Vector3i((body.to_local(point - normal * body.voxel_size * 0.5) / body.voxel_size).floor())
+	_distance = clampf(global_position.distance_to(point), min_hold_distance, max_hold_distance)
+	_lag_time = 0.0
+	hint = ""
+	grabbed.emit(held)
+
+
+func _attach(body: VoxelBody, point: Vector3) -> void:
+	held = body
+	_local_point = body.to_local(point)
+	# Held things pass through the player, so they can't push the player around or be stood on.
+	if ignore != null:
+		body.add_collision_exception_with(ignore)
+	body.piece_detached.connect(_on_piece_detached)
+	body.sleeping = false
+
+
+func _detach(body: VoxelBody) -> void:
+	if ignore != null:
+		body.remove_collision_exception_with(ignore)
+	if body.piece_detached.is_connected(_on_piece_detached):
+		body.piece_detached.disconnect(_on_piece_detached)
+
+
+## A piece broke off the held body: if the grabbed voxel went with it, hold the piece instead.
+func _on_piece_detached(piece: VoxelBody) -> void:
+	var offset := Vector3i((held.to_local(piece.global_position) / held.voxel_size).round())
+	var cell := _cell - offset
+	if not piece.grid.is_inside(cell) or piece.grid.get_cell(cell) == VoxelGrid.EMPTY:
+		return
+	var point := held.to_global(_local_point)
+	_detach(held)
+	_attach(piece, point)
+	_cell = cell
+	_lag_time = 0.0
+
+
+## Spring from the grabbed point to the spot in front of the camera, with gravity cancelled,
+## limited by strength: upwards by the lift, sideways by the drag.
+func _pull(delta: float) -> void:
+	var gravity := held.get_gravity()
+	var point := held.to_global(_local_point)
+	var center := held.global_transform * held.center_of_mass
+	var point_velocity := held.linear_velocity + held.angular_velocity.cross(point - center)
+	var target := global_position - global_basis.z * _distance
+	var error := target - point
+
+	var closing := point_velocity.dot(error.normalized())
+	if error.length() > break_distance and closing < min_closing_speed:
+		_lag_time += delta
+		if _lag_time > break_time:
+			release()
+			hint = "Lost grip"
+			return
+	else:
+		_lag_time = 0.0
+	if held.freeze:
+		# Nothing to pull; hold on until a piece is cut free.
+		hint = "Fixed in place - cut it free"
+		return
+
+	var omega := stiffness
+	var accel := error * omega * omega - point_velocity * 2.0 * damping_ratio * omega
+	var force := (accel - gravity) * held.mass
+	var lift_force := get_lift_mass() * gravity.length()
+	var sideways := Vector3(force.x, 0.0, force.z).limit_length(lift_force * drag_ratio)
+	var vertical := clampf(force.y, -lift_force, lift_force)
+	held.apply_force(sideways + Vector3.UP * vertical, point - held.global_position)
+	held.angular_velocity *= exp(-spin_damping * delta)
+	held.linear_velocity = held.linear_velocity.limit_length(max_speed)
+
+	if held.mass > get_drag_mass():
+		hint = "Too heavy to move - cut it smaller"
+	elif held.mass > get_lift_mass():
+		hint = "Too heavy to lift - dragging"
+	else:
+		hint = ""
 
 
 func _cast() -> Dictionary:

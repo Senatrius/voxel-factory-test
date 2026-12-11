@@ -6,8 +6,10 @@ the Machine.
 
 Godot 4.8, Forward+, Jolt Physics, GDScript.
 
-Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, LMB torch (or throw
-while holding), E / RMB grab and drop, Tab upgrades, F3 debug overlay, Esc quit.
+Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
+to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
+further), Tab upgrades, F3 debug overlay, Esc quit. The torch keeps working while you hold
+something.
 
 ## Project layout
 
