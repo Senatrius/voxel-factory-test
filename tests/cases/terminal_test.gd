@@ -10,13 +10,6 @@ var player: Player
 var screen: WorldScreen
 
 
-func press(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
-
-
 func run() -> void:
 	await load_level()
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
@@ -33,20 +26,12 @@ func run() -> void:
 	await fixtures()
 
 
-## Stands the player in front of the screen, distance meters from it.
 func stand_in_front(distance: float) -> void:
-	var spot := screen.global_position + screen.global_basis.z * distance
-	player.global_position = Vector3(spot.x, 0.05, spot.z)
-	player.velocity = Vector3.ZERO
-	player.rotation = Vector3.ZERO
-	player.head.rotation = Vector3.ZERO
-	await frames(2)
+	await stand_at_screen(player, screen, distance)
 
 
-## Points the view at a spot on the screen (0..1 from its top left corner).
 func look_at_uv(uv: Vector2) -> void:
-	player.head.look_at(screen.uv_to_world(uv))
-	await frames(3)
+	await look_at_screen(player, screen, uv)
 
 
 func buy_button_uv(row: UpgradeRow) -> Vector2:
@@ -94,13 +79,6 @@ func use_screen() -> void:
 	Upgrades.set_level(id, 0)
 
 
-func press_interact() -> void:
-	press(InputActions.INTERACT, true)
-	await frames(2)
-	press(InputActions.INTERACT, false)
-	await frames(2)
-
-
 func generator_power() -> void:
 	var generator := level.find_children("*", "PowerSource", true, false).front() as PowerSource
 	await stand_in_front(0.75)
@@ -136,7 +114,7 @@ func mains_switch() -> void:
 	for door in doors:
 		player.head.look_at(door.door.global_transform * (door.door.get_extent() * 0.5))
 		await frames(3)
-		await press_interact()
+		await tap(InputActions.INTERACT)
 	await frames(90)
 	var angles := []
 	for door in doors:
@@ -148,12 +126,12 @@ func mains_switch() -> void:
 	player.head.look_at(lever.global_position)
 	await frames(3)
 	check(player.interact.get_prompt() == "[E] Switch terminal off", "the switch is behind the doors ('%s')" % player.interact.get_prompt())
-	await press_interact()
+	await tap(InputActions.INTERACT)
 	await frames(20)
 	check(not device.mains_on and not screen.powered and device.powered,
 			"switching it off darkens the screen while power is there")
 	check(player.interact.get_prompt() == "[E] Switch terminal on", "and offers to switch it back on")
-	await press_interact()
+	await tap(InputActions.INTERACT)
 	await frames(40)
 	check(device.mains_on and screen.powered and screen.get_power_level() == 1.0, "switching it on again brings it back")
 	for door in doors:

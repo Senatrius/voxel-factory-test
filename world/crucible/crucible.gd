@@ -12,6 +12,7 @@ extends Node3D
 
 signal melted(mass_kg: float)
 
+const GROUP := &"crucible"
 ## Seconds between payouts; melting money is gathered and paid in small batches so the
 ## floating "+$" text stays readable.
 const PAYOUT_INTERVAL := 0.5
@@ -21,6 +22,8 @@ const FORGET_AFTER_FRAMES := 30
 ## Radiant heat and its reach once a piece has cooked for cook_time: enough to melt anything.
 const COOKED_RADIANT_TARGET := 1.1
 const COOKED_RADIANT_FALLOFF := 100.0
+## Seconds the melt rate is smoothed over.
+const MELT_RATE_SMOOTHING := 2.0
 
 @export var melt_zone: Area3D
 @export var glow: OmniLight3D
@@ -64,10 +67,42 @@ var _occupants: Dictionary[int, Occupant] = {}
 var _work: Array[Array] = []
 var _pending_value := 0.0
 var _payout_timer := 0.0
+## Everything melted here so far, and what it paid (after upgrades).
+var total_melted_kg := 0.0
+var total_earned := 0.0
+## Recent melting speed (kg/s), smoothed over a few seconds.
+var _melt_rate := 0.0
+var _melted_this_tick := 0.0
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
 
 
 func get_surface_y() -> float:
 	return global_position.y + surface_height
+
+
+## How many loose pieces are in the tank, and their total mass (kg).
+func get_piece_count() -> int:
+	return _bodies_in_zone().size()
+
+
+func get_load_kg() -> float:
+	var total := 0.0
+	for body in _bodies_in_zone():
+		total += body.mass
+	return total
+
+
+## Melting speed (kg/s) over the last few seconds.
+func get_melt_rate() -> float:
+	return _melt_rate
+
+
+## Heat output relative to the base crucible (the Crucible heat upgrade).
+func get_heat_multiplier() -> float:
+	return Upgrades.get_value(UpgradeId.CRUCIBLE_HEAT, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +112,8 @@ func _physics_process(delta: float) -> void:
 	_heat_some_chunks()
 	_apply_liquid_forces()
 	_payout(delta)
+	_melt_rate = lerpf(_melt_rate, _melted_this_tick / delta, 1.0 - exp(-delta / MELT_RATE_SMOOTHING))
+	_melted_this_tick = 0.0
 
 
 func _payout(delta: float) -> void:
@@ -85,7 +122,7 @@ func _payout(delta: float) -> void:
 		return
 	_payout_timer = 0.0
 	var spot := global_position + Vector3(randf_range(-0.2, 0.2), surface_height + 0.25, randf_range(-0.2, 0.2))
-	Wallet.earn(_pending_value, spot)
+	total_earned += Wallet.earn(_pending_value, spot)
 	_pending_value = 0.0
 
 
@@ -156,6 +193,8 @@ func _heat_some_chunks() -> void:
 			continue
 		var mass := result.melted.size() * body.get_voxel_mass()
 		VoxelStats.melted_kg += mass
+		total_melted_kg += mass
+		_melted_this_tick += mass
 		_pending_value += Appraisal.cells_value(body, result.melted)
 		melted.emit(mass)
 		if body.solid_count == 0:

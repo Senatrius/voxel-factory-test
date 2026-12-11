@@ -99,5 +99,8 @@ func run() -> void:
 		piece.global_position = bin.global_position + Vector3(-0.1, 0.9, -0.1)
 		piece.linear_velocity = Vector3.ZERO
 		await frames(90)
+		check(bin.get_items().has(piece), "the compressor lies in the bin, ready to sell")
+		bin.sell_all()
+		await frames(2)
 		note("bin paid %.2f (expected %.2f)" % [Wallet.money - money, expected])
 		check(not is_instance_valid(piece) and Wallet.money - money >= expected * 0.99, "the bin sold the compressor")

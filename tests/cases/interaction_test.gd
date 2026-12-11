@@ -5,7 +5,8 @@ extends TestCase
 var player: Player
 
 
-func press(action: StringName) -> void:
+## Press and release in the same frame.
+func press_and_release(action: StringName) -> void:
 	for pressed in [true, false]:
 		var event := InputEventAction.new()
 		event.action = action
@@ -51,7 +52,7 @@ func _door() -> void:
 	var handle := hinge.door.global_transform * (hinge.door.get_extent() * 0.5)
 	await look_at_point(handle, locker.global_basis.z)
 	check(player.interact.focus != null, "the door can be used (%s)" % player.interact.get_prompt())
-	press(InputActions.INTERACT)
+	press_and_release(InputActions.INTERACT)
 	await frames(60)
 	note("door open %.0f degrees" % rad_to_deg(hinge.get_angle()))
 	check(hinge.get_angle() > deg_to_rad(80.0), "it swings open")
@@ -59,7 +60,7 @@ func _door() -> void:
 	var door_center := hinge.door.global_transform * (hinge.door.get_extent() * 0.5)
 	await look_at_point(door_center, hinge.door.global_basis.z)
 	check(player.interact.get_prompt() == "[E] Close", "the open door offers to close")
-	press(InputActions.INTERACT)
+	press_and_release(InputActions.INTERACT)
 	await frames(90)
 	note("door at %.0f degrees after closing" % rad_to_deg(hinge.get_angle()))
 	check(hinge.get_angle() < deg_to_rad(5.0) and not hinge.is_open(), "and closes again")
@@ -93,7 +94,7 @@ func _power() -> void:
 	check(player.interact.focus != null, "a near miss beside the switch still finds it")
 	await look_at_point(switch.get_node("Handle").global_position, switch.body.global_basis.z)
 	check(player.interact.focus != null, "the switch can be used (%s)" % player.interact.get_prompt())
-	press(InputActions.INTERACT)
+	press_and_release(InputActions.INTERACT)
 	await frames(5)
 	check(switch.on, "pressing E flips the switch")
 	check(lamps[0].is_lit() and lamps[1].is_lit(), "both lamps light up through the cables")

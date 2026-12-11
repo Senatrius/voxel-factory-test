@@ -103,6 +103,28 @@ func get_power_level() -> float:
 	return _power_level
 
 
+## The WorldScreen whose content `node` is part of, or null.
+static func of(node: Node) -> WorldScreen:
+	var viewport := node.get_viewport()
+	return viewport.get_parent() as WorldScreen if viewport != null else null
+
+
+## The node in `group` nearest this screen within max_distance (meters), or null: how a
+## machine's screen finds its machine (the parts bin beside its console).
+func find_nearest(group: StringName, max_distance := 4.0) -> Node3D:
+	var best: Node3D = null
+	var best_distance := max_distance
+	for node in get_tree().get_nodes_in_group(group):
+		var spatial := node as Node3D
+		if spatial == null:
+			continue
+		var distance := spatial.global_position.distance_to(global_position)
+		if distance <= best_distance:
+			best = spatial
+			best_distance = distance
+	return best
+
+
 ## The point on the screen (0..1 from the top left corner) under a world position on its plane.
 func world_to_uv(world_point: Vector3) -> Vector2:
 	var local := to_local(world_point)

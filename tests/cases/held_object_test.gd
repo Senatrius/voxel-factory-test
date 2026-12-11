@@ -6,13 +6,6 @@ extends TestCase
 var player: Player
 
 
-func press(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
-
-
 func run() -> void:
 	await load_level()
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
@@ -68,11 +61,13 @@ func swing_into_shelf() -> void:
 	var extent := radio.get_extent()
 	var thinnest := minf(extent.x, minf(extent.y, extent.z))
 	var longest_step := 0.0
-	var last := radio.global_position
+	# The centre of mass: the origin is a corner, which spin moves too.
+	var last := radio.global_transform * radio.center_of_mass
 	for i in 40:
 		await frames(1)
-		longest_step = maxf(longest_step, radio.global_position.distance_to(last))
-		last = radio.global_position
+		var now := radio.global_transform * radio.center_of_mass
+		longest_step = maxf(longest_step, now.distance_to(last))
+		last = now
 	note("longest step %.3f m, radio %.3f m thin" % [longest_step, thinnest])
 	check(longest_step < thinnest * 0.5, "a held thing never moves more than half its thickness per step")
 	press(InputActions.GRAB, false)

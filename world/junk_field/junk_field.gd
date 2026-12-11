@@ -16,6 +16,9 @@ extends Node3D
 @export var keep_clear: Array[Node3D] = []
 @export var clear_radius := 1.0
 @export var min_spacing := 0.45
+## Junk isn't put where a fixed body (an anchored prop, a console) is within this distance of
+## the spot, so it doesn't spawn inside one.
+@export var fixture_clearance := 0.45
 
 var _spawned: Array[VoxelBody] = []
 var _timer := 0.0
@@ -86,9 +89,26 @@ func _find_spot() -> Vector3:
 				if _flat_distance(body.global_transform * body.center_of_mass, spot) < min_spacing:
 					ok = false
 					break
+		if ok and _near_fixture(spot):
+			ok = false
 		if ok:
 			return spot
 	return Vector3.INF
+
+
+## Whether a frozen VoxelBody is within fixture_clearance of the spot (checked up to waist
+## height, above the floor).
+func _near_fixture(spot: Vector3) -> bool:
+	var sphere := SphereShape3D.new()
+	sphere.radius = fixture_clearance
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = sphere
+	query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (fixture_clearance + 0.05))
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
+		var body := hit.collider as VoxelBody
+		if body != null and body.freeze:
+			return true
+	return false
 
 
 static func _flat_distance(a: Vector3, b: Vector3) -> float:

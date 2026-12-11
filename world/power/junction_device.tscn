@@ -13,3 +13,7 @@ script = ExtResource("2_socket")
 [node name="SocketRight" type="Marker3D" parent="." unique_id=2130967341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.03, 0.08)
 script = ExtResource("2_socket")
+
+[node name="SocketBack" type="Marker3D" parent="." unique_id=566083909]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.03, 0)
+script = ExtResource("2_socket")

@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://yqugywk02m6q"]
+
+[ext_resource type="Script" uid="uid://b75n02eebiskr" path="res://game/power/screen_device.gd" id="1_device"]
+[ext_resource type="PackedScene" uid="uid://c0jm6nahh3dtf" path="res://ui/world_screen/world_screen.tscn" id="2_screen"]
+[ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="4_interact"]
+[ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="5_socket"]
+
+[sub_resource type="BoxMesh" id="LeverBaseMesh"]
+size = Vector3(0.06, 0.05, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="LeverMaterial"]
+albedo_color = Color(0.72, 0.12, 0.08, 1)
+
+[sub_resource type="BoxMesh" id="LeverMesh"]
+material = SubResource("LeverMaterial")
+size = Vector3(0.026, 0.1, 0.026)
+
+[sub_resource type="SphereMesh" id="IndicatorMesh"]
+radius = 0.012
+height = 0.024
+
+[node name="ConsoleDevice" type="Node3D" unique_id=946028240 node_paths=PackedStringArray("screen", "lever", "indicator")]
+script = ExtResource("1_device")
+screen = NodePath("Screen")
+lever = NodePath("MainsSwitch/LeverPivot")
+indicator = NodePath("Indicator")
+
+[node name="Screen" parent="." unique_id=1106407910 instance=ExtResource("2_screen")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 1.32, 0.382)
+screen_size = Vector2(0.48, 0.36)
+resolution = Vector2i(640, 480)
+
+[node name="MainsSwitch" type="Node3D" parent="." unique_id=431998771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.34, 0.16)
+
+[node name="Base" type="MeshInstance3D" parent="MainsSwitch" unique_id=1178695150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.006)
+mesh = SubResource("LeverBaseMesh")
+
+[node name="LeverPivot" type="Node3D" parent="MainsSwitch" unique_id=1372253526]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.014)
+
+[node name="Lever" type="MeshInstance3D" parent="MainsSwitch/LeverPivot" unique_id=873933944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("LeverMesh")
+
+[node name="Handle" type="Node3D" parent="MainsSwitch" unique_id=1800446876]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.01)
+script = ExtResource("4_interact")
+reach = 0.25
+
+[node name="Indicator" type="MeshInstance3D" parent="." unique_id=1026504277]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33, 0.4, 0.17)
+mesh = SubResource("IndicatorMesh")
+
+[node name="Glow" type="OmniLight3D" parent="Indicator" unique_id=1055255113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+light_energy = 0.0
+omni_range = 0.4
+
+[node name="SocketIn" type="Marker3D" parent="." unique_id=2061797442]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, 0.13, 0.21)
+script = ExtResource("5_socket")
+
+[node name="SocketOut" type="Marker3D" parent="." unique_id=236949832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.13, 0.21)
+script = ExtResource("5_socket")

@@ -483,12 +483,53 @@ def workshop_terminal():
     return m
 
 def junction_box():
-    # A small box on the ground joining two cables; conduit stubs on both sides at socket height.
+    # A small box on the ground joining cables; conduit stubs on both sides and the back at
+    # socket height.
     m = Model(12, 10, 8)
     box, lid, conduit = (m.color(c) for c in [(150, 128, 52), (120, 102, 42), (24, 24, 26)])
     m.box(2, 0, 1, 9, 8, 6, box)
     m.box(2, 9, 1, 9, 9, 6, lid)
     m.box(0, 0, 3, 1, 2, 4, conduit); m.box(10, 0, 3, 11, 2, 4, conduit)
+    m.box(5, 0, 0, 6, 2, 0, conduit)                                                   # back stub
+    return m
+
+
+def console_post():
+    # A slim console beside a machine: a cabinet column with one narrow door (part, indices 7 to
+    # 9, hinged on its back left edge), a breaker panel inside, a screen head on top (recess
+    # x 2-25, y 57-74, front face at z 19, centre about 1.32 m up) and conduit stubs on both
+    # sides at the bottom, so posts can be chained along a cable.
+    m = Model(28, 82, 22)
+    body, dark, bezel, steel, stripe, back, door, door_trim, handle, inside, breaker, conduit, label = (m.color(c) for c in [
+        (66, 82, 74), (34, 36, 38), (44, 47, 48), (122, 124, 128), (200, 168, 42), (10, 12, 12),
+        (70, 87, 79), (40, 50, 46), (150, 152, 156), (52, 56, 56), (170, 176, 180), (24, 24, 26), (214, 180, 40)])
+    m.box(1, 0, 1, 26, 3, 20, dark)                                                    # plinth
+    for x in range(1, 27, 6): m.box(x, 1, 20, x + 2, 2, 20, stripe)
+    m.box(3, 4, 3, 24, 47, 18, body)                                                   # column
+    for x in range(5, 23):
+        for y in range(6, 46):
+            for z in range(5, 19): m.clear(x, y, z)
+    m.box(5, 6, 17, 6, 45, 18, body); m.box(21, 6, 17, 22, 45, 18, body)              # frame sides
+    m.box(5, 6, 17, 22, 7, 18, body); m.box(5, 44, 17, 22, 45, 18, body)               # frame bottom, top
+    m.box(5, 6, 4, 22, 45, 4, inside)                                                  # inner faces
+    m.box(5, 5, 5, 22, 5, 16, inside); m.box(5, 46, 5, 22, 46, 16, inside)
+    m.box(4, 6, 5, 4, 45, 16, inside); m.box(23, 6, 5, 23, 45, 16, inside)
+    # Door (part), on the frame's face.
+    m.box(6, 7, 19, 21, 44, 19, door)
+    for x in range(6, 22): m.set(x, 7, 19, door_trim); m.set(x, 44, 19, door_trim)
+    for y in range(7, 45): m.set(6, y, 19, door_trim); m.set(21, y, 19, door_trim)
+    for y in range(34, 41, 2): m.box(9, y, 19, 18, y, 19, door_trim)
+    m.box(19, 22, 20, 19, 29, 20, handle)
+    m.box(9, 12, 5, 18, 25, 7, breaker)                                                # breaker panel, low
+    m.box(10, 22, 8, 17, 24, 8, label)
+    m.box(1, 5, 9, 2, 7, 11, conduit); m.box(25, 5, 9, 26, 7, 11, conduit)             # conduit stubs
+    m.box(1, 48, 4, 26, 79, 19, bezel)                                                 # screen head
+    for x in range(2, 26):
+        for y in range(57, 75):
+            m.clear(x, y, 19); m.set(x, y, 18, back)
+    m.box(1, 56, 19, 26, 56, 19, steel); m.box(1, 75, 19, 26, 75, 19, steel)           # bezel rims
+    m.box(1, 56, 19, 1, 75, 19, steel); m.box(26, 56, 19, 26, 75, 19, steel)
+    m.box(0, 80, 3, 27, 81, 21, body)                                                  # hood
     return m
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
@@ -512,6 +553,7 @@ chest().save(os.path.join(out, "chest.vox"))
 cash_wad().save(os.path.join(out, "cash_wad.vox"))
 workshop_terminal().save(os.path.join(out, "workshop_terminal.vox"))
 junction_box().save(os.path.join(out, "junction_box.vox"))
+console_post().save(os.path.join(out, "console_post.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

@@ -1,0 +1,117 @@
+[gd_scene format=3 uid="uid://cjdv7drxmxcdh"]
+
+[ext_resource type="Script" uid="uid://nsmeg36gbnhq" path="res://ui/terminal/crucible_terminal.gd" id="1_term"]
+[ext_resource type="Script" uid="uid://8rnqu1skempn" path="res://ui/terminal/money_label.gd" id="2_money"]
+[ext_resource type="PackedScene" uid="uid://0p4urvsy6tg1" path="res://ui/terminal/upgrade_panel.tscn" id="3_panel"]
+
+[node name="CrucibleTerminal" type="PanelContainer" unique_id=668859862]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"TerminalPanel"
+script = ExtResource("1_term")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1028932994]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="Column" type="VBoxContainer" parent="Margin" unique_id=1886276145]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="Margin/Column" unique_id=2079206193]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/Column/Header" unique_id=1866429447]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalTitle"
+text = "CRUCIBLE"
+
+[node name="Money" type="Label" parent="Margin/Column/Header" unique_id=108252945]
+layout_mode = 2
+theme_type_variation = &"TerminalMoney"
+script = ExtResource("2_money")
+
+[node name="Separator" type="HSeparator" parent="Margin/Column" unique_id=301493263]
+layout_mode = 2
+theme_type_variation = &"TerminalSeparator"
+
+[node name="Readings" type="GridContainer" parent="Margin/Column" unique_id=1483613317]
+layout_mode = 2
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="HeatTitle" type="Label" parent="Margin/Column/Readings" unique_id=323141045]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalDim"
+text = "Heat output"
+
+[node name="Heat" type="Label" parent="Margin/Column/Readings" unique_id=1129302331]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+horizontal_alignment = 2
+
+[node name="LoadTitle" type="Label" parent="Margin/Column/Readings" unique_id=1504491244]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalDim"
+text = "In the pool"
+
+[node name="Load" type="Label" parent="Margin/Column/Readings" unique_id=1192724164]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+horizontal_alignment = 2
+
+[node name="RateTitle" type="Label" parent="Margin/Column/Readings" unique_id=1324166828]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalDim"
+text = "Melting"
+
+[node name="Rate" type="Label" parent="Margin/Column/Readings" unique_id=1307321613]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+horizontal_alignment = 2
+
+[node name="MeltedTitle" type="Label" parent="Margin/Column/Readings" unique_id=2126295664]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalDim"
+text = "Melted so far"
+
+[node name="Melted" type="Label" parent="Margin/Column/Readings" unique_id=1475132062]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+horizontal_alignment = 2
+
+[node name="EarnedTitle" type="Label" parent="Margin/Column/Readings" unique_id=1513115040]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalDim"
+text = "Earned from melting"
+
+[node name="Earned" type="Label" parent="Margin/Column/Readings" unique_id=1989991774]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+horizontal_alignment = 2
+
+[node name="UpgradeSeparator" type="HSeparator" parent="Margin/Column" unique_id=305216727]
+layout_mode = 2
+theme_type_variation = &"TerminalSeparator"
+
+[node name="Upgrades" parent="Margin/Column" unique_id=906551087 instance=ExtResource("3_panel")]
+unique_name_in_owner = true
+layout_mode = 2
+upgrade_ids = Array[StringName]([&"crucible_heat"])

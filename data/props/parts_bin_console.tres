@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://d0vrkpah8hosh"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_feat"]
+[ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="2_attach"]
+[ext_resource type="PackedScene" uid="uid://dwkuprkob7o5o" path="res://world/terminals/parts_bin_console_device.tscn" id="3_device"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_preset"]
+[ext_resource type="Resource" uid="uid://c5d2ic6jvt28w" path="res://assets/voxels/props/console_post.vox" id="5_vox"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_src"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="7_g7tqn"]
+[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="7_weather"]
+[ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="8_door"]
+[ext_resource type="Resource" uid="uid://bgjotcdcev31h" path="res://data/parts/console_door.tres" id="9_door_part"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="10_part"]
+
+[sub_resource type="Resource" id="Device"]
+script = ExtResource("2_attach")
+scene = ExtResource("3_device")
+
+[sub_resource type="Resource" id="Door"]
+script = ExtResource("8_door")
+door_part = ExtResource("9_door_part")
+hinge_voxels = Vector3(6, 0, 19)
+open_degrees = 95.0
+hinge_friction = 0.5
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("6_src")
+model = ExtResource("5_vox")
+protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("10_part")]({
+7: ExtResource("9_door_part"),
+8: ExtResource("9_door_part"),
+9: ExtResource("9_door_part")
+})
+
+[resource]
+script = ExtResource("4_preset")
+features = Array[ExtResource("1_feat")]([SubResource("Device"), SubResource("Door")])
+display_name = "Parts bin console"
+source = SubResource("Source")
+weathering = ExtResource("7_weather")
+density = 1500.0
+indestructible = true

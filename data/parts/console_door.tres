@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://bgjotcdcev31h"]
+
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="1_part"]
+
+[resource]
+script = ExtResource("1_part")
+display_name = "Console door"

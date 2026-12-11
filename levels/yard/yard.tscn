@@ -31,6 +31,8 @@
 [ext_resource type="Resource" uid="uid://hc0075nrm3fc" path="res://data/props/workshop_terminal.tres" id="44_terminal"]
 [ext_resource type="Resource" uid="uid://btqlf2l7hr1mc" path="res://data/props/junction_box.tres" id="45_junction"]
 [ext_resource type="Resource" uid="uid://b3l6aks4gh58g" path="res://data/props/armoured_cable.tres" id="46_armoured"]
+[ext_resource type="Resource" uid="uid://d0vrkpah8hosh" path="res://data/props/parts_bin_console.tres" id="47_bin_console"]
+[ext_resource type="Resource" uid="uid://bprtyw34xp1v" path="res://data/props/crucible_console.tres" id="48_crucible_console"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -82,6 +84,20 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_bin_console_feed"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.25, 0.03, 6.32, 0, 0, 0, 0, 0, 0, 5.21, 0.03, 3.45, 0, 0, 0, 0, 0, 0, 5.171, 0.13, 3.092),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_crucible_console_feed"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4.682, 0.13, 3.27, 0, 0, 0, 0, 0, 0, 4.7, 0.03, 3, 0, 0, 0, 0, 0, 0, 4.45, 0.03, 2.7, 0, 0, 0, 0, 0, 0, 3.75, 0.03, 1.45, 0, 0, 0, 0, 0, 0, 3.61, 0.13, 1.29),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
 
 [node name="Yard" type="Node3D" unique_id=97043590]
 
@@ -276,5 +292,27 @@ preset = ExtResource("46_armoured")
 
 [node name="CableJunctionTerminal" type="Path3D" parent="Terminals" unique_id=295688847]
 curve = SubResource("Curve3D_terminal_feed_b")
+script = ExtResource("21_8uvjw")
+preset = ExtResource("46_armoured")
+
+[node name="PartsBinConsole" type="Marker3D" parent="Terminals" unique_id=549423527]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 4.93, 0, 3.19)
+script = ExtResource("2_spawner")
+preset = ExtResource("47_bin_console")
+anchored = true
+
+[node name="CrucibleConsole" type="Marker3D" parent="Terminals" unique_id=213284164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.35, 0, 1.3)
+script = ExtResource("2_spawner")
+preset = ExtResource("48_crucible_console")
+anchored = true
+
+[node name="CableJunctionBinConsole" type="Path3D" parent="Terminals" unique_id=1872593513]
+curve = SubResource("Curve3D_bin_console_feed")
+script = ExtResource("21_8uvjw")
+preset = ExtResource("46_armoured")
+
+[node name="CableBinConsoleCrucibleConsole" type="Path3D" parent="Terminals" unique_id=807657922]
+curve = SubResource("Curve3D_crucible_console_feed")
 script = ExtResource("21_8uvjw")
 preset = ExtResource("46_armoured")

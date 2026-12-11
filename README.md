@@ -12,7 +12,10 @@ further), E to use things (switches, doors, the generator), F3 debug overlay, Es
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
 scrolls. The terminal runs on the generator (armoured cable through a junction box); its own
-mains switch is behind its cabinet doors.
+mains switch is behind its cabinet doors. The parts bin and the crucible each have a console
+beside them, built the same way: drop things in the bin and sell them from its screen (one at a
+time or all at once; take something back out and it drops off the list); the crucible's screen
+shows what it is melting and offers the crucible's own upgrade.
 
 ## Project layout
 
@@ -70,6 +73,10 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   part conditions, the "cut free" rule, what the parts bin pays, labels. Everything that pays
   calls `Wallet.earn(base_price)`, which applies the Scrap buyer upgrade; to show a price, use
   `Wallet.sale_price(base_price)`.
+- **The parts bin** keeps loose things dropped in (it polls its zone each physics frame, so a
+  body whose collision is rebuilt while cut in the bin isn't lost) and sells them on request:
+  `sell(body)`, `sell_all()`, `contents_changed`. The crucible keeps running totals for its
+  screen (`total_melted_kg`, `total_earned`, `get_melt_rate()`, `get_piece_count()`).
 - **Upgrades** are data (`data/upgrades.tres`). Code reads an effect with
   `Upgrades.get_value(UpgradeId.SOMETHING, base)` and listens to `Upgrades.changed`.
 - **Signals between systems.** The torch only cuts and emits `melted(body, cells, point, normal)`;
@@ -139,7 +146,7 @@ voxels leave room for it, mostly supported, apart from the others. Surfaces are 
 floor (found from the centre column), or `levels`: heights in voxels, e.g. the top of each
 shelf (see `data/props/shelving.tres`). A found item is a `ScrapPreset` whose colours all map
 to one `ScrapPart`; add a `CollectibleFeature` if it should be pocketed with E instead of sold
-in the parts bin.
+from the parts bin.
 
 **A door.** Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
@@ -198,6 +205,19 @@ screen's look (glass, glow, faint scanlines, CRT power on/off) is
 upgrades, instance `ui/terminal/upgrade_panel.tscn` and fill `upgrade_ids`. See
 `world/terminals/workshop_terminal_device.tscn` and `data/props/workshop_terminal.tres`.
 
+**A machine's console.** A screen that shows one machine (the parts bin, the crucible) finds it
+itself: its content calls `WorldScreen.of(self).find_nearest(Machine.GROUP, 4.0)`, so put the
+machine in a group and stand the console within a few meters of it. `world/terminals/
+console_device.tscn` is the shared console (screen 0.48 x 0.36 m at 640 x 480, mains switch,
+SocketIn on the right and SocketOut on the left, so consoles chain along one cable; power
+passes through a console even when it is switched off). Make a scene inheriting it that sets
+the Screen's `content`, a preset using `assets/voxels/props/console_post.vox` with the door
+feature, and see `parts_bin_console_device.tscn` / `data/props/parts_bin_console.tres`. Rows
+of buttons in content should only be rebuilt when what they show changes, never on a timer or
+on money changes, or a button can be replaced under the cursor in the middle of a click. The
+junk field won't drop junk within `fixture_clearance` of any fixed body, so consoles inside
+its ring stay clear.
+
 **An upgrade.** Add an `UpgradeDef` to `data/upgrades.tres` (it shows up on the terminal). If code
 needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with
 `Upgrades.get_value(UpgradeId.NEW_ONE, base)`.
@@ -216,7 +236,9 @@ godot --headless --path . res://tests/run_tests.tscn -- economy  # only some
 ```
 
 Tests are scenes, so autoloads, physics and the real levels work. Each file in `tests/cases/`
-ending in `_test.gd` extends `TestCase` and overrides `run()`. The exit code is the number of
+ending in `_test.gd` extends `TestCase` and overrides `run()`. `TestCase` has helpers for
+real input (`press`, `tap` an action) and for screens (`stand_at_screen`, `look_at_screen`,
+`click_on_screen` a button the way the player does). The exit code is the number of
 failed checks. Keep `tests/` and `tools/` out of exports (Export > Resources > filters) once
 there are export presets.
 
