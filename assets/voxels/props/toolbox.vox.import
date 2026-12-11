@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c00k6fye7o5t8"
+path="res://.godot/imported/toolbox.vox-cef3b1863f4668108ac16e03cf2200cb.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/toolbox.vox"
+dest_files=["res://.godot/imported/toolbox.vox-cef3b1863f4668108ac16e03cf2200cb.res"]
+
+[params]
+

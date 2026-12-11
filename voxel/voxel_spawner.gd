@@ -23,6 +23,8 @@ extends Marker3D
 @export var weathering: VoxelWeathering
 ## Which weathering variant to use; -1 picks one at random.
 @export var weathering_variant := -1
+## Items spawned inside the object. With a preset, the preset's loot is used if this is empty.
+@export var loot: VoxelLootTable
 @export var heat_resistance := 1.0
 @export var value_per_kg := 1.0
 @export var display_name := "Scrap"
@@ -47,8 +49,14 @@ func _ready() -> void:
 
 
 func spawn() -> VoxelBody:
-	if preset != null:
-		return _place(preset.create_body())
+	var table := loot if loot != null else (preset.loot if preset != null else null)
+	var body := _place(preset.create_body()) if preset != null else _place(_create_from_settings())
+	if table != null:
+		table.spawn_inside(body)
+	return body
+
+
+func _create_from_settings() -> VoxelBody:
 	var grid: VoxelGrid
 	var palette: PackedColorArray
 	if weathering != null:
@@ -66,8 +74,8 @@ func spawn() -> VoxelBody:
 	body.value_per_kg = value_per_kg
 	body.display_name = display_name
 	body.anchored = anchored
-	body.setup(grid, palette)
-	return _place(body)
+	body.setup(grid, palette, VoxelTags.tag(grid, source))
+	return body
 
 
 func _place(body: VoxelBody) -> VoxelBody:

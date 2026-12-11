@@ -76,6 +76,9 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 	var dims := _body.get_chunk_dims()
 	var cur_ci := -1
 	var cur := PackedFloat32Array()
+	var tagged := grid.has_tags()
+	var mats := grid.materials
+	var inv_resist := _inverse_resistance()
 
 	for z in range(lo.z, hi.z + 1):
 		for y in range(lo.y, hi.y + 1):
@@ -100,6 +103,8 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 				var li := ((x & 15) + (y & 15) * 16 + (z & 15) * 256) * 2
 				var h := cur[li] * exp(-cool * (t - cur[li + 1]))
 				var w := exp(-d2 * inv_spread2) * exp(-along * DEPTH_FADE)
+				if tagged:
+					w *= inv_resist[mats[idx]]
 				h += gain * w * (1.0 + PREHEAT_BONUS * h)
 				if h >= 1.0:
 					melted.append(idx)
@@ -134,8 +139,14 @@ func add_crucible_heat(ci: int, base_y: float, y_per_voxel: Vector3, surface_y: 
 	var t := now()
 	var cool := cooling_rate
 	var resistance := _body.heat_resistance
-	var sub_step := 1.0 - exp(-submerged_rate * dt / resistance)
-	var rad_step := 1.0 - exp(-radiant_rate * dt / resistance)
+	var tagged := grid.has_tags()
+	var mats := grid.materials
+	var inv_resist := _inverse_resistance()
+	var sub_steps := PackedFloat32Array()
+	var rad_steps := PackedFloat32Array()
+	for slot in inv_resist.size():
+		sub_steps.append(1.0 - exp(-submerged_rate * dt * inv_resist[slot] / resistance))
+		rad_steps.append(1.0 - exp(-radiant_rate * dt * inv_resist[slot] / resistance))
 	var data := _take(ci)
 	var touched := false
 
@@ -160,12 +171,13 @@ func add_crucible_heat(ci: int, base_y: float, y_per_voxel: Vector3, surface_y: 
 				if depth > 0.0:
 					submerged += 1
 					submerged_sum += Vector3(x, y, z)
+				var slot := mats[idx] if tagged else 0
 				if depth > -wetted_height:
-					h += (submerged_target + depth_target * maxf(depth, 0.0) - h) * sub_step
+					h += (submerged_target + depth_target * maxf(depth, 0.0) - h) * sub_steps[slot]
 				else:
 					var target := radiant_target * exp(depth / radiant_falloff)
 					if target > h:
-						h += (target - h) * rad_step
+						h += (target - h) * rad_steps[slot]
 					else:
 						h = stored * exp(-cool * elapsed)
 				if h >= 1.0:
@@ -252,6 +264,16 @@ func expire() -> bool:
 		if instance != null:
 			instance.material_override = null
 	return is_hot()
+
+
+## 1 / heat_resistance_multiplier per material slot of the body (slot 0 = default = 1).
+func _inverse_resistance() -> PackedFloat32Array:
+	var out := PackedFloat32Array([1.0])
+	if _body.tags != null:
+		for slot in range(1, _body.tags.materials.size()):
+			var m := _body.tags.materials[slot]
+			out.append(1.0 / maxf(m.heat_resistance_multiplier, 0.01) if m != null else 1.0)
+	return out
 
 
 func _take(ci: int) -> PackedFloat32Array:

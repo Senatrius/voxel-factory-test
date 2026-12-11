@@ -25,9 +25,11 @@
 [ext_resource type="Shader" uid="uid://befxy1prf6dpg" path="res://world/look/voxel_floor.gdshader" id="23_floor"]
 [ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://world/look/rusty_metal.tres" id="24_rusty"]
 [ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://world/junk/chemical_drum.tres" id="25_chem"]
-[ext_resource type="Resource" uid="uid://c7dlt4kihsypv" path="res://world/junk/washing_machine.tres" id="26_washer"]
-[ext_resource type="Resource" uid="uid://codq4rr3j5q2r" path="res://world/junk/ac_unit.tres" id="27_ac"]
-[ext_resource type="Resource" uid="uid://7u5ug36vl6fo" path="res://world/junk/locker.tres" id="28_locker"]
+[ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://world/junk/washing_machine.tres" id="26_washer"]
+[ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://world/junk/ac_unit.tres" id="27_ac"]
+[ext_resource type="Resource" uid="uid://evdhjnncssp3" path="res://world/junk/locker.tres" id="28_locker"]
+[ext_resource type="Resource" uid="uid://c07virmv3koce" path="res://world/loot/safe_loot.tres" id="29_safe_loot"]
+[ext_resource type="PackedScene" uid="uid://bd07qu0pxfdx0" path="res://world/parts_bin.tscn" id="30_bin"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -112,6 +114,7 @@ script = ExtResource("2_spawner")
 source = SubResource("Safe_source")
 voxel_size = 0.02
 weathering = ExtResource("24_rusty")
+loot = ExtResource("29_safe_loot")
 heat_resistance = 2.0
 value_per_kg = 1.2
 display_name = "Old safe"
@@ -137,6 +140,9 @@ anchored = true
 
 [node name="Crucible" parent="." unique_id=1303227219 instance=ExtResource("9_crucible")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
+
+[node name="PartsBin" parent="." unique_id=221269804 instance=ExtResource("30_bin")]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 4.1, 0, 3.7)
 
 [node name="Showcase" type="Node3D" parent="." unique_id=883646225]
 
@@ -189,7 +195,7 @@ script = ExtResource("13_junk")
 presets = Array[ExtResource("21_preset")]([ExtResource("14_can"), ExtResource("15_pipe"), ExtResource("16_crate"), ExtResource("17_plate"), ExtResource("18_drum"), ExtResource("25_chem"), ExtResource("26_washer"), ExtResource("27_ac"), ExtResource("28_locker")])
 inner_radius = 1.0
 outer_radius = 3.0
-keep_clear = [NodePath("../Crucible"), NodePath("../Player")]
+keep_clear = [NodePath("../Crucible"), NodePath("../Player"), NodePath("../PartsBin")]
 
 [node name="GameHud" type="CanvasLayer" parent="." unique_id=86200371 node_paths=PackedStringArray("torch", "grab")]
 script = ExtResource("19_game_hud")

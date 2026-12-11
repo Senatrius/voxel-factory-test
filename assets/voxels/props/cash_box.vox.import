@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bw1hg1jwrbttf"
+path="res://.godot/imported/cash_box.vox-b166d4229a8af782cdac5e70707c9857.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/cash_box.vox"
+dest_files=["res://.godot/imported/cash_box.vox-b166d4229a8af782cdac5e70707c9857.res"]
+
+[params]
+

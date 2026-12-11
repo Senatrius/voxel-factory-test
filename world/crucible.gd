@@ -142,7 +142,7 @@ func _heat_some_chunks() -> void:
 		if count > 0:
 			var mass := count * body.get_voxel_mass()
 			VoxelStats.melted_kg += mass
-			_pending_value += count * body.get_voxel_value()
+			_pending_value += result[3]
 			melted.emit(mass)
 			if body.solid_count == 0:
 				VoxelStats.melted_pieces += 1

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://sp1lh2lpvc3i"]
+
+[ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/voxel_body_preset.gd" id="1_oebng"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/voxel_material.gd" id="2_06a64"]
+[ext_resource type="Resource" uid="uid://bw1hg1jwrbttf" path="res://assets/voxels/props/cash_box.vox" id="3_uj13w"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/voxel_part.gd" id="4_qmwcs"]
+[ext_resource type="Resource" uid="uid://cja0vw80wlg12" path="res://game/parts/cash_box.tres" id="5_nypto"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_fmwr0"]
+[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://world/look/light_wear.tres" id="7_a8suw"]
+
+[sub_resource type="Resource" id="Resource_n22xg"]
+script = ExtResource("6_fmwr0")
+model = ExtResource("3_uj13w")
+protected_indices = PackedInt32Array()
+parts = Dictionary[int, ExtResource("4_qmwcs")]({
+1: ExtResource("5_nypto"),
+2: ExtResource("5_nypto"),
+3: ExtResource("5_nypto")
+})
+
+[resource]
+script = ExtResource("1_oebng")
+display_name = "Cash box"
+source = SubResource("Resource_n22xg")
+weathering = ExtResource("7_a8suw")
+density = 900.0
+weight = 0.0

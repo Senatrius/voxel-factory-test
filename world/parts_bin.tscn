@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://bd07qu0pxfdx0"]
+
+[ext_resource type="Script" uid="uid://clcqpue2gse5r" path="res://world/parts_bin.gd" id="1_bin"]
+
+[sub_resource type="BoxShape3D" id="Bottom_shape"]
+size = Vector3(1.2, 0.08, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="Bin_material"]
+albedo_color = Color(0.22, 0.3, 0.2, 1)
+metallic = 0.5
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="Bottom_mesh"]
+material = SubResource("Bin_material")
+size = Vector3(1.2, 0.08, 1.2)
+
+[sub_resource type="BoxShape3D" id="Side_shape"]
+size = Vector3(0.08, 0.7, 1.2)
+
+[sub_resource type="BoxMesh" id="Side_mesh"]
+material = SubResource("Bin_material")
+size = Vector3(0.08, 0.7, 1.2)
+
+[sub_resource type="BoxShape3D" id="End_shape"]
+size = Vector3(1.04, 0.7, 0.08)
+
+[sub_resource type="BoxMesh" id="End_mesh"]
+material = SubResource("Bin_material")
+size = Vector3(1.04, 0.7, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="Stripe_material"]
+albedo_color = Color(0.85, 0.62, 0.15, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Stripe_mesh"]
+material = SubResource("Stripe_material")
+size = Vector3(1.06, 0.08, 0.09)
+
+[sub_resource type="BoxShape3D" id="Zone_shape"]
+size = Vector3(1, 0.5, 1.1)
+
+[node name="PartsBin" type="Node3D" unique_id=1136337091 node_paths=PackedStringArray("sell_zone")]
+script = ExtResource("1_bin")
+sell_zone = NodePath("SellZone")
+
+[node name="Walls" type="StaticBody3D" parent="." unique_id=680044421]
+
+[node name="Bottom" type="CollisionShape3D" parent="Walls" unique_id=2085117190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+shape = SubResource("Bottom_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Bottom" unique_id=625767992]
+mesh = SubResource("Bottom_mesh")
+
+[node name="Left" type="CollisionShape3D" parent="Walls" unique_id=608993675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 0.35, 0)
+shape = SubResource("Side_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Left" unique_id=1699122514]
+mesh = SubResource("Side_mesh")
+
+[node name="Right" type="CollisionShape3D" parent="Walls" unique_id=1229675487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.35, 0)
+shape = SubResource("Side_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Right" unique_id=1063950464]
+mesh = SubResource("Side_mesh")
+
+[node name="Front" type="CollisionShape3D" parent="Walls" unique_id=2012610145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0.56)
+shape = SubResource("End_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Front" unique_id=1030275872]
+mesh = SubResource("End_mesh")
+
+[node name="Stripe" type="MeshInstance3D" parent="Walls/Front" unique_id=1704953728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0.01)
+mesh = SubResource("Stripe_mesh")
+
+[node name="Back" type="CollisionShape3D" parent="Walls" unique_id=1742505562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -0.56)
+shape = SubResource("End_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Back" unique_id=591122802]
+mesh = SubResource("End_mesh")
+
+[node name="Label" type="Label3D" parent="." unique_id=526051947]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0.62)
+pixel_size = 0.004
+text = "PARTS"
+font_size = 48
+
+[node name="SellZone" type="Area3D" parent="." unique_id=1250937173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SellZone" unique_id=362614180]
+shape = SubResource("Zone_shape")

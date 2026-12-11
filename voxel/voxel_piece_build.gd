@@ -22,11 +22,16 @@ var body: VoxelBody
 var source_chunk_delta: Dictionary[int, int] = {}
 var sum_delta := Vector3i.ZERO
 var count := 0
+## Voxels taken from the source per material slot and part slot (when the source has tags).
+var material_delta := PackedInt32Array()
+var part_delta := PackedInt32Array()
 ## Source chunk index -> mesh arrays for that chunk after the piece is gone ([] = empty chunk).
 var source_prebuilt: Dictionary[int, Array] = {}
 
 var _cursor := 0
 var _new_cells := PackedByteArray()
+var _new_materials := PackedByteArray()
+var _new_parts := PackedByteArray()
 var _preview_cells := PackedByteArray()
 var _preview: VoxelGrid
 var _premesh_keys: Array[int] = []
@@ -54,6 +59,11 @@ func step(source: VoxelBody, deadline_usec: int) -> bool:
 			return false
 		body.grid.cells = _new_cells
 		_new_cells = PackedByteArray()
+		if source.tags != null:
+			body.grid.materials = _new_materials
+			body.grid.parts = _new_parts
+			_new_materials = PackedByteArray()
+			_new_parts = PackedByteArray()
 		body.mark_all_dirty()
 		phase = Phase.BUILD
 	if phase == Phase.BUILD:
@@ -132,6 +142,13 @@ func _create_body(source: VoxelBody) -> void:
 	var grid := VoxelGrid.new(hi - lo + Vector3i.ONE)
 	_new_cells = PackedByteArray()
 	_new_cells.resize(grid.get_volume())
+	if source.tags != null:
+		_new_materials = PackedByteArray()
+		_new_materials.resize(grid.get_volume())
+		_new_parts = PackedByteArray()
+		_new_parts.resize(grid.get_volume())
+		material_delta.resize(source.tags.materials.size())
+		part_delta.resize(source.tags.parts.size())
 	body = VoxelBody.new()
 	body.name = "%sPiece" % source.name
 	body.voxel_size = source.voxel_size
@@ -142,7 +159,7 @@ func _create_body(source: VoxelBody) -> void:
 	body.physics_material_override = source.physics_material_override
 	body.collision_layer = source.collision_layer
 	body.collision_mask = source.collision_mask
-	body.begin_offline_build(grid, source.palette)
+	body.begin_offline_build(grid, source.palette, source.tags)
 
 
 @warning_ignore("integer_division")
@@ -153,6 +170,9 @@ func _copy(source: VoxelBody, deadline_usec: int) -> bool:
 	var stride_z := src.stride_z
 	var dst_stride_y := body.grid.stride_y
 	var dst_stride_z := body.grid.stride_z
+	var tagged := source.tags != null
+	var src_materials := src.materials
+	var src_parts := src.parts
 	var budget := _CHECK_INTERVAL
 	while _cursor < cells.size():
 		budget -= 1
@@ -170,8 +190,18 @@ func _copy(source: VoxelBody, deadline_usec: int) -> bool:
 		var y := rem / stride_y
 		var p := Vector3i(rem - y * stride_y, y, z)
 		var local := p - lo
-		_new_cells[local.x + local.y * dst_stride_y + local.z * dst_stride_z] = value
-		body.count_cell(local)
+		var dst := local.x + local.y * dst_stride_y + local.z * dst_stride_z
+		_new_cells[dst] = value
+		if tagged:
+			var m := src_materials[idx]
+			var part := src_parts[idx]
+			_new_materials[dst] = m
+			_new_parts[dst] = part
+			material_delta[m] += 1
+			part_delta[part] += 1
+			body.count_cell(local, m, part)
+		else:
+			body.count_cell(local)
 		var ci := source.chunk_index_of(p)
 		source_chunk_delta[ci] = source_chunk_delta.get(ci, 0) + 1
 		sum_delta += p

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://eruy5m1lubxh"
+path="res://.godot/imported/radio.vox-e39c38b2b00e59ce2e328b40f22de09e.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/radio.vox"
+dest_files=["res://.godot/imported/radio.vox-e39c38b2b00e59ce2e328b40f22de09e.res"]
+
+[params]
+

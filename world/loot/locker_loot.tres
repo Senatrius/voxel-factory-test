@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="VoxelLootTable" format=3 uid="uid://bhsju8hh8in8p"]
+
+[ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/voxel_body_preset.gd" id="1_bw54c"]
+[ext_resource type="Resource" uid="uid://cc5astu8bykus" path="res://world/loot/toolbox.tres" id="2_w62jk"]
+[ext_resource type="Resource" uid="uid://cf5pwgf20257w" path="res://world/loot/radio.tres" id="3_skl4f"]
+[ext_resource type="Resource" uid="uid://sp1lh2lpvc3i" path="res://world/loot/cash_box.tres" id="4_5qmxu"]
+[ext_resource type="Script" uid="uid://bg4iixi06mtfv" path="res://voxel/voxel_loot_table.gd" id="5_sdpta"]
+
+[resource]
+script = ExtResource("5_sdpta")
+items = Array[ExtResource("1_bw54c")]([ExtResource("2_w62jk"), ExtResource("3_skl4f"), ExtResource("4_5qmxu")])
+weights = PackedFloat32Array(3, 2, 0.6)
+empty_chance = 0.4

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VoxelMaterial" format=3 uid="uid://2t4vemqunfh6"]
+
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/voxel_material.gd" id="1_oefaa"]
+
+[resource]
+script = ExtResource("1_oefaa")
+display_name = "Copper"
+value_multiplier = 4.0
+heat_resistance_multiplier = 1.3
+rusts = false

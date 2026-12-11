@@ -21,6 +21,35 @@ Esc quit.
 - Supply: `world/junk_field.gd` keeps small junk (`world/junk/*.tres` presets) around the
   crucible and drops in replacements as it is used up.
 
+## Materials, parts and loot
+
+- Per-voxel data: `VoxelGrid.materials` and `VoxelGrid.parts` hold a slot per cell (0 = none).
+  The slots index a `VoxelTags` shared by a body and every piece cut from it, so the arrays
+  travel through splits with the cells. Objects without tags keep empty arrays and cost nothing.
+- Authoring: on a `VoxelModelSource`, map MagicaVoxel palette indices to a `VoxelMaterial`
+  (`materials`) and to a `VoxelPart` (`parts`). Give each part its own colours in the model.
+  Tags are read from the source grid before weathering, which recolours but never moves cells.
+- `VoxelMaterial`: `value_multiplier` (copper 4x, aluminium 1.8x, stainless 1.5x; rubber,
+  plastic and glass 0), `heat_resistance_multiplier` (copper is slower to cut, plastic
+  faster), `rusts` (false keeps weathering off it). Torch slag and the crucible pay by the
+  material of the voxels that actually melted.
+- `VoxelPart`: `value` when whole, `min_integrity`. Price is `value * integrity^2`, and zero
+  below `min_integrity`, so careless cuts cost more than the voxels they remove.
+- Parts only count once cut free: `VoxelBody.is_salvaged()` needs part voxels to be at least
+  half the body. A whole AC unit is not a compressor. The HUD lists what is inside and says
+  to cut it free; a freed part shows its name, condition and price when it comes loose.
+- Parts bin (`world/parts_bin.tscn`): an open box. Anything loose dropped in sells at once:
+  freed parts at their price, everything else at 30% of melt value, so plain scrap still
+  belongs in the crucible. Placeholder art, like the crucible.
+- Remodeled props: the AC unit has a compressor on bracket feet with copper lines to an
+  aluminium/copper condenser coil, and a fan motor on one roof bracket. The washing machine
+  has a stainless drum hanging on a shaft from the back wall, and a motor on two floor
+  brackets. Cut the brackets, shaft or pipes and the part drops out whole.
+- Loot: `VoxelLootTable` on a preset or spawner rolls one item and sets it on the inside
+  floor of the container. Lockers (`world/loot/locker_loot.tres`) sometimes hold a toolbox,
+  radio or cash box; the safe always holds a radio or cash box. Loot items are bodies that
+  are one part in full, so cutting them open damages them.
+
 ## Pieces
 
 | File | Role |
@@ -170,4 +199,4 @@ volume, so cuts go across module seams.
 - Every live body keeps a dense grid. Fine for this scene; for a full level, untouched props
   should stay as plain meshes and only become VoxelBodies when the torch touches them.
 - Large dynamic bodies have many box shapes, and edits on them get slower as the count grows.
-- Material is a single density per body; `VoxelMaterialProfile` is not wired in yet.
+- Density is still one value per body; materials change value and cutting resistance, not mass.

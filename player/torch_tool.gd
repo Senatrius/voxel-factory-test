@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 		# Looked up lazily: the bead system may be ready after the player.
 		beads = get_tree().get_first_node_in_group(&"slag_beads") as SlagBeads
 	if melted > 0 and beads != null:
-		var value := melted * body.get_voxel_value() * Upgrades.get_value(&"slag_recovery", slag_fraction)
+		var value := body.last_melt_value * Upgrades.get_value(&"slag_recovery", slag_fraction)
 		var count := mini(melted, max_beads_per_tick)
 		beads.spawn(hit.position, normal, count, value / count)
 

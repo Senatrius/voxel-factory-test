@@ -4,6 +4,7 @@ extends Node3D
 ## piece the moment it is cut loose. Listens to Wallet and to every VoxelBody in the tree.
 
 @export var earned_color := Color(0.55, 1.0, 0.45)
+@export var part_color := Color(0.55, 0.9, 1.0)
 @export var value_color := Color(1.0, 0.85, 0.35)
 @export var rise := 0.45
 @export var duration := 1.3
@@ -47,10 +48,16 @@ func _on_node_added(node: Node) -> void:
 
 
 func _on_piece_detached(piece: VoxelBody) -> void:
+	var center := piece.global_transform * piece.center_of_mass
+	var part_value: float = piece.get_part_value() * Upgrades.get_value(&"scrap_price", 1.0)
+	if part_value > 0.0:
+		# Freed a component in one piece: celebrate it, it's the bigger payday.
+		show_text(center + Vector3.UP * 0.15, "%s  %s" % [PartsBin.describe(piece), Wallet.format(part_value)],
+				part_color, 1.4)
+		return
 	var value := piece.get_value() * Upgrades.get_value(&"scrap_price", 1.0)
 	if value < 0.01:
 		return
-	var center := piece.global_transform * piece.center_of_mass
 	var size := clampf(0.9 + log(1.0 + value) * 0.12, 0.9, 1.8)
 	show_text(center + Vector3.UP * 0.1, Wallet.format(value), value_color, size)
 

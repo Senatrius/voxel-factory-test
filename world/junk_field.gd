@@ -79,6 +79,8 @@ func _spawn_one(drop: bool) -> void:
 	# Place by bottom center.
 	body.global_transform = Transform3D(yaw, spot + Vector3.UP * lift - yaw * Vector3(extent.x * 0.5, 0.0, extent.z * 0.5))
 	_spawned.append(body)
+	if preset.loot != null:
+		preset.loot.spawn_inside(body)
 
 
 func _pick_preset() -> VoxelBodyPreset:

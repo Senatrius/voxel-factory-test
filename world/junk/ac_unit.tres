@@ -1,14 +1,41 @@
-[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://codq4rr3j5q2r"]
+[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://seksqy8rs3sm"]
 
 [ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/voxel_body_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/voxel_material.gd" id="2_fw2mq"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
 [ext_resource type="Resource" uid="uid://dbhgyu2bnabq" path="res://assets/voxels/props/ac_unit.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://game/materials/plastic.tres" id="3_vw75x"]
 [ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://world/look/old_appliance.tres" id="4_weathering"]
+[ext_resource type="Resource" uid="uid://dt4hq6rnhu68o" path="res://game/materials/aluminium.tres" id="4_yw342"]
+[ext_resource type="Resource" uid="uid://8n4maqo7nuap" path="res://game/materials/rubber.tres" id="5_ibgxe"]
+[ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://game/materials/copper.tres" id="6_nxbo1"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/voxel_part.gd" id="8_0ktja"]
+[ext_resource type="Resource" uid="uid://dyc67g68dx736" path="res://game/parts/fan_motor.tres" id="9_swsdm"]
+[ext_resource type="Resource" uid="uid://wsjs6jpedwgc" path="res://game/parts/compressor.tres" id="10_rggnv"]
+[ext_resource type="Resource" uid="uid://b7vpxea68f3f0" path="res://game/parts/condenser_coil.tres" id="11_3k6iq"]
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("2_model")
 model = ExtResource("3_vox")
 protected_indices = PackedInt32Array()
+materials = Dictionary[int, ExtResource("2_fw2mq")]({
+2: ExtResource("3_vw75x"),
+3: ExtResource("4_yw342"),
+4: ExtResource("3_vw75x"),
+6: ExtResource("5_ibgxe"),
+9: ExtResource("6_nxbo1"),
+12: ExtResource("6_nxbo1"),
+13: ExtResource("4_yw342"),
+14: ExtResource("6_nxbo1")
+})
+parts = Dictionary[int, ExtResource("8_0ktja")]({
+8: ExtResource("9_swsdm"),
+9: ExtResource("9_swsdm"),
+10: ExtResource("10_rggnv"),
+11: ExtResource("10_rggnv"),
+13: ExtResource("11_3k6iq"),
+14: ExtResource("11_3k6iq")
+})
 
 [resource]
 script = ExtResource("1_preset")

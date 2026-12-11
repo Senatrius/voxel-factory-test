@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VoxelMaterial" format=3 uid="uid://be4xld0253en2"]
+
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/voxel_material.gd" id="1_avo2i"]
+
+[resource]
+script = ExtResource("1_avo2i")
+display_name = "Stainless steel"
+value_multiplier = 1.5
+heat_resistance_multiplier = 1.2
+rusts = false

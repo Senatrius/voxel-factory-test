@@ -133,11 +133,33 @@ func _describe_target() -> String:
 	if body.freeze:
 		return "%s  ·  %s of scrap  ·  fixed in place" % [body.display_name, Wallet.format(_worth(body))]
 	var lift := "[E grab]" if grab.can_carry(body) else "too heavy - cut it"
-	return "%s  ·  %.1f kg  ·  %s   %s" % [body.display_name, body.mass, Wallet.format(_worth(body)), lift]
+	return "%s  ·  %.1f kg  ·  %s   %s%s" % [
+		body.display_name, body.mass, Wallet.format(_worth(body)), lift, _describe_parts(body)]
 
 
 func _worth(body: VoxelBody) -> float:
 	return body.get_value() * Upgrades.get_value(&"scrap_price", 1.0)
+
+
+## Second line listing the parts inside, with their condition and bin price.
+func _describe_parts(body: VoxelBody) -> String:
+	var lines := PackedStringArray()
+	if not body.is_salvaged():
+		for entry in body.get_parts():
+			if entry[1] >= (entry[0] as VoxelPart).min_integrity:
+				lines.append((entry[0] as VoxelPart).display_name)
+		return "" if lines.is_empty() else "\ninside: " + ", ".join(lines) + "  - cut them free"
+	for entry in body.get_parts():
+		var part: VoxelPart = entry[0]
+		var integrity: float = entry[1]
+		var price := part.value_at(integrity) * Upgrades.get_value(&"scrap_price", 1.0)
+		if price > 0.0:
+			lines.append("%s %d%% %s" % [part.display_name, roundi(integrity * 100.0), Wallet.format(price)])
+		else:
+			lines.append("%s %d%% wrecked" % [part.display_name, roundi(integrity * 100.0)])
+	if lines.is_empty():
+		return ""
+	return "\n" + "  ·  ".join(lines)
 
 
 func _describe_goal() -> String:

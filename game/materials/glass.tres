@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="VoxelMaterial" format=3 uid="uid://bu5f0v6j6bk4s"]
+
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/voxel_material.gd" id="1_kmrkv"]
+
+[resource]
+script = ExtResource("1_kmrkv")
+display_name = "Glass"
+value_multiplier = 0.0
+rusts = false

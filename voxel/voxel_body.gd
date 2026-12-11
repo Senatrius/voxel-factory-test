@@ -48,8 +48,13 @@ const _SHADER := preload("res://voxel/voxel.gdshader")
 var grid: VoxelGrid
 var palette: PackedColorArray
 var solid_count := 0
+## Materials and parts (shared with pieces cut from this body). null if the object has none.
+var tags: VoxelTags
 
 var _sum := Vector3i.ZERO
+## Solid voxels per material slot and per part slot (see VoxelTags).
+var _material_counts := PackedInt32Array()
+var _part_counts := PackedInt32Array()
 var _chunk_dims := Vector3i.ZERO
 var _chunk_counts := PackedInt32Array()
 var _chunk_meshes: Array[MeshInstance3D] = []
@@ -79,6 +84,8 @@ var _preparing: Array[VoxelPieceBuild] = []
 var _removed_log := PackedInt32Array()
 
 var heat: VoxelHeatField
+## Melt value of the voxels removed by the last apply_heat() call (for slag payouts).
+var last_melt_value := 0.0
 
 static var _material: ShaderMaterial
 static var _physics_material: PhysicsMaterial
@@ -93,10 +100,11 @@ static func get_shader() -> Shader:
 	return _SHADER
 
 
-## Call before adding the body to the tree.
-func setup(p_grid: VoxelGrid, p_palette: PackedColorArray) -> void:
+## Call before adding the body to the tree. p_tags: materials and parts, if the grid has them.
+func setup(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags = null) -> void:
 	grid = p_grid
 	palette = p_palette
+	tags = p_tags if p_grid.has_tags() else null
 
 
 func _ready() -> void:
@@ -108,9 +116,13 @@ func _ready() -> void:
 	if not _tables_ready:
 		_init_tables()
 		var cells := grid.cells
+		var tagged := tags != null
 		for i in cells.size():
 			if cells[i] != 0:
-				count_cell(grid.position_of(i))
+				if tagged:
+					count_cell(grid.position_of(i), grid.materials[i], grid.parts[i])
+				else:
+					count_cell(grid.position_of(i))
 		mark_all_dirty()
 	_rebuild_dirty_chunks()
 	_update_mass()
@@ -148,8 +160,10 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 	var melted := heat.add_heat(start, direction, depth / voxel_size, radius, spread, gain_per_second * delta / heat_resistance)
 	heat.flush()
 	set_process(true)
+	last_melt_value = 0.0
 	if melted.is_empty():
 		return 0
+	last_melt_value = value_of_cells(melted)
 	var cells := grid.cells
 	for idx in melted:
 		cells[idx] = 0
@@ -159,12 +173,13 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 
 
 ## Crucible heating for one chunk; see VoxelHeatField.add_crucible_heat. Melted voxels are
-## removed. Returns [melted count, submerged voxel count, sum of submerged cell coordinates].
+## removed. Returns [melted count, submerged voxel count, sum of submerged cell coordinates,
+## melt value of what melted].
 func apply_crucible_heat(ci: int, surface_y: float, submerged_target: float, depth_target: float,
 		submerged_rate: float, radiant_target: float, radiant_falloff: float, radiant_rate: float,
 		dt: float, wetted_height := 0.0) -> Array:
 	if grid == null or ci >= _chunk_counts.size() or _chunk_counts[ci] == 0:
-		return [0, 0, Vector3.ZERO]
+		return [0, 0, Vector3.ZERO, 0.0]
 	var t0 := Time.get_ticks_usec()
 	var y_per_voxel := Vector3(global_basis.x.y, global_basis.y.y, global_basis.z.y) * voxel_size
 	var result := heat.add_crucible_heat(ci, global_position.y, y_per_voxel, surface_y,
@@ -173,6 +188,7 @@ func apply_crucible_heat(ci: int, surface_y: float, submerged_target: float, dep
 	heat.flush()
 	set_process(true)
 	var melted: PackedInt32Array = result[0]
+	var value := value_of_cells(melted)
 	if not melted.is_empty():
 		var cells := grid.cells
 		for idx in melted:
@@ -180,7 +196,7 @@ func apply_crucible_heat(ci: int, surface_y: float, submerged_target: float, dep
 		grid.cells = cells
 		# Melting doesn't need same-frame updates: queue the rebuild within the frame budget.
 		_finish_removal(melted, t0, false)
-	return [melted.size(), result[1], result[2]]
+	return [melted.size(), result[1], result[2], value]
 
 
 ## Indices of chunks that still hold voxels.
@@ -197,14 +213,87 @@ func get_voxel_mass() -> float:
 	return voxel_size * voxel_size * voxel_size * density
 
 
-## Money one voxel is worth when melted.
+## Money one voxel of the default material is worth when melted.
 func get_voxel_value() -> float:
 	return get_voxel_mass() * value_per_kg
 
 
+## Money one voxel of a material slot is worth when melted.
+func get_material_voxel_value(slot: int) -> float:
+	if tags == null or slot == 0 or tags.materials[slot] == null:
+		return get_voxel_value()
+	return get_voxel_value() * tags.materials[slot].value_multiplier
+
+
 ## Money the whole body is worth when melted.
 func get_value() -> float:
-	return solid_count * get_voxel_value()
+	if tags == null:
+		return solid_count * get_voxel_value()
+	var total := 0.0
+	for slot in _material_counts.size():
+		total += _material_counts[slot] * get_material_voxel_value(slot)
+	return total
+
+
+## Melt value of the given cells (by index). Works on cells already cleared, since materials
+## stay in place.
+func value_of_cells(indices: PackedInt32Array) -> float:
+	if tags == null:
+		return indices.size() * get_voxel_value()
+	var total := 0.0
+	var mats := grid.materials
+	for idx in indices:
+		total += get_material_voxel_value(mats[idx])
+	return total
+
+
+## Fraction of the part's original voxels still in this body (0 if none).
+func get_part_integrity(slot: int) -> float:
+	if tags == null or slot <= 0 or slot >= tags.parts.size() or tags.part_original[slot] == 0:
+		return 0.0
+	return float(_part_counts[slot]) / float(tags.part_original[slot])
+
+
+## Parts in this body as [VoxelPart, integrity] pairs, ignoring tiny fragments.
+func get_parts() -> Array:
+	var out := []
+	if tags == null:
+		return out
+	for slot in range(1, tags.parts.size()):
+		var integrity := get_part_integrity(slot)
+		if integrity > 0.05:
+			out.append([tags.parts[slot], integrity])
+	return out
+
+
+## True once the parts in this body have been cut free: they make up at least
+## SALVAGED_SHARE of it. A whole AC unit holds a compressor, but it isn't a compressor.
+func is_salvaged() -> bool:
+	if tags == null:
+		return false
+	var part_voxels := solid_count - _part_counts[0]
+	return part_voxels > 0 and part_voxels >= solid_count * SALVAGED_SHARE
+
+
+const SALVAGED_SHARE := 0.5
+
+
+## What the parts in this body fetch in the parts bin (0 until they are cut free).
+func get_part_value() -> float:
+	if not is_salvaged():
+		return 0.0
+	var total := 0.0
+	for entry in get_parts():
+		total += (entry[0] as VoxelPart).value_at(entry[1])
+	return total
+
+
+## The parts bin pays for intact parts, and a fraction of melt value for everything else.
+const PARTS_BIN_SCRAP_RATE := 0.3
+
+
+func get_sale_value() -> float:
+	return get_part_value() + get_value() * PARTS_BIN_SCRAP_RATE
 
 
 func get_chunk_dims() -> Vector3i:
@@ -235,17 +324,22 @@ func _notification(what: int) -> void:
 
 
 ## For pieces built over several frames before entering the tree.
-func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray) -> void:
-	setup(p_grid, p_palette)
+func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags = null) -> void:
+	setup(p_grid, p_palette, p_tags)
+	tags = p_tags
 	_init_tables()
 	_ensure_visual()
 
 
-## Adds one solid cell to the bookkeeping (chunk counts, center of mass). Does not touch the grid.
-func count_cell(p: Vector3i) -> void:
+## Adds one solid cell to the bookkeeping (chunk, material and part counts, center of mass).
+## Does not touch the grid.
+func count_cell(p: Vector3i, material_slot := 0, part_slot := 0) -> void:
 	_chunk_counts[chunk_index_of(p)] += 1
 	_sum += p
 	solid_count += 1
+	if tags != null:
+		_material_counts[material_slot] += 1
+		_part_counts[part_slot] += 1
 
 
 func mark_all_dirty() -> void:
@@ -293,6 +387,11 @@ func _init_tables() -> void:
 	_chunk_trimesh_owner.resize(chunk_total)
 	solid_count = 0
 	_sum = Vector3i.ZERO
+	if tags != null:
+		_material_counts = PackedInt32Array()
+		_material_counts.resize(tags.materials.size())
+		_part_counts = PackedInt32Array()
+		_part_counts.resize(tags.parts.size())
 	_tables_ready = true
 
 
@@ -474,12 +573,20 @@ func _commit_piece(piece: VoxelPieceBuild) -> void:
 			piece.source_chunk_delta[ci] -= 1
 			piece.sum_delta -= p
 			piece.count -= 1
+			if tags != null:
+				piece.material_delta[grid.materials[idx]] -= 1
+				piece.part_delta[grid.parts[idx]] -= 1
 
 	for idx in piece.cells:
 		cells[idx] = 0
 	grid.cells = cells
 	_sum -= piece.sum_delta
 	solid_count -= piece.count
+	if tags != null:
+		for slot in piece.material_delta.size():
+			_material_counts[slot] -= piece.material_delta[slot]
+		for slot in piece.part_delta.size():
+			_part_counts[slot] -= piece.part_delta[slot]
 
 	# Chunks along the cut were meshed ahead of time (against a grid copy without the piece).
 	# Use them unless a later carve touched the chunk.
@@ -530,11 +637,17 @@ func clear_cell(p: Vector3i) -> void:
 
 
 func _apply_removed(removed: PackedInt32Array) -> void:
+	var tagged := tags != null
+	var mats := grid.materials
+	var parts := grid.parts
 	for idx in removed:
 		var p := grid.position_of(idx)
 		_chunk_counts[chunk_index_of(p)] -= 1
 		_sum -= p
 		solid_count -= 1
+		if tagged:
+			_material_counts[mats[idx]] -= 1
+			_part_counts[parts[idx]] -= 1
 		_mark_dirty_around(p)
 
 

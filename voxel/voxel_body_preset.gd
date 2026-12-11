@@ -14,6 +14,8 @@ extends Resource
 @export var value_per_kg := 1.0
 ## Relative chance of being picked by random spawners.
 @export var weight := 1.0
+## Items spawned inside this object (lockers, safes). Optional.
+@export var loot: VoxelLootTable
 
 
 ## Returns a new, not yet added VoxelBody. Its origin is the grid's minimum corner.
@@ -25,9 +27,14 @@ func create_body() -> VoxelBody:
 	body.density = density
 	body.heat_resistance = heat_resistance
 	body.value_per_kg = value_per_kg
+	var grid: VoxelGrid
+	var palette: PackedColorArray
 	if weathering != null:
 		var weathered := weathering.apply(source)
-		body.setup(weathered[0], weathered[1])
+		grid = weathered[0]
+		palette = weathered[1]
 	else:
-		body.setup(source.build_grid(), source.get_palette())
+		grid = source.build_grid()
+		palette = source.get_palette()
+	body.setup(grid, palette, VoxelTags.tag(grid, source))
 	return body

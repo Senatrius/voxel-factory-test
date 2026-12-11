@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VoxelMaterial" format=3 uid="uid://8n4maqo7nuap"]
+
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/voxel_material.gd" id="1_820ei"]
+
+[resource]
+script = ExtResource("1_820ei")
+display_name = "Rubber"
+value_multiplier = 0.0
+heat_resistance_multiplier = 0.4
+rusts = false

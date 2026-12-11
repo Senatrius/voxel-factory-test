@@ -8,6 +8,9 @@ const EMPTY := 0
 
 var size: Vector3i
 var cells: PackedByteArray
+## Optional per-cell material and part slots (see VoxelTags). Empty when the object has none.
+var materials := PackedByteArray()
+var parts := PackedByteArray()
 var stride_y: int
 var stride_z: int
 
@@ -49,6 +52,10 @@ func get_cell(p: Vector3i) -> int:
 func set_cell(p: Vector3i, value: int) -> void:
 	if is_inside(p):
 		cells[index_of(p)] = value
+
+
+func has_tags() -> bool:
+	return not materials.is_empty()
 
 
 func count_solid() -> int:
