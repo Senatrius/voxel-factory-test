@@ -38,6 +38,11 @@ signal released(body: VoxelBody)
 @export var spin_damping := 4.0
 ## Fastest a held body may move (m/s), so a flick doesn't fire things through walls.
 @export var max_speed := 12.0
+## A held body moves at most this share of its own thinnest side per physics step (and its
+## corners no faster when it spins). Collision is checked once per step, so anything moving
+## further than about half its thickness in one step can pass through thin sheet (a shelf, a
+## panel) or end up stuck inside it. Small things are slowed the most.
+@export var max_step_share := 0.4
 ## The grip breaks when the held point is stuck this far behind (not closing in at least
 ## min_closing_speed) for break_time seconds. A quick look around doesn't break it; something
 ## too heavy, or caught on something, does.
@@ -62,6 +67,10 @@ var _local_point := Vector3.ZERO
 var _cell := Vector3i.ZERO
 var _distance := 1.0
 var _lag_time := 0.0
+## Let-go bodies still overlapping the ignored body (the player). They keep their collision
+## exception until clear: dropped inside the capsule, the solver would push the two apart in one
+## step and launch the player, or stand them on top of it.
+var _clearing: Array[VoxelBody] = []
 
 
 func is_holding() -> bool:
@@ -110,6 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_clearing()
 	if is_holding() and not Input.is_action_pressed(InputActions.GRAB):
 		# Missed the release (menu opened, focus lost).
 		release()
@@ -149,6 +159,7 @@ func _try_grab() -> void:
 
 func _attach(body: VoxelBody, point: Vector3) -> void:
 	held = body
+	_clearing.erase(body)
 	_local_point = body.to_local(point)
 	# Held things pass through the player, so they can't push the player around or be stood on.
 	if ignore != null:
@@ -161,9 +172,45 @@ func _attach(body: VoxelBody, point: Vector3) -> void:
 func _detach(body: VoxelBody) -> void:
 	body.hand_driven = false
 	if ignore != null:
-		body.remove_collision_exception_with(ignore)
+		if _overlaps_ignore(body):
+			_clearing.append(body)
+		else:
+			body.remove_collision_exception_with(ignore)
 	if body.piece_detached.is_connected(_on_piece_detached):
 		body.piece_detached.disconnect(_on_piece_detached)
+
+
+## Gives back collision with the player to dropped bodies that are now clear of it.
+func _update_clearing() -> void:
+	for i in range(_clearing.size() - 1, -1, -1):
+		var body := _clearing[i]
+		if not is_instance_valid(body):
+			_clearing.remove_at(i)
+		elif not _overlaps_ignore(body):
+			body.remove_collision_exception_with(ignore)
+			_clearing.remove_at(i)
+
+
+## True when any of the ignored body's shapes touches body (a small margin included, so the
+## exception isn't dropped while the two are still skin to skin).
+func _overlaps_ignore(body: VoxelBody) -> bool:
+	if ignore == null or not ignore.is_inside_tree():
+		return false
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = body.collision_layer
+	query.margin = 0.02
+	for owner_id in ignore.get_shape_owners():
+		if ignore.is_shape_owner_disabled(owner_id):
+			continue
+		var owner_transform := ignore.global_transform * ignore.shape_owner_get_transform(owner_id)
+		for i in ignore.shape_owner_get_shape_count(owner_id):
+			query.shape = ignore.shape_owner_get_shape(owner_id, i)
+			query.transform = owner_transform
+			for hit in space.intersect_shape(query, 32):
+				if hit.collider == body:
+					return true
+	return false
 
 
 ## A piece broke off the held body: if the grabbed voxel went with it, hold the piece instead.
@@ -211,7 +258,12 @@ func _pull(delta: float) -> void:
 	var vertical := clampf(force.y, -lift_force, lift_force)
 	held.apply_force(sideways + Vector3.UP * vertical, point - held.global_position)
 	held.angular_velocity *= exp(-spin_damping * delta)
-	held.linear_velocity = held.linear_velocity.limit_length(max_speed)
+	var extent := held.get_extent()
+	var thinnest := minf(extent.x, minf(extent.y, extent.z))
+	var speed_limit := minf(max_speed, thinnest * max_step_share / delta)
+	held.linear_velocity = held.linear_velocity.limit_length(speed_limit)
+	# A spinning body's far corners move at radius * spin: hold them to the same limit.
+	held.angular_velocity = held.angular_velocity.limit_length(speed_limit / maxf(extent.length() * 0.5, 0.01))
 
 	if held.mass > get_drag_mass():
 		hint = "Too heavy to move - cut it smaller"
