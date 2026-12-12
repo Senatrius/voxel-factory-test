@@ -499,6 +499,20 @@ func split_off(indices: PackedInt32Array) -> VoxelBody:
 	return body
 
 
+## Removes the given cells (grid indices) now, as a cut would, but without heat or effects:
+## for set-up and scripted removal (an empty socket at spawn). Returns how many were solid.
+func remove_cells(indices: PackedInt32Array) -> int:
+	if grid == null:
+		return 0
+	var solid := PackedInt32Array()
+	for idx in indices:
+		if grid.cells[idx] != VoxelGrid.EMPTY:
+			solid.append(idx)
+	if not solid.is_empty():
+		_remove_cells(solid, Time.get_ticks_usec(), true)
+	return solid.size()
+
+
 ## True while loose pieces are still being searched for or prepared.
 func is_fracturing() -> bool:
 	return _has_split_work()

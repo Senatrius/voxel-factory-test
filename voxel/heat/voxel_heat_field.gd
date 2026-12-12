@@ -215,49 +215,66 @@ func add_bath_heat(ci: int, base_y: float, y_per_voxel: Vector3, bath: VoxelBath
 	for slot in inv_resist.size():
 		sub_steps.append(1.0 - exp(-bath.submerged_rate * dt * inv_resist[slot] / resistance))
 		rad_steps.append(1.0 - exp(-bath.radiant_rate * dt * inv_resist[slot] / resistance))
+	# Everything the loop reads, as locals: a property read on an object (bath, result, grid)
+	# costs far more than a local in GDScript, and this runs for every voxel of the chunk.
 	var surface_y := bath.surface_y
 	var wetted := -bath.wetted_height
+	var submerged_target := bath.submerged_target
+	var depth_target := bath.depth_target
+	var radiant_target := bath.radiant_target
+	var inv_falloff := 1.0 / bath.radiant_falloff
+	var stride_y := grid.stride_y
+	var stride_z := grid.stride_z
+	var dx := y_per_voxel.x
 	var data := _take(ci)
 	var touched := false
 	var peak := 0.0
+	var submerged_count := 0
+	var submerged_sum := Vector3i.ZERO
+	var melted := result.melted
 
 	for lz in extent.z:
 		var z := origin.z + lz
+		var lz_bits := lz << (_SHIFT * 2)
 		for ly in extent.y:
 			var y := origin.y + ly
-			var row := y * grid.stride_y + z * grid.stride_z
+			var row := y * stride_y + z * stride_z
 			var row_y := base_y + y_per_voxel.y * (float(y) + 0.5) + y_per_voxel.z * (float(z) + 0.5)
+			var li_row := (ly << _SHIFT) + lz_bits
 			for lx in extent.x:
 				var x := origin.x + lx
 				var idx := row + x
 				if cells[idx] == VoxelGrid.EMPTY:
 					continue
-				var depth := surface_y - (row_y + y_per_voxel.x * (float(x) + 0.5))
-				var li := (lx + (ly << _SHIFT) + (lz << (_SHIFT * 2))) * 2
+				var depth := surface_y - (row_y + dx * (float(x) + 0.5))
+				var li := (lx + li_row) * 2
 				# The pool holds its heat: no cooling for voxels it heated a moment ago. Voxels
 				# that arrive hot (fresh cuts) cool normally until the pool takes over.
 				var stored := data[li]
 				var elapsed := t - data[li + 1]
 				var h := stored if elapsed < 1.0 else stored * exp(-cool * elapsed)
 				if depth > 0.0:
-					result.submerged_count += 1
-					result.submerged_sum += Vector3(x, y, z)
+					submerged_count += 1
+					submerged_sum += Vector3i(x, y, z)
 				var slot := mats[idx] if tagged else 0
 				if depth > wetted:
-					h += (bath.submerged_target + bath.depth_target * maxf(depth, 0.0) - h) * sub_steps[slot]
+					h += (submerged_target + depth_target * maxf(depth, 0.0) - h) * sub_steps[slot]
 				else:
-					var target := bath.radiant_target * exp(depth / bath.radiant_falloff)
+					var target := radiant_target * exp(depth * inv_falloff)
 					if target > h:
 						h += (target - h) * rad_steps[slot]
 					else:
 						h = stored * exp(-cool * elapsed)
 				if h >= 1.0:
-					result.melted.append(idx)
+					melted.append(idx)
 					h = 1.0
 				peak = maxf(peak, h)
 				data[li] = h
 				data[li + 1] = t
 				touched = true
+	result.melted = melted
+	result.submerged_count += submerged_count
+	result.submerged_sum += Vector3(submerged_sum)
 	if touched:
 		_needs_upload[ci] = true
 		_last_heated[ci] = t

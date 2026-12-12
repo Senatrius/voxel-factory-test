@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://drni7g0k8ht4e"]
 
 [ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="f_base"]
+[ext_resource type="Script" uid="uid://c4orn3jrx18tt" path="res://game/features/pull_out_feature.gd" id="pull_out"]
 [ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="r0"]
 [ext_resource type="Resource" uid="uid://dt4hq6rnhu68o" path="res://data/materials/aluminium.tres" id="r1"]
 [ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://data/materials/copper.tres" id="r2"]
@@ -8,9 +9,9 @@
 [ext_resource type="Resource" uid="uid://8n4maqo7nuap" path="res://data/materials/rubber.tres" id="r4"]
 [ext_resource type="Resource" uid="uid://cj3hjsq1pawbx" path="res://data/parts/pc_side_panel.tres" id="r5"]
 [ext_resource type="Resource" uid="uid://bcywenuent46y" path="res://data/parts/motherboard.tres" id="r6"]
-[ext_resource type="Resource" uid="uid://b2ii8gd2q8qfb" path="res://data/parts/ram_stick.tres" id="r7"]
 [ext_resource type="Resource" uid="uid://kb6mfico4r0o" path="res://data/parts/power_supply.tres" id="r8"]
 [ext_resource type="Resource" uid="uid://dnwt643b3g4ag" path="res://data/parts/hard_drive.tres" id="r9"]
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="scrap_part"]
 [ext_resource type="Script" uid="uid://4ymaell4uevi" path="res://game/features/sliding_panel_feature.gd" id="sliding_panel"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="s_mat"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="s_model"]
@@ -24,6 +25,22 @@ script = ExtResource("sliding_panel")
 panel_part = ExtResource("r5")
 release_velocity = Vector3(-0.4, 0, 0)
 release_spin = Vector3(0, 0, 2.5)
+
+[sub_resource type="Resource" id="RamA"]
+script = ExtResource("scrap_part")
+value = 48.0
+min_integrity = 0.85
+display_name = "RAM stick"
+
+[sub_resource type="Resource" id="RamB"]
+script = ExtResource("scrap_part")
+value = 48.0
+min_integrity = 0.85
+display_name = "RAM stick"
+
+[sub_resource type="Resource" id="Feature1"]
+script = ExtResource("pull_out")
+parts = Array[ExtResource("s_part")]([SubResource("RamA"), SubResource("RamB")])
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")
@@ -41,7 +58,10 @@ materials = Dictionary[int, ExtResource("s_mat")]({
 14: ExtResource("r2"),
 15: ExtResource("r1"),
 16: ExtResource("r3"),
-17: ExtResource("r4")
+17: ExtResource("r4"),
+18: ExtResource("r0"),
+19: ExtResource("r0"),
+20: ExtResource("r0")
 })
 parts = Dictionary[int, ExtResource("s_part")]({
 2: ExtResource("r5"),
@@ -50,18 +70,21 @@ parts = Dictionary[int, ExtResource("s_part")]({
 7: ExtResource("r6"),
 8: ExtResource("r6"),
 9: ExtResource("r6"),
-10: ExtResource("r7"),
-11: ExtResource("r7"),
+10: SubResource("RamA"),
+11: SubResource("RamA"),
 12: ExtResource("r8"),
 13: ExtResource("r8"),
 14: ExtResource("r8"),
 15: ExtResource("r9"),
-16: ExtResource("r9")
+16: ExtResource("r9"),
+18: ExtResource("r6"),
+19: SubResource("RamB"),
+20: SubResource("RamB")
 })
 
 [resource]
 script = ExtResource("s_preset")
-features = Array[ExtResource("f_base")]([SubResource("Feature0")])
+features = Array[ExtResource("f_base")]([SubResource("Feature0"), SubResource("Feature1")])
 display_name = "PC case"
 source = SubResource("Source")
 weathering = ExtResource("weather")

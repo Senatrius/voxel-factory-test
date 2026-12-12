@@ -91,10 +91,16 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   things inside or on shelves, each its own body), `CollectibleFeature` (pocket it with E for
   its part value, e.g. a wad of cash), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
   E), `SlidingPanelFeature` (E slides a panel part a few voxels along the prop, then it falls
-  off: the PC's side panel), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
+  off: the PC's side panel), `PullOutFeature` (parts seated in sockets that E slides out whole,
+  each present only by chance: RAM sticks), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1, `CABLES`
   3, `SCREENS` 8); use the constants, not numbers.
+- **Jolt settings** (Project Settings > Physics > Jolt Physics 3D): `penetration_slop` 5 mm
+  (default 2 cm, more than a 1 cm panel is thick: thin pieces sank into what they landed on
+  and hung there) and 4 `position_steps` (default 2). Keep the slop below the thinnest thing.
+  The player pushes loose bodies they walk into up to their own speed, at most
+  `Player.PUSH_FORCE`.
 - **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
   player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`. Give a
   small control on a big body a `reach` (meters), so it is only offered when the crosshair hits
@@ -178,6 +184,13 @@ and on the cabinet, hold the hinge, and it breaks when either side keeps less th
 of them. Put the hinge point where the door and cabinet actually meet. Or give the door a
 `lock_part` (the vending machine's lock cylinder): it stays locked until half of that part is
 cut away, and the prompt says so.
+
+**A part that pulls out** (RAM sticks, a fuse, a cartridge). Give each item its own colours,
+mapped to its own `ScrapPart` (two sticks = two parts, so each is priced as a whole one; see
+the inline parts in `data/props/pc_case.tres`), and add a `PullOutFeature` with the parts and
+the `chance` each is there at spawn (the rest spawn empty, so leave a visible socket). E slides
+an item `slide_voxels` straight out, then lets it go on along that line, tossed towards the
+player: keep that line clear in the model. Cutting into an item ends the pull; it's salvage.
 
 **A panel that slides off** (a PC side panel, a cover plate). Give it its own colours mapped
 to a `VoxelPart` and add a `SlidingPanelFeature`: `slide_voxels` (the prop's model axes), then
@@ -286,7 +299,9 @@ godot --headless --path . res://tests/run_tests.tscn -- economy  # only some
 Tests are scenes, so autoloads, physics and the real levels work. Each file in `tests/cases/`
 ending in `_test.gd` extends `TestCase` and overrides `run()`. `TestCase` has helpers for
 real input (`press`, `tap` an action) and for screens (`stand_at_screen`, `look_at_screen`,
-`click_on_screen` a button the way the player does). The exit code is the number of
+`click_on_screen` a button the way the player does). The runner also fails a test that logs
+an engine or script error (`ErrorCounter`, an `OS.add_logger` logger): a script error aborts
+the function it happens in, which checks may not notice. The exit code is the number of
 failed checks. Keep `tests/` and `tools/` out of exports (Export > Resources > filters) once
 there are export presets.
 

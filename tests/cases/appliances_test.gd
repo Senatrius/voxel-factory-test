@@ -2,7 +2,8 @@ extends TestCase
 ## The appliances: PC case, CRT TV, gas stove, fridge, car battery, microwave and vending machine.
 ## Each spawns whole with its parts and materials; every salvageable part, cut free on its own,
 ## is worth its price; doors open (the vending machine's only once its lock is cut); the PC's side
-## panel slides off with E and falls; the oven, fridge and vending machine hold things on their
+## panel slides off with E and falls (and doesn't sink into what it lands on); RAM sticks, when
+## the PC has them, pull out whole with E; the oven, fridge and vending machine hold things on their
 ## shelves; and each hazard does its thing when breached: the picture tube implodes, the stove's
 ## gas line flares without throwing the stove, the battery leaks acid that eats into what it
 ## touches, the microwave's capacitor zaps.
@@ -13,7 +14,8 @@ const SPOT := Vector3(13.0, 0.02, -12.0)
 func run() -> void:
 	await load_level()
 	await frames(10)
-	await check_prop("pc_case", ["Power supply", "Motherboard", "RAM stick", "Hard drive"], ["Copper", "Aluminium"], 0)
+	_set_ram_chance(1.0)
+	await check_prop("pc_case", ["Power supply", "Motherboard", "RAM stick", "RAM stick", "Hard drive"], ["Copper", "Aluminium"], 0)
 	await check_prop("crt_tv", ["Vacuum tube", "Vacuum tube", "Vacuum tube"], ["Copper", "Glass", "Wood"], 0)
 	await check_prop("gas_stove", ["Gas valve"], ["Brass", "Copper"], 1)
 	await check_prop("fridge", ["Compressor", "Condenser coil", "Thermostat"], ["Copper"], 1)
@@ -25,6 +27,8 @@ func run() -> void:
 	await shelves("fridge")
 	await shelves("vending_machine")
 	await side_panel()
+	await panels_dont_sink()
+	await ram()
 	await lock()
 	await implosion()
 	await gas_flare()
@@ -242,3 +246,133 @@ func zap() -> void:
 	check(hazard != null and hazard.spent, "cutting the microwave's capacitor zaps")
 	microwave.queue_free()
 	await frames(5)
+
+
+## Thin pieces landing on things must not sink in and hang there: with Jolt's default
+## penetration slop (2 cm, more than a 1 cm panel is thick) nearly every PC side panel that
+## fell onto a car battery ended up partly inside the battery or the case. Now 5 mm, with 4
+## position steps (project settings).
+func panels_dont_sink() -> void:
+	var pc_preset: VoxelBodyPreset = load("res://data/props/pc_case.tres")
+	var battery_preset: VoxelBodyPreset = load("res://data/props/car_battery.tres")
+	var flip := Basis(Vector3.UP, PI)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var trials: Array[Array] = []
+	for t in 12:
+		@warning_ignore("integer_division")
+		var base := Vector3(-15.0 + (t % 6) * 3.5, 0.02, -16.0 + (t / 6) * 3.0)
+		var pc := pc_preset.spawn(level, Transform3D(flip, base))
+		var offset := Vector3(0.6 + rng.randf_range(-0.06, 0.04), 0.0, rng.randf_range(-0.08, 0.08))
+		var battery := battery_preset.spawn(level, Transform3D(flip.rotated(Vector3.UP, rng.randf_range(-0.3, 0.3)), base + offset))
+		trials.append([pc, battery])
+	await frames(30)
+	for trial in trials:
+		var panel := (trial[0] as VoxelBody).find_children("*", "SlidingPanel", false, false).front() as SlidingPanel
+		panel.released.connect(func(piece: VoxelBody) -> void: trial.append(piece))
+		panel.start()
+	await frames(240)
+	var sunk := 0
+	var deepest := 0
+	for trial in trials:
+		if trial.size() < 3:
+			continue
+		var inside := _cells_inside(trial[2], trial[0]) + _cells_inside(trial[2], trial[1])
+		deepest = maxi(deepest, inside)
+		if inside > 0:
+			sunk += 1
+	note("%d of 12 panels ended partly inside the battery or case (at most %d voxels)" % [sunk, deepest])
+	# Typically 0 to 2 shallow ones (within the slop); with Jolt's defaults (2 cm slop, 2
+	# position steps), all 12, up to 22 voxels deep.
+	check(sunk <= 4 and deepest <= 5, "fallen panels don't sink into what they land on")
+	for trial in trials:
+		for body: VoxelBody in trial:
+			if is_instance_valid(body):
+				body.queue_free()
+	await frames(2)
+
+
+## Voxels of `piece` whose centres lie inside a solid voxel of `other`.
+func _cells_inside(piece: VoxelBody, other: VoxelBody) -> int:
+	var count := 0
+	var to_other := other.global_transform.affine_inverse() * piece.global_transform
+	var cells := piece.grid.cells
+	for i in cells.size():
+		if cells[i] == VoxelGrid.EMPTY:
+			continue
+		var centre := (Vector3(piece.grid.position_of(i)) + Vector3.ONE * 0.5) * piece.voxel_size
+		var cell := Vector3i(((to_other * centre) / other.voxel_size).floor())
+		if other.grid.is_inside(cell) and other.grid.get_cell(cell) != VoxelGrid.EMPTY:
+			count += 1
+	return count
+
+
+## RAM sticks: some PCs have none (empty sockets), and those that do give them up with E,
+## whole, at full price. One cut into stays put (salvage like any other part).
+func ram() -> void:
+	_set_ram_chance(0.0)
+	var empty := await spawn_prop("pc_case")
+	var names := Appraisal.parts(empty).map(func(condition: Appraisal.PartCondition) -> String: return condition.part.display_name)
+	check(not names.has("RAM stick") and empty.find_children("*", "PullOutPart", false, false).is_empty(),
+			"a PC can spawn with its RAM sockets empty")
+	empty.queue_free()
+	await frames(2)
+
+	_set_ram_chance(1.0)
+	# Lying on its right side, open side up, the side panel taken off.
+	var pc: VoxelBody = (load("res://data/props/pc_case.tres") as VoxelBodyPreset).spawn(level,
+			Transform3D(Basis(Vector3.BACK, -PI / 2.0), SPOT))
+	await frames(20)
+	var sticks: Array = pc.find_children("*", "PullOutPart", false, false)
+	check(sticks.size() == 2, "this one has both sticks")
+	var panel := pc.find_children("*", "SlidingPanel", false, false).front() as SlidingPanel
+	panel.released.connect(func(piece: VoxelBody) -> void: piece.queue_free())
+	panel.start()
+	await frames(40)
+	var stick := sticks[0] as PullOutPart
+	var handle := stick.get_node("Handle") as Node3D
+	var player := get_tree().get_first_node_in_group(Player.GROUP) as Player
+	# A step back from the case (any closer and the stick, tossed towards the player, bumps them
+	# and drops back in).
+	var beside := handle.global_position + Vector3(0.0, 0.0, 1.0)
+	player.global_position = Vector3(beside.x, 0.05, beside.z)
+	player.rotation = Vector3.ZERO
+	await frames(2)
+	player.head.look_at(handle.global_position)
+	await frames(3)
+	check(player.interact.get_prompt() == "[E] Pull out", "looking at a stick offers to pull it out ('%s')" % player.interact.get_prompt())
+	var pulled: Array[VoxelBody] = []
+	stick.released.connect(func(item: VoxelBody) -> void: pulled.append(item))
+	var start := handle.global_position
+	await tap(InputActions.INTERACT)
+	await frames(60)
+	check(pulled.size() == 1 and not stick.is_available(), "E pulls it out")
+	if not pulled.is_empty():
+		var item := pulled[0]
+		var moved := (item.global_transform * item.center_of_mass).distance_to(start)
+		note("stick: %d voxels, %.3f m from its socket, %d voxels inside the case, worth $%.2f" % [item.solid_count, moved, _cells_inside(item, pc), Appraisal.salvage_value(item)])
+		check(is_equal_approx(Appraisal.salvage_value(item), 48.0), "whole, so it sells at full price")
+		var in_case := pc.to_local(item.global_transform * item.center_of_mass)
+		var out_of_case := not AABB(Vector3.ZERO, pc.get_extent()).has_point(in_case)
+		check(out_of_case and _cells_inside(item, pc) == 0, "it pops out of the case towards the player")
+		item.queue_free()
+	# The other one gets cut into: no longer pulls out.
+	var other := sticks[1] as PullOutPart
+	var other_handle := other.get_node("Handle") as Node3D
+	pc.carve_sphere(other_handle.global_position, 0.015)
+	await frames(2)
+	var count := pc.solid_count
+	other.start(player)
+	await frames(15)
+	check(not other.is_available() and pc.solid_count == count, "a stick cut into can't be pulled out")
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	pc.queue_free()
+	await frames(2)
+	_set_ram_chance(0.3)
+
+
+func _set_ram_chance(chance: float) -> void:
+	var preset: ScrapPreset = load("res://data/props/pc_case.tres")
+	for feature in preset.features:
+		if feature is PullOutFeature:
+			(feature as PullOutFeature).chance = chance

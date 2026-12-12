@@ -31,6 +31,11 @@ const KNOCKBACK_AIR_DECAY := 0.8
 ## How hard the player pushes loose physics objects they walk into (N). Things much heavier
 ## than this can lift barely move; a gate swinging free or a crate gives way.
 const PUSH_FORCE := 600.0
+## Speed (m/s) the player can push a loose body up to when barely moving into it: a nudge.
+## Moving, they push it up to their own speed. Light things are carried along at that speed,
+## heavy ones get at most PUSH_FORCE (a fixed force alone would fling a small part off at
+## hundreds of m/s).
+const PUSH_MIN_SPEED := 0.5
 
 var state := State.IDLE
 
@@ -111,16 +116,24 @@ func _physics_process(delta: float) -> void:
 ## move_and_slide treats physics objects as walls; push the ones we walked into, sideways only,
 ## so doors can be shoved open and crates nudged (the common CharacterBody3D pattern).
 func _push_bodies(delta: float) -> void:
+	var pushed: Dictionary[RigidBody3D, bool] = {}
+	var speed := maxf(Vector2(velocity.x, velocity.z).length(), PUSH_MIN_SPEED)
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		var body := collision.get_collider() as RigidBody3D
-		if body == null or body.freeze:
+		if body == null or body.freeze or pushed.has(body):
 			continue
 		var push := -collision.get_normal()
 		push.y = 0.0
 		if push.length_squared() < 0.01:
 			continue
-		body.apply_impulse(push.normalized() * PUSH_FORCE * delta, collision.get_position() - body.global_position)
+		push = push.normalized()
+		# Up to the player's speed along the push, and never harder than PUSH_FORCE (once per body
+		# per frame, however many contacts it has).
+		var impulse := clampf((speed - body.linear_velocity.dot(push)) * body.mass, 0.0, PUSH_FORCE * delta)
+		if impulse > 0.0:
+			pushed[body] = true
+			body.apply_impulse(push * impulse, collision.get_position() - body.global_position)
 
 
 func _update_state() -> void:

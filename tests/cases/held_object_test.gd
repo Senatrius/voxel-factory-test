@@ -1,7 +1,8 @@
 extends TestCase
 ## Held things against the world and the player: a fast swing doesn't push a held radio through
 ## a shelf sheet, and something dropped inside the player's capsule neither launches the player
-## nor stays passable once they walk clear of it.
+## nor stays passable once they walk clear of it. Walking into small loose things pushes them
+## along at walking pace instead of flinging them away.
 
 var player: Player
 
@@ -11,6 +12,7 @@ func run() -> void:
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	await swing_into_shelf()
 	await drop_at_feet()
+	await walk_into_small_thing()
 
 
 ## Spawns path ahead of the player at player_spot and grabs it, a few tries since the grab ray
@@ -110,4 +112,29 @@ func drop_at_feet() -> void:
 			and not player in toolbox.get_collision_exceptions(),
 			"once you're clear of it, it's solid again")
 	toolbox.queue_free()
+	await frames(2)
+
+
+## Walks into a tin can (about 0.1 kg). The push used to be a fixed force, which flung light
+## things off at well over 100 m/s; now they go no faster than the player.
+func walk_into_small_thing() -> void:
+	var spot := Vector3(-6.0, 0.05, 12.0)
+	player.global_position = spot
+	player.rotation = Vector3.ZERO
+	player.velocity = Vector3.ZERO
+	player.head.rotation = Vector3.ZERO
+	var can := spawn("res://data/props/tin_can.tres", spot + Vector3(0.0, 0.0, -0.8))
+	await frames(20)
+	var fastest := 0.0
+	press(InputActions.MOVE_FORWARD, true)
+	for i in 90:
+		await frames(1)
+		if is_instance_valid(can):
+			fastest = maxf(fastest, can.linear_velocity.length())
+	press(InputActions.MOVE_FORWARD, false)
+	var moved := can.global_position.distance_to(spot + Vector3(0.0, 0.0, -0.8)) if is_instance_valid(can) else 0.0
+	note("tin can pushed %.2f m, fastest %.1f m/s" % [moved, fastest])
+	check(moved > 0.2 and fastest < Player.RUN_SPEED + 1.0, "walking into a tin can pushes it along, no faster than the player")
+	if is_instance_valid(can):
+		can.queue_free()
 	await frames(2)

@@ -1,11 +1,13 @@
 extends TestCase
 ## Drops a thin panel and a solid steel block into the crucible: both melt within their time
-## limits, the pool pays for them, and a tick stays cheap.
+## limits, the pool pays for them, and a tick stays cheap. A piece taken away while it waits
+## for its turn in the pool is skipped (the runner fails the test on the error it used to log).
 
 
 func run() -> void:
 	await load_level()
 	var crucible := level.get_node("Crucible") as Crucible
+	await gone_while_queued(crucible)
 	var top := crucible.global_position + Vector3(0, 1.2, 0)
 	spawn("res://data/props/steel_plate.tres", top + Vector3(-0.1, 0.3, 0), 0.5)
 	spawn("res://data/props/steel_block.tres", top)
@@ -37,3 +39,37 @@ func _exists(display_name: String) -> bool:
 		if body.get_display_name() == display_name and body.global_position.distance_to(level.get_node("Crucible").global_position) < 2.0:
 			return true
 	return false
+
+
+## Two plates in the pool; one disappears (sold, melted away, cut to nothing) while its chunks
+## wait in the work queue. The other keeps melting.
+func gone_while_queued(crucible: Crucible) -> void:
+	var top := crucible.global_position + Vector3(0, 1.0, 0)
+	var keep := spawn("res://data/props/steel_plate.tres", top + Vector3(-0.15, 0, 0), 0.5)
+	var gone := spawn("res://data/props/steel_plate.tres", top + Vector3(0.15, 0.2, 0), 0.5)
+	# One chunk per tick, so a round of heating spans frames; free the plate while one of its
+	# chunks waits in the queue (white box: reads the crucible's queue).
+	var per_tick := crucible.chunks_per_tick
+	crucible.chunks_per_tick = 1
+	var id := gone.get_instance_id()
+	var queued := false
+	for i in 300:
+		await frames(1)
+		if Array(crucible._work_ids).has(id):
+			queued = true
+			break
+	check(queued, "the plate waits in the pool's queue")
+	var count := keep.solid_count
+	gone.free()
+	var melting := false
+	for i in 20 * 60:
+		await frames(1)
+		if not is_instance_valid(keep) or keep.solid_count < count:
+			melting = true
+			break
+	crucible.chunks_per_tick = per_tick
+	check(melting, "the other plate keeps melting")
+	for body in bodies():
+		if body.global_position.distance_to(crucible.global_position) < 2.0 and not body.freeze:
+			body.queue_free()
+	await frames(2)

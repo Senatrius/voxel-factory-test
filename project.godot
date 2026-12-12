@@ -417,6 +417,8 @@ joypads/ignore_joypad_on_unfocused_application=true
 [physics]
 
 3d/physics_engine="Jolt Physics"
+jolt_physics_3d/simulation/penetration_slop=0.005
+jolt_physics_3d/simulation/position_steps=4
 
 [rendering]
 

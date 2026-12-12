@@ -63,8 +63,10 @@ const MELT_RATE_SMOOTHING := 2.0
 var _bath := VoxelBath.new()
 ## Pieces in the tank, by instance id.
 var _occupants: Dictionary[int, Occupant] = {}
-## Chunks waiting for their turn this round, as [body, chunk index].
-var _work: Array[Array] = []
+## Chunks waiting for this round of heating: piece instance ids (a piece may be gone by the
+## time its turn comes) and chunk indices, side by side. Worked from the end.
+var _work_ids := PackedInt64Array()
+var _work_chunks := PackedInt32Array()
 var _pending_value := 0.0
 var _payout_timer := 0.0
 ## Everything melted here so far, and what it paid (after upgrades).
@@ -157,7 +159,7 @@ func _track_bodies() -> void:
 
 
 func _heat_some_chunks() -> void:
-	if _work.is_empty():
+	if _work_ids.is_empty():
 		_refill()
 	var done := 0
 	var now := VoxelHeatField.now()
@@ -168,12 +170,14 @@ func _heat_some_chunks() -> void:
 	_bath.submerged_rate = submerged_rate * heat_bonus
 	_bath.radiant_rate = radiant_rate * heat_bonus
 	_bath.wetted_height = wetted_height
-	while done < chunks_per_tick and not _work.is_empty():
-		var item: Array = _work.pop_back()
-		var body := item[0] as VoxelBody
-		if not is_instance_valid(body) or body.freeze or not body.is_inside_tree():
+	while done < chunks_per_tick and not _work_ids.is_empty():
+		var last := _work_ids.size() - 1
+		var body := instance_from_id(_work_ids[last]) as VoxelBody
+		var ci := _work_chunks[last]
+		_work_ids.resize(last)
+		_work_chunks.resize(last)
+		if body == null or body.freeze or not body.is_inside_tree():
 			continue
-		var ci: int = item[1]
 		var occupant: Occupant = _occupants.get(body.get_instance_id())
 		var entered_at := occupant.entered_at if occupant != null else now
 		var since: float = occupant.last_heated.get(ci, entered_at) if occupant != null else now
@@ -203,10 +207,16 @@ func _heat_some_chunks() -> void:
 
 ## Queues every solid chunk of every loose piece in the tank for one round of heating.
 func _refill() -> void:
+	var order: Array[Vector2i] = []
+	var ids := PackedInt64Array()
 	for body in _bodies_in_zone():
+		ids.append(body.get_instance_id())
 		for ci in body.get_solid_chunks():
-			_work.append([body, ci])
-	_work.shuffle()
+			order.append(Vector2i(ids.size() - 1, ci))
+	order.shuffle()
+	for item in order:
+		_work_ids.append(ids[item.x])
+		_work_chunks.append(item.y)
 
 
 ## Buoyancy at the center of the submerged voxels, and thick-liquid damping.

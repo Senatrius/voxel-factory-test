@@ -535,9 +535,11 @@ def console_post():
 
 def pc_case():
     # A tower PC at 1 cm voxels. The left side panel (part, indices: panel colours) sits outside
-    # the frame and swings open on its back edge. Inside: motherboard on the right wall with a
-    # CPU cooler and a RAM stick (own part), power supply at the bottom back (copper inside),
-    # hard drive in a front bay. Front +Z.
+    # the frame and slides off backwards. Inside: motherboard on the right wall with a CPU
+    # cooler and two DIMM sockets, each holding a RAM stick (own part; the preset decides which
+    # sticks are there), power supply at the bottom back (copper inside), hard drive in a low
+    # front bay. Nothing sits between the sticks and the open side, so they come out freely.
+    # Front +Z.
     m = Model(21, 44, 44)
     frame, panel, panel_vent, bezel, button = (m.color(c) for c in [
         (58, 60, 64), (66, 68, 72), (40, 42, 46), (24, 24, 26), (150, 40, 36)])
@@ -545,6 +547,9 @@ def pc_case():
         (34, 92, 52), (20, 20, 22), (170, 174, 180), (36, 36, 38), (28, 70, 120), (16, 16, 18)])
     psu, psu_grille, psu_copper, hdd, hdd_label, cable = (m.color(c) for c in [
         (80, 82, 86), (30, 30, 32), (186, 104, 50), (150, 154, 160), (210, 210, 200), (200, 170, 40)])
+    # Added later, so last (keeps the older indices): sockets, and the second stick's own
+    # colours (each stick is its own part).
+    socket, ram_b, ram_b_chip = (m.color(c) for c in [(26, 26, 28), (29, 71, 121), (17, 17, 19)])
     m.shell(1, 0, 0, 20, 43, 43, frame)
     for x in range(2, 20):
         for y in range(1, 43):
@@ -562,19 +567,21 @@ def pc_case():
     for y in range(27, 35):
         for z in range(18, 26):
             if (y + z) % 2 == 0: m.set(13, y, z, cooler_fan)
-    m.box(16, 24, 29, 18, 37, 30, ram)                                      # RAM stick (part)
-    for y in range(25, 37, 3): m.set(16, y, 29, ram_chip)
+    for (z, board, chips) in ((27, ram, ram_chip), (30, ram_b, ram_b_chip)):  # DIMM sockets, sticks
+        m.box(18, 23, z, 18, 38, z + 1, socket)
+        m.box(16, 24, z, 17, 37, z + 1, board)                              # RAM stick (part)
+        for y in range(25, 37, 3): m.set(16, y, z, chips)
     # Power supply, bottom back, a copper transformer inside.
     m.shell(3, 1, 1, 17, 9, 16, psu)
     for y in range(2, 9):
         for z in range(2, 16):
             if (y + z) % 2 == 0: m.set(3, y, z, psu_grille)
     m.box(8, 2, 6, 12, 7, 10, psu_copper)                                  # on the PSU floor
-    # Hard drive in a front bay, with its cable to the board.
-    m.box(5, 30, 31, 15, 32, 42, hdd)                                       # touches the bezel
-    m.box(7, 32, 33, 13, 32, 39, hdd_label)
+    # Hard drive in a low front bay, with its cable to the board.
+    m.box(5, 12, 31, 15, 14, 42, hdd)                                       # touches the bezel
+    m.box(7, 14, 33, 13, 14, 39, hdd_label)
     m.line((10, 9, 16), (10, 20, 16), cable); m.line((10, 20, 16), (18, 20, 16), cable)
-    m.line((10, 29, 31), (10, 29, 20), cable); m.line((10, 29, 20), (18, 29, 20), cable)
+    m.line((10, 13, 30), (10, 13, 20), cable); m.line((10, 13, 20), (18, 13, 20), cable)
     return m
 
 def crt_tv():
