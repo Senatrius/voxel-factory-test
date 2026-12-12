@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://buyhbr8xitsmu"
+path="res://.godot/imported/stairs_top.vox-e9c858515d42cb7df40aa3f867c979d7.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/stairs_top.vox"
+dest_files=["res://.godot/imported/stairs_top.vox-e9c858515d42cb7df40aa3f867c979d7.res"]
+
+[params]
+

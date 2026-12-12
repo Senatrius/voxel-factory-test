@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://pshrhxhpti4v"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="f_base"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="s_mat"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="s_model"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="s_part"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="s_preset"]
+[ext_resource type="Resource" uid="uid://wti375uijxtd" path="res://assets/voxels/props/catwalk_corner.vox" id="vox"]
+[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="weather"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("s_model")
+model = ExtResource("vox")
+protected_indices = PackedInt32Array()
+
+[resource]
+script = ExtResource("s_preset")
+display_name = "Catwalk"
+source = SubResource("Source")
+weathering = ExtResource("weather")
+origin_voxels = Vector3(25, 8, 25)
+indestructible = true

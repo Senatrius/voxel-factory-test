@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://1sdd06r610nh"
+path="res://.godot/imported/catwalk_end.vox-2a5c3b70df39c715852092e52a19eb76.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/catwalk_end.vox"
+dest_files=["res://.godot/imported/catwalk_end.vox-2a5c3b70df39c715852092e52a19eb76.res"]
+
+[params]
+

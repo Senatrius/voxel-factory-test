@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bqmrx26molgp4"
+path="res://.godot/imported/catwalk_straight.vox-bf838cad245ee525ebdd5e720bda5ed1.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/catwalk_straight.vox"
+dest_files=["res://.godot/imported/catwalk_straight.vox-bf838cad245ee525ebdd5e720bda5ed1.res"]
+
+[params]
+

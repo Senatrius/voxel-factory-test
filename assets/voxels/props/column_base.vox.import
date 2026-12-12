@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://7k2ursudx0cp"
+path="res://.godot/imported/column_base.vox-fe347fef6e0d2b673a3b39468b502a0c.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/column_base.vox"
+dest_files=["res://.godot/imported/column_base.vox-fe347fef6e0d2b673a3b39468b502a0c.res"]
+
+[params]
+

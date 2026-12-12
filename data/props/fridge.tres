@@ -26,12 +26,14 @@ door_part = ExtResource("r5")
 hinge_voxels = Vector3(0, 0, 32)
 open_degrees = 110.0
 hinge_friction = 0.5
+merge_when_closed = false
 
 [sub_resource type="Resource" id="Feature1"]
 script = ExtResource("feat1")
 table = ExtResource("r9")
 rolls = 2
 levels = PackedInt32Array(15, 31, 47)
+enclosed = false
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")

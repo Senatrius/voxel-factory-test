@@ -28,6 +28,7 @@ hinge_voxels = Vector3(0, 4, 29)
 hinge_axis = Vector3(1, 0, 0)
 open_degrees = 90.0
 hinge_friction = 0.5
+merge_when_closed = false
 
 [sub_resource type="Resource" id="Feature1"]
 script = ExtResource("feat1")
@@ -37,6 +38,7 @@ scene = ExtResource("r8")
 script = ExtResource("feat2")
 table = ExtResource("r9")
 levels = PackedInt32Array(6, 17)
+enclosed = false
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://wti375uijxtd"
+path="res://.godot/imported/catwalk_corner.vox-1fe400851669997994cc14824a667468.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/catwalk_corner.vox"
+dest_files=["res://.godot/imported/catwalk_corner.vox-1fe400851669997994cc14824a667468.res"]
+
+[params]
+

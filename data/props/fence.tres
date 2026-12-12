@@ -18,6 +18,7 @@ script = ExtResource("10_door")
 door_part = ExtResource("8_gate_part")
 hinge_voxels = Vector3(162.5, 0, 2.5)
 open_degrees = 100.0
+merge_when_closed = false
 
 [sub_resource type="Resource" id="Part0"]
 script = ExtResource("5_part")

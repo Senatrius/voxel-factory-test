@@ -848,6 +848,111 @@ def vending_machine():
     m.box(3, 21, 38, 28, 86, 39, glass)
     return m
 
+# Building kit: stairs, catwalks and columns that snap together on one grid (see README, "The
+# building kit"). 2 cm voxels; catwalk tiles 1 x 1 m with the deck top on whole metres; a stair
+# piece climbs 1 m over 1.5 m (34 degrees) in 5 steps of 20 x 30 cm. Each family shares one model
+# size so the presets' origins line up.
+KIT_DECK = (150, 154, 152)
+KIT_FRAME = (64, 66, 70)
+KIT_RAIL = (214, 168, 40)
+KIT_TOE = (190, 150, 36)
+KIT_COLUMN = (70, 72, 78)
+KIT_PLATE = (42, 42, 46)
+CATWALK_DECK_TOP = 8            # voxels: the deck's top face, origin height of the tiles
+
+def _grating(x, z, lo, hi):
+    """Open grating: 2 x 2 holes on a 3-voxel pitch inside [lo, hi], like the shelving."""
+    return lo + 1 <= x <= hi - 1 and lo + 1 <= z <= hi - 1 and (x - lo - 1) % 3 != 0 and (z - lo - 1) % 3 != 0
+
+def catwalk(rails):
+    # One 1 x 1 m catwalk tile: grating deck on a channel frame, a post at every corner, and a
+    # railing (top rail, mid rail, toe board) along each side in `rails` (-x, +x, -z, +z). Open
+    # sides join other tiles or the top of a stair. Front +Z.
+    m = Model(50, 62, 50)
+    deck, frame, rail, toe = (m.color(c) for c in [KIT_DECK, KIT_FRAME, KIT_RAIL, KIT_TOE])
+    d = CATWALK_DECK_TOP - 1                                                # deck layer
+    for (x0, z0, x1, z1) in ((0, 0, 0, 49), (49, 0, 49, 49), (0, 0, 49, 0), (0, 49, 49, 49)):
+        m.box(x0, 0, z0, x1, d - 1, z1, frame)                              # channel webs
+    m.box(1, 0, 1, 2, 0, 48, frame); m.box(47, 0, 1, 48, 0, 48, frame)      # bottom flanges
+    m.box(1, 0, 1, 48, 0, 2, frame); m.box(1, 0, 47, 48, 0, 48, frame)
+    m.box(1, 3, 24, 48, d - 1, 25, frame)                                   # cross joist
+    for x in range(50):
+        for z in range(50):
+            if not _grating(x, z, 1, 48): m.set(x, d, z, deck)
+    top = CATWALK_DECK_TOP + 51
+    for (x, z) in ((0, 0), (48, 0), (0, 48), (48, 48)):
+        m.box(x, CATWALK_DECK_TOP, z, x + 1, top + 1, z + 1, rail)          # corner posts
+    sides = {'-x': (0, 0, 1, 49), '+x': (48, 0, 49, 49), '-z': (0, 0, 49, 1), '+z': (0, 48, 49, 49)}
+    for side in rails:
+        x0, z0, x1, z1 = sides[side]
+        m.box(x0, top, z0, x1, top + 1, z1, rail)                           # top rail
+        m.box(x0, CATWALK_DECK_TOP + 25, z0, x1, CATWALK_DECK_TOP + 26, z1, rail)
+        if side[1] == 'x':
+            m.box(x0, CATWALK_DECK_TOP, 24, x1, top, 25, rail)              # middle post
+            tx = 0 if side == '-x' else 49
+            m.box(tx, CATWALK_DECK_TOP, 2, tx, CATWALK_DECK_TOP + 4, 47, toe)
+        else:
+            m.box(24, CATWALK_DECK_TOP, z0, 25, top, z1, rail)
+            tz = 0 if side == '-z' else 49
+            m.box(2, CATWALK_DECK_TOP, tz, 47, CATWALK_DECK_TOP + 4, tz, toe)
+    return m
+
+def stairs(kind):
+    # One flight piece, 1 m wide, climbing 1 m along +Z over 1.5 m: 5 grating treads (20 cm rise,
+    # 30 cm going) on two stringers, with handrails. Pieces stack corner to corner: the next one's
+    # origin is 1 m up and 1.5 m along. kind: 'mid' (tiles), 'bottom' (starts on the floor: rail
+    # posts at the foot), 'top' (the last tread is a landing lip level with a catwalk deck: the
+    # stringers and rails level off) or 'single' (bottom and top in one, for a 1 m climb).
+    m = Model(50, 106, 75)
+    deck, frame, rail = (m.color(c) for c in [KIT_DECK, KIT_FRAME, KIT_RAIL])
+    starts = kind in ('bottom', 'single')
+    ends = kind in ('top', 'single')
+    def line(z):                                                            # nosing line, voxels
+        y = 10 + z * 2.0 / 3.0
+        return min(y, 50) if ends else y
+    for i in range(1, 6):                                                   # treads
+        z0, z1, y = 15 * (i - 1), 15 * i - 1, 10 * i - 1
+        for x in range(2, 48):
+            for z in range(z0, z1 + 1):
+                hole = 4 <= x <= 45 and z0 + 2 <= z <= z1 - 1 and (x - 4) % 3 != 0 and (z - z0 - 2) % 3 != 0
+                if not hole: m.set(x, y, z, deck)
+        m.box(2, y - 1, z0, 47, y - 1, z0, deck)                            # nosing bar
+    for x0 in (0, 48):                                                      # stringers
+        for z in range(75):
+            top = int(line(z)) - 1
+            m.box(x0, max(top - 10, 0), z, x0 + 1, top, z, frame)
+    for x0 in (0, 48):                                                      # handrails
+        prev = None
+        for z in range(75):
+            p = (x0, int(line(z)) + 44, z)
+            if prev is not None: m.line(prev, p, rail)
+            m.box(x0, p[1], z, x0 + 1, p[1] + 1, z, rail)
+            prev = p
+        for z in (6, 36, 66):                                               # rail posts
+            m.box(x0, int(line(z)), z, x0 + 1, int(line(z)) + 44, z + 1, rail)
+        if starts:
+            m.box(x0, 0, 1, x0 + 1, int(line(1)) + 44, 2, rail)
+        if ends:
+            m.box(x0, int(line(73)) - 10, 73, x0 + 1, int(line(73)) + 44, 74, rail)
+    return m
+
+def column():
+    # A 1 m segment of square steel column (8 cm); stacks on a column base.
+    m = Model(4, 50, 4)
+    m.box(0, 0, 0, 3, 49, 3, m.color(KIT_COLUMN))
+    return m
+
+def column_base():
+    # The foot of a column: a base plate and 84 cm of column. Base plus whole 1 m segments end
+    # 16 cm under a catwalk deck on a whole metre, right under its frame.
+    m = Model(10, 42, 10)
+    col, plate = m.color(KIT_COLUMN), m.color(KIT_PLATE)
+    m.box(0, 0, 0, 9, 0, 9, plate)
+    m.box(3, 1, 3, 6, 41, 6, col)
+    for (x0, z0, x1, z1) in ((1, 4, 2, 5), (7, 4, 8, 5), (4, 1, 5, 2), (4, 7, 5, 8)):
+        m.box(x0, 1, z0, x1, 3, z1, col)                                    # gussets
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -882,3 +987,10 @@ pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))
 fence_panel().save(os.path.join(structures, "fence_panel.vox"))
 fence_gate().save(os.path.join(structures, "fence_gate.vox"))
+for name, rails in (('catwalk_straight', ('-x', '+x')), ('catwalk_end', ('-x', '+x', '+z')),
+                    ('catwalk_corner', ('+x', '+z')), ('catwalk_t', ('+z',)), ('catwalk_cross', ())):
+    catwalk(rails).save(os.path.join(out, name + ".vox"))
+for kind in ('bottom', 'mid', 'top', 'single'):
+    stairs(kind).save(os.path.join(out, "stairs_%s.vox" % kind))
+column().save(os.path.join(out, "column.vox"))
+column_base().save(os.path.join(out, "column_base.vox"))

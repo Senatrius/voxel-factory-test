@@ -26,7 +26,14 @@ func _run_all() -> void:
 		if not only.is_empty() and not only.has(test_name):
 			continue
 		print("%s" % test_name)
-		var test: TestCase = load(CASES_DIR + file).new()
+		var script := load(CASES_DIR + file) as GDScript
+		if script == null or not script.can_instantiate():
+			# A parse error: report it rather than hang on a test that can't run.
+			print("    FAIL  %s doesn't load (parse error?)" % file)
+			total_failures += 1
+			total_checks += 1
+			continue
+		var test: TestCase = script.new()
 		test.name = test_name
 		add_child(test)
 		errors.take()

@@ -11,8 +11,9 @@ extends Resource
 ## bakes them all. Each variant becomes a VoxelSpawnTemplate the first time it is needed, and
 ## every copy starts from it.
 
-## Which point of the body's bounds goes at the placement origin.
-enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER }
+## Which point of the body goes at the placement origin. ORIGIN: the preset's origin_voxels
+## (a modular piece's reference point, e.g. a catwalk's deck centre).
+enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER, ORIGIN }
 
 ## Name shown to the player.
 @export var display_name := "Scrap"
@@ -21,6 +22,9 @@ enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER }
 @export var weathering: VoxelWeathering
 ## Edge length of one voxel in meters.
 @export var voxel_size := 0.02
+## The point (in voxels of the model, from its minimum corner) placed at the placement origin
+## with Pivot.ORIGIN: for modular pieces that must line up on a grid.
+@export var origin_voxels := Vector3.ZERO
 ## Kilograms per cubic meter of voxel volume.
 @export var density := 7850.0
 ## How hard it is to cut and melt (1 = thin sheet). See VoxelBody.heat_resistance.
@@ -92,7 +96,7 @@ func spawn(parent: Node, placement: Transform3D, pivot := Pivot.BOTTOM_CENTER) -
 ## Adds a body made by create_body() to parent and moves its pivot point to placement.
 func place(body: VoxelBody, parent: Node, placement: Transform3D, pivot := Pivot.BOTTOM_CENTER) -> VoxelBody:
 	parent.add_child(body, true)
-	body.global_transform = placement * Transform3D(Basis.IDENTITY, -pivot_point(body.get_extent(), pivot))
+	body.global_transform = placement * Transform3D(Basis.IDENTITY, -pivot_offset(body.get_extent(), pivot))
 	_on_placed(body)
 	return body
 
@@ -197,7 +201,16 @@ func _on_placed(_body: VoxelBody) -> void:
 	pass
 
 
-## The pivot's position relative to the minimum corner, for bounds of the given extent.
+## The pivot's position relative to the minimum corner of this preset's bodies, for bounds of
+## the given extent.
+func pivot_offset(extent: Vector3, pivot: Pivot) -> Vector3:
+	if pivot == Pivot.ORIGIN:
+		return origin_voxels * voxel_size
+	return pivot_point(extent, pivot)
+
+
+## The pivot's position relative to the minimum corner, for bounds of the given extent
+## (ORIGIN needs the preset: see pivot_offset).
 static func pivot_point(extent: Vector3, pivot: Pivot) -> Vector3:
 	match pivot:
 		Pivot.BOTTOM_CENTER:

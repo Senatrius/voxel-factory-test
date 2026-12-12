@@ -23,6 +23,7 @@ door_part = ExtResource("9_door_part")
 hinge_voxels = Vector3(5, 0, 22)
 open_degrees = 95.0
 hinge_friction = 0.5
+merge_when_closed = false
 
 [sub_resource type="Resource" id="DoorRight"]
 script = ExtResource("8_door")
@@ -31,6 +32,7 @@ hinge_voxels = Vector3(35, 0, 22)
 hinge_axis = Vector3(0, 1, 0)
 open_degrees = 95.0
 hinge_friction = 0.5
+merge_when_closed = false
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")

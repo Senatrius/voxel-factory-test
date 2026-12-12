@@ -26,6 +26,7 @@ door_part = ExtResource("r8")
 hinge_voxels = Vector3(0, 0, 36)
 open_degrees = 100.0
 hinge_friction = 0.4
+merge_when_closed = false
 
 [sub_resource type="Resource" id="Feature1"]
 script = ExtResource("feat1")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://badx2m1wmlypd"
+path="res://.godot/imported/catwalk_cross.vox-355f820a9b0035228ab76f48d99e6ca4.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/catwalk_cross.vox"
+dest_files=["res://.godot/imported/catwalk_cross.vox-355f820a9b0035228ab76f48d99e6ca4.res"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dw7c8ktmhjuib"
+path="res://.godot/imported/stairs_bottom.vox-980a492373f2b3aaef6dd38cc840cc00.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/stairs_bottom.vox"
+dest_files=["res://.godot/imported/stairs_bottom.vox-980a492373f2b3aaef6dd38cc840cc00.res"]
+
+[params]
+

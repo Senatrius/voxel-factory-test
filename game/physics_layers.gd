@@ -5,6 +5,9 @@ extends RefCounted
 
 ## Floors, walls, props, loose pieces: everything that collides.
 const WORLD := 1
+## Only the player collides with these (like a level editor's player clip): the smooth ramps over
+## stairs, which the player walks up while props land on the real steps.
+const PLAYER_CLIP := 2
 ## Anchored cable runs: nothing collides with them (the player, props and other cables pass
 ## through), but the torch and grab rays see them so they can be cut.
 const CABLES := 4

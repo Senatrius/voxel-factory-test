@@ -61,4 +61,4 @@ func _refresh_preview() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	box.material = material
 	_preview.mesh = box
-	_preview.position = extent * 0.5 - VoxelBodyPreset.pivot_point(extent, pivot)
+	_preview.position = extent * 0.5 - preset.pivot_offset(extent, pivot)

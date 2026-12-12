@@ -95,8 +95,8 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   off: the PC's side panel), `PullOutFeature` (parts seated in sockets that E slides out whole,
   each present only by chance: RAM sticks), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
-- **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1, `CABLES`
-  3, `SCREENS` 8); use the constants, not numbers.
+- **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1,
+  `PLAYER_CLIP` 2, `CABLES` 3, `SCREENS` 8); use the constants, not numbers.
 - **Containers.** A prop with a `ContentsFeature` gets a `ContainerContents` node. Things at
   rest inside it are attached: frozen (kinematic), carried along, colliding with everything
   but the container and its doors. Loose small things pressed against a heavy container's walls
@@ -218,6 +218,23 @@ modules (gates) get their own colours, mapped to a part in `part_map`, plus a
 `HingedDoorFeature`. Lattices and mesh (chain-link, pylons) should set `collision_cell` to 2 or
 4 on the preset, or exact collision costs thousands of boxes and slows the player near them.
 
+**The building kit** (`data/props/kit/`, models from the generator): stairs, catwalks and
+columns that snap together, to build walkways and platforms without touching the assets. All
+are indestructible fixtures; place them with `VoxelSpawner`s set to `anchored` and pivot
+`ORIGIN` (each preset's `origin_voxels`), with the editor's grid snap at 0.5 m and rotation snap
+at 90 degrees. See the yard's `Walkways` node.
+- Grid: catwalk decks on whole metres (1, 2, 3 m), tiles 1 x 1 m, origin at the deck's top
+  centre. Pieces: `catwalk_straight` (open front and back), `catwalk_end`, `catwalk_corner`,
+  `catwalk_t`, `catwalk_cross`. An open side joins another tile or the top of a flight.
+- Stairs: 1 m wide, each piece climbs 1 m over 1.5 m along +Z (34 degrees, 5 steps of 20 x 30
+  cm), origin at the front edge on the floor; the next piece goes 1 m up and 1.5 m along.
+  `stairs_bottom` + `stairs_mid` x n + `stairs_top` (its last tread is a lip level with the deck
+  it leads to; the deck's tile centre is 0.5 m further on), or `stairs_single` for 1 m. A
+  `PlayerRampFeature` lays a smooth ramp over the nosings on the `player_clip` physics layer
+  (only the player collides with it; things land on the real steps).
+- Columns: `column_base` (0.84 m, with a foot plate) plus whole `column`s (1 m) end 16 cm under
+  a deck, right under its frame. Put them at outer corners; tiles span between them.
+
 **A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
 `PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or
 `_on_powered_changed()`), `PowerSocket` markers where cables plug in, and an `Interactable` if
@@ -316,7 +333,7 @@ real input (`press`, `tap` an action) and for screens (`stand_at_screen`, `look_
 `click_on_screen` a button the way the player does). The runner also fails a test that logs
 an engine or script error (`ErrorCounter`, an `OS.add_logger` logger): a script error aborts
 the function it happens in, which checks may not notice. The exit code is the number of
-failed checks. Keep `tests/` and `tools/` out of exports (Export > Resources > filters) once
+failed checks; a test file that doesn't load (parse error) counts as one. Keep `tests/` and `tools/` out of exports (Export > Resources > filters) once
 there are export presets.
 
 ## Conventions
