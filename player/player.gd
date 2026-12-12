@@ -4,9 +4,10 @@ extends CharacterBody3D
 ## camera (TorchTool, GrabTool, InteractTool, ScreenPointer, ScannerTool) do the work; other
 ## systems find the player through GROUP. The torch is put away while the scanner is out.
 ## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
-## camera (add_shake) and push the player (knockback).
+## camera (add_shake) and push the player (knockback, which also knocks them off a ladder).
+## On a ladder the LadderClimber moves the player instead, and the torch and grab are put away.
 
-enum State { IDLE, WALKING, RUNNING, AIR }
+enum State { IDLE, WALKING, RUNNING, AIR, CLIMBING }
 
 const GROUP := &"player"
 
@@ -53,12 +54,14 @@ var _knockback := Vector3.ZERO
 @onready var pointer: ScreenPointer = $Head/Eyes/Camera3D/ScreenPointer
 @onready var scanner: ScannerTool = $Head/Eyes/Camera3D/ScannerTool
 @onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
+@onready var climber: LadderClimber = $LadderClimber
 @onready var _eyes: Node3D = $Head/Eyes
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	scanner.toggled.connect(func(active: bool) -> void: torch.holstered = active)
+	scanner.toggled.connect(func(_active: bool) -> void: _update_hands())
+	climber.climbing_changed.connect(_on_climbing_changed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	camera.fov = FOV
 
@@ -70,6 +73,8 @@ func add_shake(amount: float) -> void:
 
 ## Shoves the player (m/s), e.g. away from a blast.
 func knockback(velocity_change: Vector3) -> void:
+	if climber.is_active():
+		climber.let_go()
 	_knockback += Vector3(velocity_change.x, 0.0, velocity_change.z)
 	velocity.y = maxf(velocity.y, 0.0) + velocity_change.y
 
@@ -93,6 +98,11 @@ func _physics_process(delta: float) -> void:
 
 	_input_direction = Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT,
 			InputActions.MOVE_FORWARD, InputActions.MOVE_BACK)
+	if climber.update(delta):
+		state = State.CLIMBING
+		_direction = Vector3.ZERO
+		_update_camera(delta, weight)
+		return
 	_update_state()
 	_update_camera(delta, weight)
 
@@ -136,6 +146,18 @@ func _push_bodies(delta: float) -> void:
 			body.apply_impulse(push * impulse, collision.get_position() - body.global_position)
 
 
+## Hands are busy with the scanner (no torch) or a ladder (no torch, nothing held).
+func _update_hands() -> void:
+	torch.holstered = scanner.active or climber.is_active()
+	grab.holstered = climber.is_active()
+
+
+func _on_climbing_changed(active: bool) -> void:
+	if active:
+		grab.release()
+	_update_hands()
+
+
 func _update_state() -> void:
 	if not is_on_floor():
 		state = State.AIR
@@ -155,7 +177,7 @@ func _update_camera(delta: float, weight: float) -> void:
 		_head_bob_index += (HEAD_BOB_RUN_SPEED if running else HEAD_BOB_WALK_SPEED) * delta
 
 	var bob := Vector2.ZERO
-	if _input_direction != Vector2.ZERO:
+	if _input_direction != Vector2.ZERO and state != State.CLIMBING:
 		bob = Vector2(sin(_head_bob_index * 0.5), sin(_head_bob_index) * 0.5) * _head_bob_intensity
 
 	_eyes.position.x = lerpf(_eyes.position.x, bob.x, weight)

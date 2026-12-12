@@ -60,6 +60,8 @@ var held: VoxelBody
 var hint := ""
 ## The VoxelBody under the crosshair (null while holding).
 var looked_at: VoxelBody
+## Hands busy (climbing a ladder): nothing can be grabbed.
+var holstered := false
 
 ## Grabbed point in the held body's local space, and its distance from the camera.
 var _local_point := Vector3.ZERO
@@ -109,6 +111,8 @@ func get_speed_scale() -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if holstered:
+		return
 	if event.is_action_pressed(InputActions.GRAB):
 		_try_grab()
 	elif event.is_action_released(InputActions.GRAB):
@@ -121,6 +125,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_clearing()
+	if holstered:
+		release()
+		looked_at = null
+		return
 	if is_holding() and not Input.is_action_pressed(InputActions.GRAB):
 		# Missed the release (menu opened, focus lost).
 		release()

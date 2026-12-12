@@ -234,6 +234,21 @@ at 90 degrees. See the yard's `Walkways` node.
   (only the player collides with it; things land on the real steps).
 - Columns: `column_base` (0.84 m, with a foot plate) plus whole `column`s (1 m) end 16 cm under
   a deck, right under its frame. Put them at outer corners; tiles span between them.
+- Ladders: rails 0.5 m apart, rungs about 25 cm apart, standing 20 cm off the wall (the wall
+  is the ladder's back, -Z; you climb on the +Z side). Origin at the bottom centre of the wall
+  line; each piece is 1 m, the next goes 1 m up. `ladder_bottom` + `ladder_mid` x n +
+  `ladder_top` (its last rung is level with the landing; its rails go on 1.05 m above it as
+  grab handles), or `ladder_single` for 1 m. Against a catwalk: a `catwalk_ladder` tile (an end
+  tile with a gap in its +Z railing) with the ladder's wall line on the tile's +Z edge, the top
+  piece 1 m under the deck (origin = tile centre + (0, -1, 0.5)). A ladder without a top piece
+  can be climbed too (a tank, a tower): the climber stops a metre below its top.
+- Climbing (`LadderClimber` on the player; `LadderFeature` gives each piece a `LadderSegment`:
+  the line the climber's feet follow, its stretch and, on a top piece, where they step off; pieces
+  on the same line join into one ladder): walk into a ladder facing it with W, or E on its rungs;
+  W/S climb (Shift faster); at the top, climbing on steps off onto the landing (a short
+  scripted move, if the player fits there); from a landing, E on the top rung climbs down; S at
+  the bottom steps off; jump lets go (no walking back on for half a second); a knockback knocks
+  the climber off. The torch and grab are put away while climbing, and what was held drops.
 
 **A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
 `PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or

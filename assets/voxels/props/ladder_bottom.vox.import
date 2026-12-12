@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cyr6cci1ebckt"
+path="res://.godot/imported/ladder_bottom.vox-d0b9cf1308d2a3eb93b50802c80bd618.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/ladder_bottom.vox"
+dest_files=["res://.godot/imported/ladder_bottom.vox-d0b9cf1308d2a3eb93b50802c80bd618.res"]
+
+[params]
+

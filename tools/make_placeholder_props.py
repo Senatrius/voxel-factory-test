@@ -864,10 +864,11 @@ def _grating(x, z, lo, hi):
     """Open grating: 2 x 2 holes on a 3-voxel pitch inside [lo, hi], like the shelving."""
     return lo + 1 <= x <= hi - 1 and lo + 1 <= z <= hi - 1 and (x - lo - 1) % 3 != 0 and (z - lo - 1) % 3 != 0
 
-def catwalk(rails):
+def catwalk(rails, ladder_gap=False):
     # One 1 x 1 m catwalk tile: grating deck on a channel frame, a post at every corner, and a
     # railing (top rail, mid rail, toe board) along each side in `rails` (-x, +x, -z, +z). Open
-    # sides join other tiles or the top of a stair. Front +Z.
+    # sides join other tiles or the top of a stair. ladder_gap: a gap in the +Z railing, between
+    # posts, where a ladder's top piece meets the deck from outside. Front +Z.
     m = Model(50, 62, 50)
     deck, frame, rail, toe = (m.color(c) for c in [KIT_DECK, KIT_FRAME, KIT_RAIL, KIT_TOE])
     d = CATWALK_DECK_TOP - 1                                                # deck layer
@@ -885,6 +886,14 @@ def catwalk(rails):
     sides = {'-x': (0, 0, 1, 49), '+x': (48, 0, 49, 49), '-z': (0, 0, 49, 1), '+z': (0, 48, 49, 49)}
     for side in rails:
         x0, z0, x1, z1 = sides[side]
+        if side == '+z' and ladder_gap:
+            for (a, b) in ((0, 8), (41, 49)):                               # rails either side
+                m.box(a, top, z0, b, top + 1, z1, rail)
+                m.box(a, CATWALK_DECK_TOP + 25, z0, b, CATWALK_DECK_TOP + 26, z1, rail)
+                m.box(max(a, 2), CATWALK_DECK_TOP, 49, min(b, 47), CATWALK_DECK_TOP + 4, 49, toe)
+            for gx in (7, 41):                                              # gap posts
+                m.box(gx, CATWALK_DECK_TOP, z0, gx + 1, top + 1, z1, rail)
+            continue
         m.box(x0, top, z0, x1, top + 1, z1, rail)                           # top rail
         m.box(x0, CATWALK_DECK_TOP + 25, z0, x1, CATWALK_DECK_TOP + 26, z1, rail)
         if side[1] == 'x':
@@ -934,6 +943,32 @@ def stairs(kind):
             m.box(x0, 0, 1, x0 + 1, int(line(1)) + 44, 2, rail)
         if ends:
             m.box(x0, int(line(73)) - 10, 73, x0 + 1, int(line(73)) + 44, 74, rail)
+    return m
+
+LADDER_RUNGS = (11, 24, 36, 48)  # per 1 m piece, 2 voxels thick: the top one is level with a landing
+
+def ladder(kind):
+    # One ladder piece, 1 m of climb: two rails 0.5 m apart, 4 cm rungs about 25 cm apart (the
+    # top one level with the piece's top, so a top piece's last rung is level with the landing),
+    # on brackets that stand it 20 cm off the wall (the wall is z = 0; you climb on the +Z side).
+    # Pieces stack: the next one's origin is 1 m up. kind: 'mid' (tiles), 'bottom' (feet on the
+    # floor), 'top' (the rails go on 1.05 m above the landing as grab handles and bend back over
+    # it) or 'single' (bottom and top in one, for a 1 m climb).
+    ends = kind in ('top', 'single')
+    m = Model(26, 105 if ends else 50, 10)
+    rail, rung, bracket = (m.color(c) for c in [KIT_RAIL, KIT_DECK, KIT_FRAME])
+    height = 102 if ends else 50
+    for x0 in (0, 24):
+        m.box(x0, 0, 6, x0 + 1, height - 1, 8, rail)
+        m.box(x0, 23, 0, x0 + 1, 25, 5, bracket)                           # standoff bracket
+        m.box(max(x0 - 1, 0), 21, 0, min(x0 + 2, 25), 27, 0, bracket)      # wall plate
+        if ends:
+            m.box(x0, 101, 0, x0 + 1, 102, 8, rail)                         # bend over the landing
+            m.box(x0, 46, 0, x0 + 1, 47, 5, bracket)                        # bracket at the landing
+        if kind in ('bottom', 'single'):
+            m.box(max(x0 - 1, 0), 0, 4, min(x0 + 2, 25), 0, 9, bracket)     # feet
+    for y in LADDER_RUNGS:
+        m.box(2, y, 7, 23, y + 1, 8, rung)
     return m
 
 def column():
@@ -994,3 +1029,6 @@ for kind in ('bottom', 'mid', 'top', 'single'):
     stairs(kind).save(os.path.join(out, "stairs_%s.vox" % kind))
 column().save(os.path.join(out, "column.vox"))
 column_base().save(os.path.join(out, "column_base.vox"))
+catwalk(('-x', '+x', '+z'), ladder_gap=True).save(os.path.join(out, "catwalk_ladder.vox"))
+for kind in ('bottom', 'mid', 'top', 'single'):
+    ladder(kind).save(os.path.join(out, "ladder_%s.vox" % kind))

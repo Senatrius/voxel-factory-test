@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://brm2jle4qkpus" path="res://player/camera_shake.gd" id="5_qjkh3"]
 [ext_resource type="Script" uid="uid://i0ajdd8dnqjs" path="res://player/tools/screen_pointer.gd" id="6_pointer"]
 [ext_resource type="PackedScene" uid="uid://c0idcd472csj2" path="res://player/tools/scanner/scanner_tool.tscn" id="7_scanner"]
+[ext_resource type="Script" uid="uid://xp4svlua2g31" path="res://player/ladder_climber.gd" id="8_climber"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -57,3 +58,6 @@ grab = NodePath("../GrabTool")
 
 [node name="CameraShake" type="Node" parent="Head/Eyes/Camera3D" unique_id=594955102]
 script = ExtResource("5_qjkh3")
+
+[node name="LadderClimber" type="Node" parent="." unique_id=1420177177]
+script = ExtResource("8_climber")

@@ -62,7 +62,7 @@ func _update_gain(delta: float) -> void:
 func _current_hint() -> String:
 	if _player == null:
 		return ""
-	for line in [_player.interact.get_prompt(), _player.grab.hint, _player.torch.hint]:
+	for line in [_player.interact.get_prompt(), _player.climber.hint, _player.grab.hint, _player.torch.hint]:
 		if line != "":
 			return line
 	return ""

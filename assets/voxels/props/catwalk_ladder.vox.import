@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://vn7lnl2iegwc"
+path="res://.godot/imported/catwalk_ladder.vox-73fa3068d51277195f4624fd050adc6a.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/catwalk_ladder.vox"
+dest_files=["res://.godot/imported/catwalk_ladder.vox-73fa3068d51277195f4624fd050adc6a.res"]
+
+[params]
+

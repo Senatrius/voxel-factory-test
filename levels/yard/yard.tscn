@@ -43,10 +43,14 @@
 [ext_resource type="Resource" uid="uid://pshrhxhpti4v" path="res://data/props/kit/catwalk_corner.tres" id="kit_catwalk_corner"]
 [ext_resource type="Resource" uid="uid://c2jj5jt1280t4" path="res://data/props/kit/catwalk_cross.tres" id="kit_catwalk_cross"]
 [ext_resource type="Resource" uid="uid://bda2ulahcnusu" path="res://data/props/kit/catwalk_end.tres" id="kit_catwalk_end"]
+[ext_resource type="Resource" uid="uid://0c2e6vfvjhbr" path="res://data/props/kit/catwalk_ladder.tres" id="kit_catwalk_ladder"]
 [ext_resource type="Resource" uid="uid://bf0tfegcxykk3" path="res://data/props/kit/catwalk_straight.tres" id="kit_catwalk_straight"]
 [ext_resource type="Resource" uid="uid://cl0gagqrfyapr" path="res://data/props/kit/catwalk_t.tres" id="kit_catwalk_t"]
 [ext_resource type="Resource" uid="uid://dcs54uj7bmicc" path="res://data/props/kit/column.tres" id="kit_column"]
 [ext_resource type="Resource" uid="uid://66xy2xkpxs7d" path="res://data/props/kit/column_base.tres" id="kit_column_base"]
+[ext_resource type="Resource" uid="uid://bcl562peba8gu" path="res://data/props/kit/ladder_bottom.tres" id="kit_ladder_bottom"]
+[ext_resource type="Resource" uid="uid://b5xkcn0g3p511" path="res://data/props/kit/ladder_mid.tres" id="kit_ladder_mid"]
+[ext_resource type="Resource" uid="uid://dkk7j5hjtgalc" path="res://data/props/kit/ladder_top.tres" id="kit_ladder_top"]
 [ext_resource type="Resource" uid="uid://bey7ehtu7tqp7" path="res://data/props/kit/stairs_bottom.tres" id="kit_stairs_bottom"]
 [ext_resource type="Resource" uid="uid://vrbmouy21vt3" path="res://data/props/kit/stairs_mid.tres" id="kit_stairs_mid"]
 [ext_resource type="Resource" uid="uid://dne0xydv1axcb" path="res://data/props/kit/stairs_single.tres" id="kit_stairs_single"]
@@ -408,10 +412,10 @@ preset = ExtResource("kit_catwalk_cross")
 anchored = true
 pivot = 3
 
-[node name="EndNorth" type="Marker3D" parent="Walkways" unique_id=687085619]
+[node name="LadderLanding" type="Marker3D" parent="Walkways" unique_id=687085619]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 3, 16)
 script = ExtResource("2_spawner")
-preset = ExtResource("kit_catwalk_end")
+preset = ExtResource("kit_catwalk_ladder")
 anchored = true
 pivot = 3
 
@@ -720,5 +724,26 @@ pivot = 3
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 11.5)
 script = ExtResource("2_spawner")
 preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="Ladder0" type="Marker3D" parent="Walkways" unique_id=165460820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 16.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_bottom")
+anchored = true
+pivot = 3
+
+[node name="Ladder1" type="Marker3D" parent="Walkways" unique_id=1188044392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1, 16.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_mid")
+anchored = true
+pivot = 3
+
+[node name="Ladder2" type="Marker3D" parent="Walkways" unique_id=430986124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 2, 16.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_top")
 anchored = true
 pivot = 3
