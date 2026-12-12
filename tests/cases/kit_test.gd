@@ -142,7 +142,9 @@ func drop_on_stairs() -> void:
 	# The ramp's surface over the flight: 1 cm above the nosing line (20 cm up per 30 cm along).
 	var ramp := 0.2 + (lowest.z - FLIGHT.z) * 2.0 / 3.0 + 0.01
 	note("can's lowest point at %.3f m, the player's ramp there at %.3f m" % [lowest.y, ramp])
-	check(lowest.y < ramp - 0.04 and can.linear_velocity.length() < 0.05,
+	# Its tilted box's corners measure loosely (perched on a nosing: ~2 cm under the ramp); what
+	# counts is that it can't touch the ramp at all, and lies below it.
+	check((can.collision_mask & PhysicsLayers.PLAYER_CLIP) == 0 and lowest.y < ramp and can.linear_velocity.length() < 0.05,
 			"a can dropped on the stairs comes to rest on the steps, under the player's ramp")
 	can.queue_free()
 

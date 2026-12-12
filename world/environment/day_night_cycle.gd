@@ -13,8 +13,16 @@ extends Node
 ## between) and lets the sky's reflections update incrementally: re-rendering them in full on
 ## every change would cost GPU time for a change nobody can see.
 
+## Lamps set to dusk-to-dawn (PowerLamp) find the cycle in this group.
+const GROUP := &"day_night_cycle"
 const MAX_ELEVATION := 25.0
 const MIN_ELEVATION := -15.0
+## It counts as dark (dusk-to-dawn lamps on) below this sun elevation (degrees): like a real
+## light sensor, a little before the sun is down.
+const DARK_ELEVATION := 3.0
+
+## It became dark (dusk) or light (dawn).
+signal dark_changed(dark: bool)
 const UPDATE_INTERVAL := 0.05
 
 @export var sun: DirectionalLight3D
@@ -44,10 +52,18 @@ const UPDATE_INTERVAL := 0.05
 var _environment: Environment
 var _sky: ProceduralSkyMaterial
 var _timer := 0.0
+var _dark := false
+
+
+## The cycle in the tree, or null.
+static func find(tree: SceneTree) -> DayNightCycle:
+	return tree.get_first_node_in_group(GROUP) as DayNightCycle
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_fill_defaults()
+	_dark = get_sun_elevation() < DARK_ELEVATION
 	if world_environment != null and world_environment.environment != null:
 		_environment = world_environment.environment.duplicate(true)
 		world_environment.environment = _environment
@@ -78,9 +94,17 @@ func is_night() -> bool:
 	return get_sun_elevation() < 0.0
 
 
+## Whether it is dark enough for dusk-to-dawn lamps (see DARK_ELEVATION).
+func is_dark() -> bool:
+	return _dark
+
+
 ## Sets the light, sky, fog and exposure for time_of_day now.
 func apply() -> void:
 	var elevation := get_sun_elevation()
+	if (elevation < DARK_ELEVATION) != _dark:
+		_dark = not _dark
+		dark_changed.emit(_dark)
 	var at := inverse_lerp(MIN_ELEVATION, MAX_ELEVATION, elevation)
 	var azimuth := deg_to_rad(azimuth_offset) + time_of_day * TAU
 	if sun != null:

@@ -75,6 +75,11 @@ func _door() -> void:
 
 func _power() -> void:
 	var power := level.get_node("Power")
+	# The yard lamps are dusk-to-dawn: night, held still.
+	var cycle := DayNightCycle.find(get_tree())
+	cycle.running = false
+	cycle.time_of_day = 0.5
+	cycle.apply()
 	await frames(10)
 	var lamps: Array[PowerLamp] = []
 	for node in power.find_children("*", "PowerLamp", true, false):
@@ -105,6 +110,16 @@ func _power() -> void:
 	await frames(5)
 	check(switch.on, "pressing E flips the switch")
 	check(lamps[0].is_lit() and lamps[1].is_lit(), "both lamps light up through the cables")
+	# Dusk to dawn: by day they are off though powered, and come back on when it gets dark.
+	cycle.time_of_day = 0.0
+	cycle.apply()
+	await frames(2)
+	var by_day := lamps[0].is_lit() or lamps[1].is_lit() or lamps[0].light.visible
+	cycle.time_of_day = 0.5
+	cycle.apply()
+	await frames(2)
+	check(not by_day and lamps[0].is_lit() and lamps[1].is_lit() and lamps[0].light.visible,
+			"by day the powered lamps stay off; when it gets dark they come on")
 
 	# Cut the cable between the two lamps: the far lamp goes dark, the near one stays lit.
 	var cable := power.get_node("CableLampLamp") as Wire

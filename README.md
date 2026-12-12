@@ -399,6 +399,8 @@ the other side. Sun colour/energy, sky colours and energy, fog colour, ambient l
 exposure follow the sun's elevation through gradients and curves editable in the inspector
 (empty = defaults). It changes its own copy of the environment, applies every 0.25 s, and sets
 the sky to incremental updates (full sky re-renders on every change would cost GPU time).
+Below 3 degrees it counts as dark (`is_dark()`, `dark_changed`): lamps with `dusk_to_dawn`
+(`PowerLamp`; the yard's lamp posts) light only when powered and dark.
 For the sun, copy the yard's: 2 shadow splits over 40 m (4 splits drew noticeably more for no
 visible gain), `light_angular_distance` 0.5, soft shadow quality Medium (project setting).
 

@@ -16,6 +16,7 @@ size = Vector3(0.08, 0.01, 0.08)
 
 [node name="LampDevice" type="Node3D" unique_id=1164963026 node_paths=PackedStringArray("light", "glow")]
 script = ExtResource("1_lmp2s")
+dusk_to_dawn = true
 light = NodePath("Light")
 glow = NodePath("Glow")
 required_part = ExtResource("2_xv2s0")
