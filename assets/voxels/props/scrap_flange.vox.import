@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://db40mhg1ysdly"
+path="res://.godot/imported/scrap_flange.vox-5461eb4ca68920e144c475e45bac445d.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_flange.vox"
+dest_files=["res://.godot/imported/scrap_flange.vox-5461eb4ca68920e144c475e45bac445d.res"]
+
+[params]

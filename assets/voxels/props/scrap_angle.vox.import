@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://41xs0yfymmy6"
+path="res://.godot/imported/scrap_angle.vox-a2ae26ec2ac12c15a97bbaea09c0b33a.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_angle.vox"
+dest_files=["res://.godot/imported/scrap_angle.vox-a2ae26ec2ac12c15a97bbaea09c0b33a.res"]
+
+[params]

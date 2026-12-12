@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bkatxymfj7a7q"
+path="res://.godot/imported/scrap_sheet_fold.vox-f3cdf5f6cf7891e95a56b91c90733b97.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_sheet_fold.vox"
+dest_files=["res://.godot/imported/scrap_sheet_fold.vox-f3cdf5f6cf7891e95a56b91c90733b97.res"]
+
+[params]

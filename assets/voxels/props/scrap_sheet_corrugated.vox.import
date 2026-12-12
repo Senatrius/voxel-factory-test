@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c0ybn5mvab3cj"
+path="res://.godot/imported/scrap_sheet_corrugated.vox-8b6952b1a2e8cb31cc030e95c15e4ed3.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_sheet_corrugated.vox"
+dest_files=["res://.godot/imported/scrap_sheet_corrugated.vox-8b6952b1a2e8cb31cc030e95c15e4ed3.res"]
+
+[params]

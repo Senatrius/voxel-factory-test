@@ -221,7 +221,19 @@ each lane's centre column. A found item is a `ScrapPreset` whose colours all map
 `ScrapPart`; add a `CollectibleFeature` if it should be pocketed with E instead of sold from
 the parts bin. Set `enclosed` off for open shelving, so it spills when tipped over.
 
-**A door.** Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
+**Small scrap.** `data/props/scrap/` holds simple, recognizable junk for lying around in
+numbers (rod, flat bar, angle, channel, coil spring, pipe flange, bent, folded and corrugated
+sheet, pipe elbow), all in `data/spawn_tables/small_scrap.tres`. Models come from
+`tools/make_placeholder_props.py` (`scrap_*`): 2 cm voxels, bare steel or old paint, rusted by
+`rusty_metal`; solid where a hollow would only add collision boxes (the spring's gaps and the
+elbow's bore are a dark colour kept out of weathering with `protected_indices`). At most 33
+collision boxes each. As ordinary bodies, 1000 of them cost (this machine, headless):
+spawning ~180-200 ms, a physics tick of ~3.6 ms at rest (1.6 ms without), ~45-65 ms while
+1000 fall at once, and ~2100 more render objects. So thousands want drawing without bodies
+(one MultiMesh per shape) and a body only near the player or where something happens, like
+container records.
+
+ Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
 line in voxels, and the axis (right-hand rule: left edge of a front door opens around DOWN;
 a lid hinged on the back top edge opens around LEFT, see `data/props/chest.tres`). Open lids

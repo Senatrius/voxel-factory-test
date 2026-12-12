@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://by6brt2ntwei7"
+path="res://.godot/imported/scrap_spring.vox-e0d3a980b1f32cfe9967e3c3854fd273.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_spring.vox"
+dest_files=["res://.godot/imported/scrap_spring.vox-e0d3a980b1f32cfe9967e3c3854fd273.res"]
+
+[params]

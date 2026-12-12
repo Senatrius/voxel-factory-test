@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dlpnm7ca6qwej"
+path="res://.godot/imported/scrap_elbow.vox-ee1d0b22ecae617aa734e88a8babc2fa.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_elbow.vox"
+dest_files=["res://.godot/imported/scrap_elbow.vox-ee1d0b22ecae617aa734e88a8babc2fa.res"]
+
+[params]

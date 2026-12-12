@@ -1021,6 +1021,104 @@ def column_base():
         m.box(x0, 1, z0, x1, 3, z1, col)                                    # gussets
     return m
 
+# Small scrap: simple, recognizable shapes for junk lying around in numbers (2 cm voxels). Bare
+# steel or old paint; weathering (rusty_metal) adds the rust. Solid where a hollow would only
+# add collision boxes: the spring and the elbow are solid, with dark colours for the gaps and
+# the bore (colour 2, protected from weathering in their presets so it stays dark).
+SCRAP_STEEL = (110, 112, 116)
+SCRAP_DARK = (40, 40, 42)
+
+def scrap_rod():
+    m = Model(1, 1, 30)
+    m.box(0, 0, 0, 0, 0, 29, m.color(SCRAP_STEEL))
+    return m
+
+def scrap_flat_bar():
+    m = Model(3, 1, 26)
+    m.box(0, 0, 0, 2, 0, 25, m.color((62, 92, 58)))                                    # old green paint
+    return m
+
+def scrap_angle():
+    # L profile, legs 4 voxels, lying on its outer corner.
+    m = Model(4, 4, 26)
+    c = m.color(SCRAP_STEEL)
+    m.box(0, 0, 0, 3, 0, 25, c); m.box(0, 0, 0, 0, 3, 25, c)
+    return m
+
+def scrap_channel():
+    # U profile, open side up.
+    m = Model(5, 3, 26)
+    c = m.color((52, 72, 96))                                                          # old blue paint
+    m.box(0, 0, 0, 4, 0, 25, c); m.box(0, 0, 0, 0, 2, 25, c); m.box(4, 0, 0, 4, 2, 25, c)
+    return m
+
+def scrap_spring():
+    # A coil spring lying on its side (axis along z): a solid cylinder striped in a helix, the
+    # coil bright and the gaps dark, with a dark core showing at the ends.
+    m = Model(7, 7, 12)
+    coil, gap = m.color((150, 104, 64)), m.color(SCRAP_DARK)
+    for z in range(12):
+        for x in range(7):
+            for y in range(7):
+                dx, dy = x - 3, y - 3
+                r = math.hypot(dx, dy)
+                if r > 3.4: continue
+                if r < 1.6 and (z == 0 or z == 11):
+                    m.set(x, y, z, gap); continue
+                phase = (z + (math.atan2(dy, dx) / math.tau) * 3.0) % 3.0
+                m.set(x, y, z, coil if phase < 2.0 else gap)
+    return m
+
+def scrap_flange():
+    # A pipe flange: a thick disc with a bore and six bolt holes.
+    m = Model(13, 2, 13)
+    c = m.color(SCRAP_STEEL)
+    for x in range(13):
+        for z in range(13):
+            r = math.hypot(x - 6, z - 6)
+            if 2.3 < r <= 6.4: m.box(x, 0, z, x, 1, z, c)
+    for k in range(6):
+        a = k * math.tau / 6
+        m.clear(round(6 + 4.4 * math.cos(a)), 0, round(6 + 4.4 * math.sin(a)))
+        m.clear(round(6 + 4.4 * math.cos(a)), 1, round(6 + 4.4 * math.sin(a)))
+    return m
+
+def scrap_sheet(kind):
+    # A torn-off strip of sheet steel, 1 voxel thick and 12 wide (x): bent in an arc, folded
+    # at a right angle, or corrugated.
+    if kind == 'curve':
+        pts = [(1 + 14 * (1 - math.cos(a)), 14 * math.sin(a)) for a in [i * (math.pi / 2) / 24 for i in range(25)]]
+    elif kind == 'fold':
+        pts = [(0, 0), (0, 16), (1, 18), (3, 19), (12, 19)]
+    else:
+        pts = [(2.0 + 2.0 * math.sin(z * math.tau / 8), z) for z in range(0, 33)]
+    ys = [p[0] for p in pts]; zs = [p[1] for p in pts]
+    m = Model(12, int(max(ys)) + 2, int(max(zs)) + 1)
+    c = m.color((148, 152, 150))                                                       # galvanized
+    for x in range(12):
+        for a, b in zip(pts, pts[1:]):
+            m.line((x, a[0], a[1]), (x, b[0], b[1]), c)
+    return m
+
+def scrap_elbow():
+    # A 90 degree pipe elbow lying flat: solid, the bore dark at both ends.
+    R, r = 7.0, 2.5
+    path = [(3.0, 0.0 + t) for t in [i * 0.25 for i in range(33)]]                  # along z
+    path += [(3.0 + R - R * math.cos(a), 8.0 + R * math.sin(a)) for a in [i * (math.pi / 2) / 40 for i in range(41)]]
+    path += [(10.0 + t, 15.0) for t in [i * 0.25 for i in range(33)]]               # along x
+    m = Model(19, 6, 19)
+    pipe, bore = m.color((115, 76, 51)), m.color(SCRAP_DARK)
+    for x in range(19):
+        for z in range(19):
+            near = min(math.hypot(x + 0.5 - px, z + 0.5 - pz) for px, pz in path)
+            for y in range(6):
+                d = math.hypot(near, y + 0.5 - 3.0)
+                if d <= r: m.set(x, y, z, pipe)
+    for (x, y, z) in list(m.cells):
+        if (z == 0 or x == 18) and math.hypot((x + 0.5 - 3.0) if z == 0 else (z + 0.5 - 15.0), y + 0.5 - 3.0) < 1.4:
+            m.set(x, y, z, bore)
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -1067,3 +1165,12 @@ for kind in ('bottom', 'mid', 'top', 'single'):
     ladder(kind).save(os.path.join(out, "ladder_%s.vox" % kind))
 caged_ladder(False).save(os.path.join(out, "ladder_cage.vox"))
 caged_ladder(True).save(os.path.join(out, "ladder_cage_top.vox"))
+scrap_rod().save(os.path.join(out, "scrap_rod.vox"))
+scrap_flat_bar().save(os.path.join(out, "scrap_flat_bar.vox"))
+scrap_angle().save(os.path.join(out, "scrap_angle.vox"))
+scrap_channel().save(os.path.join(out, "scrap_channel.vox"))
+scrap_spring().save(os.path.join(out, "scrap_spring.vox"))
+scrap_flange().save(os.path.join(out, "scrap_flange.vox"))
+for kind in ('curve', 'fold', 'corrugated'):
+    scrap_sheet(kind).save(os.path.join(out, "scrap_sheet_%s.vox" % kind))
+scrap_elbow().save(os.path.join(out, "scrap_elbow.vox"))

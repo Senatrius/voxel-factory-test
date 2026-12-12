@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://ch684fs345ajs"
+path="res://.godot/imported/scrap_sheet_curve.vox-df06baf2b97a38a6c8404869163e65e9.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_sheet_curve.vox"
+dest_files=["res://.godot/imported/scrap_sheet_curve.vox-df06baf2b97a38a6c8404869163e65e9.res"]
+
+[params]

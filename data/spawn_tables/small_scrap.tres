@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://curuo8mytpt13"]
+
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="1_entry"]
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="2_table"]
+[ext_resource type="Resource" uid="uid://8l2qrvm3qllm" path="res://data/props/scrap/rod.tres" id="p0"]
+[ext_resource type="Resource" uid="uid://m7ureoecr265" path="res://data/props/scrap/flat_bar.tres" id="p1"]
+[ext_resource type="Resource" uid="uid://4blnfck71kjq" path="res://data/props/scrap/angle.tres" id="p2"]
+[ext_resource type="Resource" uid="uid://do0ipus0biukr" path="res://data/props/scrap/channel.tres" id="p3"]
+[ext_resource type="Resource" uid="uid://dwaj6iix1g2m1" path="res://data/props/scrap/spring.tres" id="p4"]
+[ext_resource type="Resource" uid="uid://dhtdeeapcc46u" path="res://data/props/scrap/flange.tres" id="p5"]
+[ext_resource type="Resource" uid="uid://f0s4pk14elvl" path="res://data/props/scrap/sheet_curve.tres" id="p6"]
+[ext_resource type="Resource" uid="uid://d16cgdp02yti5" path="res://data/props/scrap/sheet_fold.tres" id="p7"]
+[ext_resource type="Resource" uid="uid://ch8fyxn5kosnc" path="res://data/props/scrap/sheet_corrugated.tres" id="p8"]
+[ext_resource type="Resource" uid="uid://bkoergk2gifiy" path="res://data/props/scrap/elbow.tres" id="p9"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("1_entry")
+preset = ExtResource("p0")
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("1_entry")
+preset = ExtResource("p1")
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("1_entry")
+preset = ExtResource("p2")
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("1_entry")
+preset = ExtResource("p3")
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("1_entry")
+preset = ExtResource("p4")
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("1_entry")
+preset = ExtResource("p5")
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("1_entry")
+preset = ExtResource("p6")
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("1_entry")
+preset = ExtResource("p7")
+
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("1_entry")
+preset = ExtResource("p8")
+
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("1_entry")
+preset = ExtResource("p9")
+
+[resource]
+script = ExtResource("2_table")
+entries = Array[ExtResource("1_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9")])

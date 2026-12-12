@@ -1,0 +1,13 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://mw1mosk787i3"
+path="res://.godot/imported/scrap_flat_bar.vox-25f2b4fd45691a67be998bb3bd51d997.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scrap_flat_bar.vox"
+dest_files=["res://.godot/imported/scrap_flat_bar.vox-25f2b4fd45691a67be998bb3bd51d997.res"]
+
+[params]
