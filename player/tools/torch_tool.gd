@@ -38,6 +38,9 @@ signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: 
 ## off.
 @export var screen_pointer: ScreenPointer
 
+## Put away (another tool is out): the torch doesn't fire.
+var holstered := false
+
 ## Current power, 0..1 (0 when not firing or nothing in range).
 var power := 0.0
 ## Status line for the HUD.
@@ -68,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	power = 0.0
 	var hit: Hit = null
 	var pointing := screen_pointer != null and screen_pointer.is_pointing()
-	if Input.is_action_pressed(InputActions.TORCH) and not pointing:
+	if Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered:
 		hit = _cast()
 		if hit == null:
 			hint = "Torch: nothing in range"

@@ -8,7 +8,8 @@ Godot 4.8, Forward+, Jolt Physics, GDScript.
 
 Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
-further), E to use things (switches, doors, the generator), F3 debug overlay, Esc quit. The
+further), E to use things (switches, doors, the generator), Tab scanner (R: next mode), F3
+debug overlay, Esc quit. The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
 scrolls. The terminal runs on the generator (buried cable through a junction box); its own
@@ -46,7 +47,7 @@ data/                  Content, as resources. No code.
   weathering/            Weathering styles.
   upgrades.tres          The upgrade catalog (order on the terminals).
 player/                Player scene and controller; tools/ holds the torch, grab, interact
-                       tool and screen pointer.
+                       tool, screen pointer and scanner/ (the scanner and its modes).
 world/                 Things in the world, one folder each: crucible/, parts_bin/,
                        junk_field/, slag/, power/ (device scenes), hazards/ (hazard scenes,
                        effects/ explosion and gas jet), environment/ (sky, light, floor shader),
@@ -120,6 +121,15 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   released. While pointing, the torch stays off and mouse look slows to
   `ScreenPointer.look_sensitivity` (inspector, on the player's ScreenPointer). The world keeps
   running; nothing pauses. The HUD only keeps the crosshair, hints and "+$" gains.
+- **The scanner** (Tab) is one tool with modes (R): each mode is a `ScannerMode` child of
+  `player/tools/scanner/scanner_tool.tscn` that builds its overlay in `_on_enter()` and removes
+  it in `_on_exit()`; the torch is put away while it is out. **Wires** draws every cable, buried
+  ones too, through walls and floors (`scan_line.gdshader`): blue with pulses running the way
+  power flows (`PowerGrid.get_wire_flow()`, worked out breadth-first from the sources), grey
+  and still when dead; device sockets light up when powered. **Components** boxes the
+  ScrapParts inside things within 8 m (`VoxelBody.get_part_bounds()`), green to red with
+  damage, grey when worthless, and labels those on the thing under the crosshair or close by
+  with condition and price; finds inside closed lockers and chests show too.
 - **Fixtures** the game can't do without (the workshop terminal and its doors, the starting
   generator, the junction box and armoured cable feeding the terminal) are `indestructible`
   presets: the torch doesn't light on them, blasts don't carve them and they can't be grabbed.
@@ -230,6 +240,12 @@ of buttons in content should only be rebuilt when what they show changes, never 
 on money changes, or a button can be replaced under the cursor in the middle of a click. The
 junk field won't drop junk within `fixture_clearance` of any fixed body, so consoles inside
 its ring stay clear.
+
+**A scanner mode.** Write a script extending `ScannerMode` (set `display_name`; build the
+overlay as children in `_on_enter()`, free it in `_on_exit()`, update it in `_process` while
+`is_showing()`), and add a node with it to `player/tools/scanner/scanner_tool.tscn`. Overlay
+materials should render on top (`depth_test_disabled`, additive) and cast no shadows; see
+`scan_line.gdshader` and `scan_box.gdshader` (per-instance colour with `instance uniform`).
 
 **An upgrade.** Add an `UpgradeDef` to `data/upgrades.tres` (it shows up on the terminal). If code
 needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with

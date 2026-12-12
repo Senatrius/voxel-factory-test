@@ -5,7 +5,10 @@ extends Node
 ## SNAP_DISTANCE of it, so a device knocked away from its wire loses power.
 ##
 ## Recomputed when something changes (mark_dirty) and a few times per second anyway, since
-## bodies move.
+## bodies move. Also knows which way power flows in each wire (get_wire_flow), for the scanner.
+
+## After each recompute.
+signal refreshed
 
 ## How far a wire end may be from a socket and still be plugged in (meters).
 const SNAP_DISTANCE := 0.1
@@ -13,6 +16,8 @@ const SNAP_DISTANCE := 0.1
 const REFRESH_INTERVAL := 0.25
 
 var _devices: Array[PowerDevice] = []
+## Per wire: 1 when power flows from its end 0 to its end 1, -1 the other way, 0 no power.
+var _flows: Dictionary[Wire, int] = {}
 var _wires: Array[Wire] = []
 var _dirty := true
 var _timer := 0.0
@@ -34,6 +39,7 @@ func register_wire(wire: Wire) -> void:
 
 
 func unregister_wire(wire: Wire) -> void:
+	_flows.erase(wire)
 	_wires.erase(wire)
 	mark_dirty()
 
@@ -43,6 +49,20 @@ func mark_dirty() -> void:
 
 
 ## The socket within SNAP_DISTANCE of a world point, or null.
+func get_wires() -> Array[Wire]:
+	return _wires.duplicate()
+
+
+func get_devices() -> Array[PowerDevice]:
+	return _devices.duplicate()
+
+
+## 1 when power flows from the wire's end 0 to its end 1, -1 the other way, 0 when it carries
+## none (cut, unplugged, or nothing upstream is feeding it).
+func get_wire_flow(wire: Wire) -> int:
+	return _flows.get(wire, 0)
+
+
 func socket_at(point: Vector3) -> PowerSocket:
 	var best: PowerSocket = null
 	var best_distance := SNAP_DISTANCE * SNAP_DISTANCE
@@ -78,25 +98,39 @@ func refresh() -> void:
 		if a != null and b != null:
 			_link(links, a, b)
 
-	var reached: Dictionary[PowerSocket, bool] = {}
+	# Breadth first from the sources, so each socket knows how many links it is from one: power
+	# in a wire flows from its nearer end to its further one.
+	var hops: Dictionary[PowerSocket, int] = {}
 	var queue: Array[PowerSocket] = []
 	for device in _devices:
 		if device.is_source():
 			for socket in device.sockets:
-				reached[socket] = true
+				hops[socket] = 0
 				queue.append(socket)
-	while not queue.is_empty():
-		var socket: PowerSocket = queue.pop_back()
+	var head := 0
+	while head < queue.size():
+		var socket := queue[head]
+		head += 1
 		for next: PowerSocket in links.get(socket, []):
-			if not reached.has(next):
-				reached[next] = true
+			if not hops.has(next):
+				hops[next] = hops[socket] + 1
 				queue.append(next)
+
+	_flows.clear()
+	for wire in _wires:
+		var a := socket_at(wire.get_end(0))
+		var b := socket_at(wire.get_end(1))
+		var flow := 0
+		if wire.conducts() and a != null and b != null and hops.has(a) and hops.has(b):
+			flow = 1 if hops[a] <= hops[b] else -1
+		_flows[wire] = flow
 
 	for device in _devices:
 		var fed := device.is_source()
 		for socket in device.sockets:
-			fed = fed or reached.has(socket)
+			fed = fed or hops.has(socket)
 		device.set_powered(fed and device.is_working())
+	refreshed.emit()
 
 
 static func _link(links: Dictionary[PowerSocket, Array], a: PowerSocket, b: PowerSocket) -> void:

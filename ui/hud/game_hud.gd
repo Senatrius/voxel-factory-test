@@ -17,6 +17,7 @@ var _recent_timer := 0.0
 @onready var _crosshair: Label = %Crosshair
 @onready var _target: Label = %Target
 @onready var _hint: Label = %Hint
+@onready var _scanner: Label = %Scanner
 
 
 func _ready() -> void:
@@ -31,6 +32,15 @@ func _process(delta: float) -> void:
 	_crosshair.visible = not pointing
 	_target.text = "" if pointing else _describe_target()
 	_hint.text = _current_hint()
+	_update_scanner()
+
+
+func _update_scanner() -> void:
+	var scanner := _player.scanner if _player != null else null
+	_scanner.visible = scanner != null and scanner.active
+	if _scanner.visible:
+		var mode := scanner.get_mode()
+		_scanner.text = "SCANNER  ·  %s      R next mode   Tab put away" % (mode.display_name.to_upper() if mode != null else "-")
 
 
 func _on_earned(amount: float, _world_position: Vector3) -> void:

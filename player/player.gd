@@ -1,8 +1,8 @@
 class_name Player
 extends CharacterBody3D
 ## First-person player: walking, running, jumping, mouse look and head bob. The tools under the
-## camera (TorchTool, GrabTool, InteractTool, ScreenPointer) do the work; other systems find the
-## player through GROUP.
+## camera (TorchTool, GrabTool, InteractTool, ScreenPointer, ScannerTool) do the work; other
+## systems find the player through GROUP. The torch is put away while the scanner is out.
 ## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
 ## camera (add_shake) and push the player (knockback).
 
@@ -46,12 +46,14 @@ var _knockback := Vector3.ZERO
 @onready var grab: GrabTool = $Head/Eyes/Camera3D/GrabTool
 @onready var interact: InteractTool = $Head/Eyes/Camera3D/InteractTool
 @onready var pointer: ScreenPointer = $Head/Eyes/Camera3D/ScreenPointer
+@onready var scanner: ScannerTool = $Head/Eyes/Camera3D/ScannerTool
 @onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
 @onready var _eyes: Node3D = $Head/Eyes
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	scanner.toggled.connect(func(active: bool) -> void: torch.holstered = active)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	camera.fov = FOV
 

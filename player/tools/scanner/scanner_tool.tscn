@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://c0idcd472csj2"]
+
+[ext_resource type="Script" uid="uid://dpgisdkgy2sab" path="res://player/tools/scanner/scanner_tool.gd" id="1_tool"]
+[ext_resource type="Script" uid="uid://b1tg5ynm4b7il" path="res://player/tools/scanner/wire_scan_mode.gd" id="2_wires"]
+[ext_resource type="Script" uid="uid://b0j3rc2o0mwuo" path="res://player/tools/scanner/component_scan_mode.gd" id="3_parts"]
+
+[node name="ScannerTool" type="Node3D" unique_id=178408404]
+script = ExtResource("1_tool")
+
+[node name="Wires" type="Node3D" parent="." unique_id=118457159]
+script = ExtResource("2_wires")
+display_name = "Wires"
+
+[node name="Components" type="Node3D" parent="." unique_id=1166474455]
+script = ExtResource("3_parts")
+display_name = "Components"

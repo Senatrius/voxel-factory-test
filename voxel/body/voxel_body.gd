@@ -124,6 +124,9 @@ var _coarse_counts := PackedByteArray()
 ## Solid voxels per material slot and per part slot (see VoxelTags).
 var _material_counts := PackedInt32Array()
 var _part_counts := PackedInt32Array()
+## get_part_bounds() cache and the solid_count it was made at (-1: none yet).
+var _part_bounds: Dictionary[int, AABB] = {}
+var _part_bounds_count := -1
 ## Sum of solid cell coordinates, for the center of mass.
 var _sum := Vector3i.ZERO
 var _tables_ready := false
@@ -352,6 +355,36 @@ func get_part_integrity(slot: int) -> float:
 	if tags == null or slot <= 0 or slot >= tags.parts.size() or tags.part_original[slot] == 0:
 		return 0.0
 	return float(_part_counts[slot]) / float(tags.part_original[slot])
+
+
+## Where each part's voxels are, as boxes in the body's local space (meters), keyed by part
+## slot; only parts that still have voxels. Worked out on first use and kept until the body
+## changes (for a scanner showing parts inside things).
+func get_part_bounds() -> Dictionary[int, AABB]:
+	if _part_bounds_count == solid_count:
+		return _part_bounds
+	_part_bounds_count = solid_count
+	_part_bounds = {}
+	if tags == null or grid == null or grid.parts.is_empty():
+		return _part_bounds
+	var low: Dictionary[int, Vector3i] = {}
+	var high: Dictionary[int, Vector3i] = {}
+	var parts := grid.parts
+	var cells := grid.cells
+	for i in parts.size():
+		var slot := parts[i]
+		if slot == 0 or cells[i] == VoxelGrid.EMPTY:
+			continue
+		var p := grid.position_of(i)
+		if low.has(slot):
+			low[slot] = low[slot].min(p)
+			high[slot] = high[slot].max(p)
+		else:
+			low[slot] = p
+			high[slot] = p
+	for slot in low:
+		_part_bounds[slot] = AABB(Vector3(low[slot]) * voxel_size, Vector3(high[slot] - low[slot] + Vector3i.ONE) * voxel_size)
+	return _part_bounds
 
 
 ## Indices of chunks that still hold voxels.

@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://hye836stqax2" path="res://player/tools/interact_tool.gd" id="4_yw30f"]
 [ext_resource type="Script" uid="uid://brm2jle4qkpus" path="res://player/camera_shake.gd" id="5_qjkh3"]
 [ext_resource type="Script" uid="uid://i0ajdd8dnqjs" path="res://player/tools/screen_pointer.gd" id="6_pointer"]
+[ext_resource type="PackedScene" uid="uid://c0idcd472csj2" path="res://player/tools/scanner/scanner_tool.tscn" id="7_scanner"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -51,6 +52,8 @@ ignore = NodePath("../../../..")
 script = ExtResource("6_pointer")
 ignore = NodePath("../../../..")
 grab = NodePath("../GrabTool")
+
+[node name="ScannerTool" parent="Head/Eyes/Camera3D" unique_id=1573934805 instance=ExtResource("7_scanner")]
 
 [node name="CameraShake" type="Node" parent="Head/Eyes/Camera3D" unique_id=594955102]
 script = ExtResource("5_qjkh3")

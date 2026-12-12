@@ -150,6 +150,8 @@ two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
 - `apply_bath_heat` moves each voxel's heat towards a target set by its height relative to the
   bath surface (see `VoxelBath`).
 - `heat_resistance` (per body) and `heat_resistance_multiplier` (per material) slow both.
+- `get_part_bounds()` gives each part's voxels as a box in the body's space (cached until the
+  body changes), for tools that show parts inside things.
 - `indestructible` bodies (set on the preset) ignore all of it: `apply_heat`, `apply_heat_sphere`,
   `apply_bath_heat` and `carve_sphere` do nothing to them. For fixtures a game can't lose.
 - `VoxelHeatField.get_chunk_peak(ci)` is the heat of the hottest voxel in a chunk (tracked as

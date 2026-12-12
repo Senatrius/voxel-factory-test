@@ -17,6 +17,10 @@ const INTERACT := &"interact"
 ## Mouse wheel: move a held thing closer or further away.
 const HOLD_CLOSER := &"hold_closer"
 const HOLD_FURTHER := &"hold_further"
+## Tab: take out or put away the scanner.
+const SCANNER := &"scanner"
+## R: the scanner's next mode.
+const SCANNER_MODE := &"scanner_mode"
 ## F3: developer overlay.
 const DEBUG := &"debug"
 const CANCEL := &"ui_cancel"
