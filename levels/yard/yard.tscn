@@ -49,6 +49,8 @@
 [ext_resource type="Resource" uid="uid://dcs54uj7bmicc" path="res://data/props/kit/column.tres" id="kit_column"]
 [ext_resource type="Resource" uid="uid://66xy2xkpxs7d" path="res://data/props/kit/column_base.tres" id="kit_column_base"]
 [ext_resource type="Resource" uid="uid://bcl562peba8gu" path="res://data/props/kit/ladder_bottom.tres" id="kit_ladder_bottom"]
+[ext_resource type="Resource" uid="uid://o81d75xh1n81" path="res://data/props/kit/ladder_cage.tres" id="kit_ladder_cage"]
+[ext_resource type="Resource" uid="uid://d2t6dnxqna45w" path="res://data/props/kit/ladder_cage_top.tres" id="kit_ladder_cage_top"]
 [ext_resource type="Resource" uid="uid://b5xkcn0g3p511" path="res://data/props/kit/ladder_mid.tres" id="kit_ladder_mid"]
 [ext_resource type="Resource" uid="uid://dkk7j5hjtgalc" path="res://data/props/kit/ladder_top.tres" id="kit_ladder_top"]
 [ext_resource type="Resource" uid="uid://bey7ehtu7tqp7" path="res://data/props/kit/stairs_bottom.tres" id="kit_stairs_bottom"]
@@ -745,5 +747,313 @@ pivot = 3
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 2, 16.5)
 script = ExtResource("2_spawner")
 preset = ExtResource("kit_ladder_top")
+anchored = true
+pivot = 3
+
+[node name="TowerEnd" type="Marker3D" parent="Walkways" unique_id=64177523]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -13.5, 6, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_catwalk_end")
+anchored = true
+pivot = 3
+
+[node name="TowerLanding" type="Marker3D" parent="Walkways" unique_id=734568799]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.5, 6, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_catwalk_ladder")
+anchored = true
+pivot = 3
+
+[node name="TowerLadder0" type="Marker3D" parent="Walkways" unique_id=940997]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 0, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_bottom")
+anchored = true
+pivot = 3
+
+[node name="TowerLadder1" type="Marker3D" parent="Walkways" unique_id=937972463]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 1, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_mid")
+anchored = true
+pivot = 3
+
+[node name="TowerLadder2" type="Marker3D" parent="Walkways" unique_id=1454285965]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 2, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_cage")
+anchored = true
+pivot = 3
+
+[node name="TowerLadder3" type="Marker3D" parent="Walkways" unique_id=1711299139]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 3, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_cage")
+anchored = true
+pivot = 3
+
+[node name="TowerLadder4" type="Marker3D" parent="Walkways" unique_id=1379593744]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 4, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_cage")
+anchored = true
+pivot = 3
+
+[node name="TowerLadder5" type="Marker3D" parent="Walkways" unique_id=1190636463]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 5, 13)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_ladder_cage_top")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn0Base" type="Marker3D" parent="Walkways" unique_id=1307149245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn0_0" type="Marker3D" parent="Walkways" unique_id=909119804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn0_1" type="Marker3D" parent="Walkways" unique_id=1650256076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn0_2" type="Marker3D" parent="Walkways" unique_id=55283609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn0_3" type="Marker3D" parent="Walkways" unique_id=1302026467]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 3.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn0_4" type="Marker3D" parent="Walkways" unique_id=1361473114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 4.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn1Base" type="Marker3D" parent="Walkways" unique_id=1202536589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn1_0" type="Marker3D" parent="Walkways" unique_id=2122696159]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn1_1" type="Marker3D" parent="Walkways" unique_id=478337870]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn1_2" type="Marker3D" parent="Walkways" unique_id=515948874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn1_3" type="Marker3D" parent="Walkways" unique_id=84185095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 3.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn1_4" type="Marker3D" parent="Walkways" unique_id=93531538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 4.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn2Base" type="Marker3D" parent="Walkways" unique_id=1099344907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn2_0" type="Marker3D" parent="Walkways" unique_id=883712386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn2_1" type="Marker3D" parent="Walkways" unique_id=884189138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn2_2" type="Marker3D" parent="Walkways" unique_id=474204768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn2_3" type="Marker3D" parent="Walkways" unique_id=464413044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 3.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn2_4" type="Marker3D" parent="Walkways" unique_id=1934630001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 4.84, 12.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn3Base" type="Marker3D" parent="Walkways" unique_id=292509303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn3_0" type="Marker3D" parent="Walkways" unique_id=256531280]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn3_1" type="Marker3D" parent="Walkways" unique_id=1258105897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn3_2" type="Marker3D" parent="Walkways" unique_id=604581955]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn3_3" type="Marker3D" parent="Walkways" unique_id=1846400206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 3.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn3_4" type="Marker3D" parent="Walkways" unique_id=1866053766]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 4.84, 13.5)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn4Base" type="Marker3D" parent="Walkways" unique_id=1666622154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0, 12.62)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn4_0" type="Marker3D" parent="Walkways" unique_id=930436720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0.84, 12.62)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn4_1" type="Marker3D" parent="Walkways" unique_id=2035789463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 1.84, 12.62)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn4_2" type="Marker3D" parent="Walkways" unique_id=1013536741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 2.84, 12.62)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn4_3" type="Marker3D" parent="Walkways" unique_id=67009266]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 3.84, 12.62)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn4_4" type="Marker3D" parent="Walkways" unique_id=376286086]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 4.84, 12.62)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn5Base" type="Marker3D" parent="Walkways" unique_id=617486638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0, 13.38)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column_base")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn5_0" type="Marker3D" parent="Walkways" unique_id=117423971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0.84, 13.38)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn5_1" type="Marker3D" parent="Walkways" unique_id=1349841432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 1.84, 13.38)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn5_2" type="Marker3D" parent="Walkways" unique_id=975087794]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 2.84, 13.38)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn5_3" type="Marker3D" parent="Walkways" unique_id=1754821049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 3.84, 13.38)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
+anchored = true
+pivot = 3
+
+[node name="TowerColumn5_4" type="Marker3D" parent="Walkways" unique_id=2051241192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 4.84, 13.38)
+script = ExtResource("2_spawner")
+preset = ExtResource("kit_column")
 anchored = true
 pivot = 3

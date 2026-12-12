@@ -971,6 +971,39 @@ def ladder(kind):
         m.box(2, y, 7, 23, y + 1, 8, rung)
     return m
 
+def caged_ladder(top):
+    # A ladder piece in a safety cage, for tall ladders (start the cage 2 m or more up, on plain
+    # pieces). The same ladder as ladder() (centred on x = 24 instead of 13) with a hoop at the
+    # bottom of each metre and five straps up the cage. Inside it clears the player's capsule held
+    # on the climb line (0.62 m out from the wall) by about 2 cm; it is open towards the wall, so
+    # stepping off onto a landing is unhindered. top: the ladder's top piece (rails on above the
+    # landing, a hoop at the landing and one at the top).
+    m = Model(48, 105 if top else 50, 55)
+    rail, rung, bracket, cage = (m.color(c) for c in [KIT_RAIL, KIT_DECK, KIT_FRAME, KIT_RAIL])
+    height = 102 if top else 50
+    for x0 in (11, 35):
+        m.box(x0, 0, 6, x0 + 1, height - 1, 8, rail)
+        m.box(x0, 23, 0, x0 + 1, 25, 5, bracket)
+        m.box(x0 - 1, 21, 0, x0 + 2, 27, 0, bracket)
+        if top:
+            m.box(x0, 101, 0, x0 + 1, 102, 8, rail)
+            m.box(x0, 46, 0, x0 + 1, 47, 5, bracket)
+    for y in LADDER_RUNGS:
+        m.box(13, y, 7, 34, y + 1, 8, rung)
+    def hoop(y):
+        m.box(1, y, 6, 10, y + 1, 7, cage); m.box(37, y, 6, 46, y + 1, 7, cage)      # out from the rails
+        m.box(0, y, 6, 1, y + 1, 49, cage); m.box(46, y, 6, 47, y + 1, 49, cage)    # sides
+        m.box(5, y, 53, 42, y + 1, 54, cage)                                          # front
+        for k in range(5):                                                            # rounded corners
+            m.box(1 + k, y, 49 + k, 2 + k, y + 1, 49 + k, cage)
+            m.box(45 - k, y, 49 + k, 46 - k, y + 1, 49 + k, cage)
+    hoops = (0, 50, 100) if top else (0,)
+    for y in hoops: hoop(y)
+    strap_top = 101 if top else 49
+    for (x0, z0) in ((0, 28), (46, 28), (10, 53), (23, 53), (36, 53)):
+        m.box(x0, 0, z0, x0 + 1, strap_top, z0 + 1, cage)
+    return m
+
 def column():
     # A 1 m segment of square steel column (8 cm); stacks on a column base.
     m = Model(4, 50, 4)
@@ -1032,3 +1065,5 @@ column_base().save(os.path.join(out, "column_base.vox"))
 catwalk(('-x', '+x', '+z'), ladder_gap=True).save(os.path.join(out, "catwalk_ladder.vox"))
 for kind in ('bottom', 'mid', 'top', 'single'):
     ladder(kind).save(os.path.join(out, "ladder_%s.vox" % kind))
+caged_ladder(False).save(os.path.join(out, "ladder_cage.vox"))
+caged_ladder(True).save(os.path.join(out, "ladder_cage_top.vox"))

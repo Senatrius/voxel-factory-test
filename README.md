@@ -109,6 +109,8 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   for what just let go). On a loose prop a shut door is merged into the prop's body (no joint):
   E splits it off and opens it, and once shut and still it goes back (`VoxelBody.absorb`).
   Fixed props (the terminal, consoles, the fence) keep the joint.
+- **Player controller:** `floor_block_on_wall` is off on the player: on, it now and then stopped
+  the player dead walking up a stair ramp (about half the climbs of a 3 m flight).
 - **Jolt settings** (Project Settings > Physics > Jolt Physics 3D): `penetration_slop` 5 mm
   (default 2 cm, more than a 1 cm panel is thick: thin pieces sank into what they landed on
   and hung there) and 4 `position_steps` (default 2). Keep the slop below the thinnest thing.
@@ -242,6 +244,10 @@ at 90 degrees. See the yard's `Walkways` node.
   tile with a gap in its +Z railing) with the ladder's wall line on the tile's +Z edge, the top
   piece 1 m under the deck (origin = tile centre + (0, -1, 0.5)). A ladder without a top piece
   can be climbed too (a tank, a tower): the climber stops a metre below its top.
+- Safety cage: `ladder_cage` (tiles) and `ladder_cage_top`, the same ladder (origin at the
+  bottom centre of the wall line too) inside hoops and straps that clear the player's capsule on
+  the climb line; open towards the wall, so stepping off works the same. Start the cage 2 m or
+  more up on plain pieces, as on the yard's 6 m lookout.
 - Climbing (`LadderClimber` on the player; `LadderFeature` gives each piece a `LadderSegment`:
   the line the climber's feet follow, its stretch and, on a top piece, where they step off; pieces
   on the same line join into one ladder): walk into a ladder facing it with W, or E on its rungs;

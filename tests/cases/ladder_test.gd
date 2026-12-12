@@ -4,7 +4,9 @@ extends TestCase
 ## up with W, stepping off onto the landing at the top; "[E] Climb down" from the landing and S
 ## down to the floor, stepping off; jump lets go; walking backwards into one doesn't grab it;
 ## something held drops; hands are put away while climbing; a ladder without a landing stops
-## the climber below its top; a blocked landing keeps them on the ladder; a blast knocks them off.
+## the climber below its top; a blocked landing keeps them on the ladder; a blast knocks them off;
+## the 6 m caged ladder up the yard's lookout goes all the way up and down without the cage
+## getting in the way.
 
 ## The yard's ladder: its foot (wall side) and the landing it leads to.
 const LADDER := Vector3(-17.0, 0.0, 16.5)
@@ -28,6 +30,7 @@ func run() -> void:
 	await no_landing()
 	await blocked()
 	await knocked_off()
+	await tower()
 
 
 func stand(at: Vector3, yaw: float) -> void:
@@ -184,6 +187,49 @@ func knocked_off() -> void:
 	check(not player.climber.is_active(), "a blast's knockback knocks the climber off")
 	press(InputActions.MOVE_FORWARD, false)
 	await frames(90)
+
+
+## The lookout: plain pieces to 2 m, caged above, up the east side (+X) to a deck at 6 m.
+func tower() -> void:
+	var line := Vector3(-11.38, 0.0, 13.0)
+	var exit := Vector3(-12.5, 6.0, 13.0)
+	await stand(line + Vector3(1.2, 0.05, 0.0), PI / 2.0)
+	press(InputActions.MOVE_FORWARD, true)
+	var off_line := 0.0
+	var off_at := -1.0
+	var climbed := false
+	for i in 8 * 60:
+		await frames(1)
+		if player.climber.is_climbing():
+			climbed = true
+			off_line = maxf(off_line, Vector2(player.global_position.x - line.x, player.global_position.z - line.z).length())
+		elif climbed and not player.climber.is_active():
+			off_at = i / 60.0
+			break
+	press(InputActions.MOVE_FORWARD, false)
+	await frames(20)
+	var at := player.global_position
+	note("6 m caged ladder: up and off after %.2f s at %s, strayed %.3f m" % [off_at, at.snapped(Vector3.ONE * 0.01), off_line])
+	check(off_at > 0.0 and absf(at.y - exit.y) < 0.03 and Vector2(at.x - exit.x, at.z - exit.z).length() < 0.15 and off_line < 0.03,
+			"up the 6 m caged ladder onto the lookout, the cage never in the way")
+	# And back down.
+	await stand(exit + Vector3(-0.3, 0.05, 0.0), -PI / 2.0)
+	var top_segment := _segment_near(Vector3(-12.0, 5.0, 13.0))
+	player.head.look_at(top_segment.down_handle.global_position)
+	await frames(3)
+	await tap(InputActions.INTERACT)
+	await frames(50)
+	press(InputActions.MOVE_BACK, true)
+	var down_at := -1.0
+	for i in 8 * 60:
+		await frames(1)
+		if not player.climber.is_active():
+			down_at = i / 60.0
+			break
+	press(InputActions.MOVE_BACK, false)
+	await frames(20)
+	note("and down in %.2f s" % down_at)
+	check(down_at > 0.0 and absf(player.global_position.y) < 0.03, "and back down to the floor")
 
 
 func _segment_near(point: Vector3) -> LadderSegment:

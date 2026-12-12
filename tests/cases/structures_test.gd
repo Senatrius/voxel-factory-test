@@ -146,7 +146,9 @@ func _fence() -> void:
 		await frames(150)
 	check(absf(hinge.get_angle()) < deg_to_rad(2.0), "once clear, the gate closes")
 
-	# Saw off the gate's post: its foot and the panel next to it.
+	# Saw off the gate's post: its foot and the panel next to it. The player steps well away
+	# first: the post and gate fall towards where they stood, and would come to rest on them.
+	player.global_position = Vector3(0.0, 0.05, 15.0)
 	var vs := fence.voxel_size
 	for y in 6:
 		fence.carve_sphere(fence.to_global(Vector3(159.0, y, 3.0) * vs), 0.05)
@@ -162,5 +164,7 @@ func _fence() -> void:
 	var follows := post.global_basis.y.dot(hinge.door.global_basis.y)
 	note("post fell to up %s; gate at %.0f deg, turned with the post %.3f, hinge error %.2f m" % [
 			post.global_basis.y.snapped(Vector3.ONE * 0.01), rad_to_deg(hinge.get_angle()), follows, hinge.get_hinge_error()])
-	check(post.global_basis.y.y < 0.7 and hinge.is_attached() and follows > 0.95 and hinge.get_hinge_error() < 0.5,
+	# How far over it ends up is chance: sometimes it lies flat, sometimes the gate lands first
+	# and props it up at 30-40 degrees. Either way the gate must have turned with it.
+	check(post.global_basis.y.y < 0.9 and hinge.is_attached() and follows > 0.95 and hinge.get_hinge_error() < 0.5,
 			"knocked over, the post falls with the gate still hung on it")

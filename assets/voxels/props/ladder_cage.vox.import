@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dvokvrm2u0f4s"
+path="res://.godot/imported/ladder_cage.vox-8e47328bbe18ee711fbde85a7ffb40d3.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/ladder_cage.vox"
+dest_files=["res://.godot/imported/ladder_cage.vox-8e47328bbe18ee711fbde85a7ffb40d3.res"]
+
+[params]
+

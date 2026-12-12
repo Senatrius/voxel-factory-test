@@ -18,6 +18,7 @@ func run() -> void:
 	await frames(10)
 	alignment()
 	await walk_up_and_down()
+	await no_stalls()
 	await drop_on_stairs()
 	indestructible()
 
@@ -96,6 +97,35 @@ func walk_up_and_down() -> void:
 	check(absf(player.global_position.y) < 0.05 and player.global_position.z < FLIGHT.z - 0.5, "and walks back down")
 	# Walking at 3 m/s down a 34 degree ramp drops 2 m/s; falling off would be far faster.
 	check(fastest_fall > -3.0, "following the stairs, not falling")
+	player.global_position = Vector3(0.0, 0.05, 15.0)
+
+
+## Walking up the 3 m flight a few ways (a little to the side, a little askew): the player
+## never stops dead on the way. With the controller's floor_block_on_wall on, about half the
+## climbs stalled somewhere on the ramp until the player backed off.
+func no_stalls() -> void:
+	var stalls := PackedStringArray()
+	var offsets := [Vector2(0.0, 0.0), Vector2(0.04, 0.08), Vector2(-0.05, -0.06), Vector2(0.02, -0.1), Vector2(-0.03, 0.11), Vector2(0.06, 0.03)]
+	for offset: Vector2 in offsets:
+		player.global_position = FLIGHT + Vector3(offset.x, 0.05, -1.0)
+		player.rotation = Vector3(0.0, PI + offset.y, 0.0)
+		player.velocity = Vector3.ZERO
+		await frames(10)
+		press(InputActions.MOVE_FORWARD, true)
+		var slow := 0
+		for i in 5 * 60:
+			await frames(1)
+			var p := player.global_position
+			var flat := Vector2(player.get_real_velocity().x, player.get_real_velocity().z).length()
+			slow = slow + 1 if i > 15 and flat < 0.5 and p.z < FLIGHT.z + 4.5 else 0
+			if slow == 6:
+				stalls.append("at %.2f m up" % p.y)
+			if p.z > FLIGHT.z + 5.0:
+				break
+		press(InputActions.MOVE_FORWARD, false)
+		await frames(5)
+	note("%d climbs, stalls: %s" % [offsets.size(), ", ".join(stalls) if not stalls.is_empty() else "none"])
+	check(stalls.is_empty(), "walking up the flight never stops dead")
 	player.global_position = Vector3(0.0, 0.05, 15.0)
 
 

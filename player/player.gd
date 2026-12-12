@@ -6,6 +6,8 @@ extends CharacterBody3D
 ## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
 ## camera (add_shake) and push the player (knockback, which also knocks them off a ladder).
 ## On a ladder the LadderClimber moves the player instead, and the torch and grab are put away.
+## floor_block_on_wall is off (in the scene): on, the controller now and then stopped dead
+## walking up a stair ramp (about half the climbs of a 3 m flight), touching nothing else.
 
 enum State { IDLE, WALKING, RUNNING, AIR, CLIMBING }
 

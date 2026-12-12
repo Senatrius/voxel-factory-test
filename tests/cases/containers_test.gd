@@ -100,7 +100,17 @@ func drop_in() -> void:
 
 ## Grabbing, cutting next to and editing an item let it go.
 func releases() -> void:
+	# Enough things inside for sure (the chest's table can roll empty).
+	var preset: ScrapPreset = load(CHEST)
+	var contents: ContentsFeature
+	for feature in preset.features:
+		if feature is ContentsFeature:
+			contents = feature
+	var table := contents.table
+	contents.table = table.duplicate()
+	contents.table.empty_chance = 0.0
 	var chest := await spawn_clear(CHEST, Vector3(4.0, 0.02, -12.0))
+	contents.table = table
 	await frames(20)
 	var holder := chest.get_node("Contents") as ContainerContents
 	var items := holder.get_items()
