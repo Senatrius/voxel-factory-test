@@ -104,6 +104,8 @@ func _near_fixture(spot: Vector3) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (fixture_clearance + 0.05))
+	# Cables don't count: junk may lie across them (nothing collides with them).
+	query.collision_mask = PhysicsLayers.WORLD
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var body := hit.collider as VoxelBody
 		if body != null and body.freeze:

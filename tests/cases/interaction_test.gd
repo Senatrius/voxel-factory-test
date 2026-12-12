@@ -101,8 +101,9 @@ func _power() -> void:
 
 	# Cut the cable between the two lamps: the far lamp goes dark, the near one stays lit.
 	var cable := power.get_node("CableLampLamp") as Wire
-	var middle := cable.global_transform * cable.curve.sample_baked(cable.curve.get_baked_length() * 0.5)
-	cable.body.carve_sphere(middle, 0.05)
+	var middle := cable.get_route_point(0.5)
+	for run in cable.get_bodies():
+		run.carve_sphere(middle, 0.05)
 	await frames(10)
 	var lit := []
 	for lamp in lamps:

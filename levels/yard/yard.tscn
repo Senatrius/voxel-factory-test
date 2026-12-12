@@ -52,49 +52,49 @@ size = Vector3(40, 1, 40)
 
 [sub_resource type="Curve3D" id="Curve3D_i3n1b"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21000002, 0.03, 5.6400003, -0.23499998, 0, 0.29250002, 0.23499998, 0, -0.29250002, 0.93, 0.03, 5.405, 0, 0, 0, 0, 0, 0, 1.15, 0.03, 4.4700003),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 1.15, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 1.15, 0.03, 4.47),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
 
 [sub_resource type="Curve3D" id="Curve3D_tvg7o"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 1.25, 0.03, 4.4700003, 0.39536074, 0, 1.176242, -0.39536074, 0, -1.176242, 0.15927851, 0.03, 2.1175163, 0, 0, 0, 0, 0, 0, -0.33144298, 0.03, -0.23496756),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 1.25, 0.03, 4.47, 0, 0, 0, 0, 0, 0, -0.331, 0.03, 4.47, 0, 0, 0, 0, 0, 0, -0.331, 0.03, -0.235),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
 
 [sub_resource type="Curve3D" id="Curve3D_w5dan"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.28904945, 0.03, -0.3028114, -1.4465144, 0, -0.05186821, 1.4465144, 0, 0.05186821, 2.603979, 0.03, -0.649075, 0, 0, 0, 0, 0, 0, 5.497008, 0.03, -0.09533857),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.289, 0.03, -0.303, 0, 0, 0, 0, 0, 0, 5.497, 0.03, -0.303, 0, 0, 0, 0, 0, 0, 5.497, 0.03, -0.095),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
 
 [sub_resource type="Curve3D" id="Curve3D_terminal_feed_a"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 2.6, 0.03, 6.1, 0, 0, 0, 0, 0, 0, 5.13, 0.03, 6.4),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 0.21, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.13, 0.03, 6.4),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
 
 [sub_resource type="Curve3D" id="Curve3D_terminal_feed_b"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.37, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.62, 0.03, 2.8, 0, 0, 0, 0, 0, 0, 5.84, 0.03, -0.7, 0, 0, 0, 0, 0, 0, 5.87, 0.12, -0.905),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.37, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.37, 0.03, 0.4, 0, 0, 0, 0, 0, 0, 5.87, 0.03, 0.4, 0, 0, 0, 0, 0, 0, 5.87, 0.03, -0.905, 0, 0, 0, 0, 0, 0, 5.87, 0.12, -0.905),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_bin_console_feed"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.25, 0.03, 6.32, 0, 0, 0, 0, 0, 0, 5.25, 0.03, 3.092, 0, 0, 0, 0, 0, 0, 5.171, 0.03, 3.092, 0, 0, 0, 0, 0, 0, 5.171, 0.13, 3.092),
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
 
-[sub_resource type="Curve3D" id="Curve3D_bin_console_feed"]
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.25, 0.03, 6.32, 0, 0, 0, 0, 0, 0, 5.21, 0.03, 3.45, 0, 0, 0, 0, 0, 0, 5.171, 0.13, 3.092),
-"tilts": PackedFloat32Array(0, 0, 0)
-}
-point_count = 3
-
 [sub_resource type="Curve3D" id="Curve3D_crucible_console_feed"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4.682, 0.13, 3.27, 0, 0, 0, 0, 0, 0, 4.7, 0.03, 3, 0, 0, 0, 0, 0, 0, 4.45, 0.03, 2.7, 0, 0, 0, 0, 0, 0, 3.75, 0.03, 1.45, 0, 0, 0, 0, 0, 0, 3.61, 0.13, 1.29),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4.682, 0.13, 3.27, 0, 0, 0, 0, 0, 0, 4.682, 0.03, 3.27, 0, 0, 0, 0, 0, 0, 4.682, 0.03, 1.29, 0, 0, 0, 0, 0, 0, 3.61, 0.03, 1.29, 0, 0, 0, 0, 0, 0, 3.61, 0.13, 1.29),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5

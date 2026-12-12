@@ -1,0 +1,12 @@
+class_name PhysicsLayers
+extends RefCounted
+## Physics layer bits (Project Settings > Layer Names > 3D Physics), so code doesn't use bare
+## numbers.
+
+## Floors, walls, props, loose pieces: everything that collides.
+const WORLD := 1
+## Anchored cable runs: nothing collides with them (the player, props and other cables pass
+## through), but the torch and grab rays see them so they can be cut.
+const CABLES := 4
+## The hit areas of WorldScreens, only for the ScreenPointer's ray.
+const SCREENS := 128

@@ -90,6 +90,8 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   its part value, e.g. a wad of cash), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
   E), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
+- **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1, `CABLES`
+  3, `SCREENS` 8); use the constants, not numbers.
 - **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
   player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`. Give a
   small control on a big body a `reach` (meters), so it is only offered when the crosshair hits
@@ -182,13 +184,18 @@ model's minimum corner), set its `part`, a `BlastDef` from `data/blasts/` (or a 
 optionally a warning effect node. Attach it with an `AttachSceneFeature`. See
 `world/hazards/`. The HUD marks objects with a live hazard as "explosive!".
 
-**A cable.** Add a `Wire` (a Path3D) to the level and draw it with its first and last points on
-sockets (within 10 cm). It uses `data/props/cable.tres` unless you give it another preset with
-a `VoxelPathSource`. Keep single cables to a few meters; long runs cost memory because the
-cable's grid spans its whole bounding box. Straight runs along an axis are cheap however long;
-to turn a corner, end the cable on a junction box (`data/props/junction_box.tres`, two sockets)
-and start the next one there. Lines the game can't do without (the terminal's feed) use
-`data/props/armoured_cable.tres`, which is indestructible.
+**A cable.** Add a `Wire` (a Path3D) to the level with its first and last points on sockets
+(within 10 cm). Cables run in straight lines with 90 degree turns: between two points that don't
+line up on one axis the wire adds the corner itself, moving along the axes in `corner_order`
+(X then Z then up, by default); place a point at each turn you want, e.g. one at the foot and
+one at the top of a wall. Handles are ignored. The editor draws the routed cable in orange.
+Each straight run is its own thin body, so long cables are cheap; nothing collides with them
+(physics layer "cables"), only the torch and grab see them, and pieces cut loose fall as
+scrap. It uses `data/props/cable.tres` unless you give it another preset with a
+`VoxelPathSource`; vital lines can use `data/props/armoured_cable.tres` (indestructible). Use a
+junction box (`data/props/junction_box.tres`, three sockets) where a line splits. A wire
+reports its route (`get_route()`), runs (`get_bodies()`) and whether it conducts, for tools
+like a future scanner.
 
 **A screen.** Make the content as a normal Control scene (its root fills the screen; lay it out
 for the screen's `resolution`, 800x600 by default, with text about 20 px and up). Make a scene

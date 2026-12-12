@@ -193,6 +193,7 @@ func fixtures() -> void:
 			"the generator and the junction box are indestructible")
 	for name in ["CableGeneratorJunction", "CableJunctionTerminal"]:
 		var wire := level.find_child(name, true, false) as Wire
-		var middle := wire.global_transform * wire.curve.sample_baked(wire.curve.get_baked_length() * 0.5)
-		check(wire.body.indestructible and wire.body.carve_sphere(middle, 0.1) == 0 and wire.conducts(),
+		var middle := wire.get_route_point(0.5)
+		var runs := wire.get_bodies()
+		check(runs.all(func(run: VoxelBody) -> bool: return run.indestructible and run.carve_sphere(middle, 0.1) == 0) and wire.conducts(),
 				"the armoured cable %s can't be cut" % name)

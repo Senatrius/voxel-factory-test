@@ -18,9 +18,9 @@ extends Node3D
 ## steadier on small buttons.
 @export_range(0.05, 1.0, 0.05) var look_sensitivity := 0.6
 ## Layers that hide a screen behind them (the world, props, held things).
-@export_flags_3d_physics var collision_mask := 1
+@export_flags_3d_physics var collision_mask := PhysicsLayers.WORLD
 ## Layer of the screens' hit areas (WorldScreen.hit_layer).
-@export_flags_3d_physics var screen_layer := 128
+@export_flags_3d_physics var screen_layer := PhysicsLayers.SCREENS
 ## Body ignored by the ray, usually the player.
 @export var ignore: CollisionObject3D
 ## While this holds something the wheel belongs to it (closer and further), not to the screen.

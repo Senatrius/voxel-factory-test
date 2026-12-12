@@ -25,7 +25,7 @@ const SHADER := preload("res://ui/world_screen/world_screen.gdshader")
 ## text is unreadable from there anyway.
 @export var max_update_distance := 12.0
 ## Physics layer of the hit area that ScreenPointer aims at. Only rays look for it.
-@export_flags_3d_physics var hit_layer := 128
+@export_flags_3d_physics var hit_layer := PhysicsLayers.SCREENS
 ## Seconds the picture takes to open up when power comes, and to collapse when it goes.
 @export var power_on_time := 0.45
 @export var power_off_time := 0.2

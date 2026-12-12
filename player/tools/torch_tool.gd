@@ -31,7 +31,7 @@ signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: 
 @export var flame_depth := 0.1
 ## Thickness of the flame for hit detection, so it keeps catching the edges of a hole it made.
 @export var flame_radius := 0.03
-@export_flags_3d_physics var collision_mask := 1
+@export_flags_3d_physics var collision_mask := PhysicsLayers.WORLD | PhysicsLayers.CABLES
 ## Body ignored by the flame, usually the player.
 @export var ignore: CollisionObject3D
 ## While this points at a screen, the torch button clicks the screen instead and the torch stays

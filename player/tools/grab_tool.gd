@@ -51,7 +51,7 @@ signal released(body: VoxelBody)
 @export var min_closing_speed := 0.5
 ## Walking speed multiplier at full load (dragging the heaviest thing you can move).
 @export_range(0.1, 1.0) var full_load_speed := 0.45
-@export_flags_3d_physics var collision_mask := 1
+@export_flags_3d_physics var collision_mask := PhysicsLayers.WORLD | PhysicsLayers.CABLES
 ## Body ignored by the grab ray and never collides with held things, usually the player.
 @export var ignore: PhysicsBody3D
 
