@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://ctyngtl1cb7c5"]
+
+[ext_resource type="Script" uid="uid://ddmbokllfptbh" path="res://game/hazards/explosive_hazard.gd" id="1_hazard"]
+[ext_resource type="Resource" uid="uid://de50a36wxf0xx" path="res://data/blasts/capacitor_zap.tres" id="2_blast"]
+[ext_resource type="Resource" uid="uid://dja71rw1vuxxy" path="res://data/parts/capacitor.tres" id="3_part"]
+
+[node name="CapacitorHazard" type="Node3D" unique_id=1871473049]
+script = ExtResource("1_hazard")
+blast = ExtResource("2_blast")
+breach_fuse = 0.0
+part = ExtResource("3_part")
+trigger_heat = 0.55
+pressure_rate = 0.5
+warning_pressure = 0.6
+shudder = 0.05

@@ -27,10 +27,14 @@ const STALL_TIME := 0.3
 const HINGE_REACH := 2.0
 ## The hinge breaks when either side keeps less than this share of its hinge voxels.
 const MIN_HINGE_SHARE := 0.25
+## A locked door unlocks when its lock part keeps less than this share of its voxels.
+const LOCK_BREAK_SHARE := 0.5
 
 var door: VoxelBody
 var open_angle := deg_to_rad(105.0)
 var locked := false
+## On the cabinet: cut it mostly away and a locked door unlocks (see HingedDoorFeature).
+var lock_part: VoxelPart
 ## Impulse per physics step the hinge resists turning with when not driven (see
 ## HingedDoorFeature.hinge_friction). 0: swings freely.
 var friction := 0.0
@@ -82,6 +86,8 @@ func _ready() -> void:
 	door.voxels_removed.connect(_on_voxels_removed)
 	door.piece_detached.connect(_on_piece_detached)
 	_watch_cabinet(cabinet)
+	if lock_part != null:
+		cabinet.voxels_removed.connect(func(_cells: PackedInt32Array) -> void: _check_lock(cabinet))
 
 
 func _physics_process(delta: float) -> void:
@@ -194,9 +200,19 @@ func _update_prompt() -> void:
 	if _interactable == null:
 		return
 	if locked:
-		_interactable.prompt = "Locked - cut it open"
+		_interactable.prompt = "Locked - cut the lock" if lock_part != null else "Locked - cut it open"
 	else:
 		_interactable.prompt = "Close" if is_open() else "Open"
+
+
+## Unlocks once the lock part on the cabinet is mostly gone.
+func _check_lock(cabinet: VoxelBody) -> void:
+	if not locked or not is_instance_valid(cabinet) or cabinet.tags == null:
+		return
+	var slot := cabinet.tags.parts.find(lock_part)
+	if slot > 0 and cabinet.get_part_integrity(slot) < LOCK_BREAK_SHARE:
+		locked = false
+		_update_prompt()
 
 
 ## Takes the door off: the joint goes, the door falls free and can no longer be opened.

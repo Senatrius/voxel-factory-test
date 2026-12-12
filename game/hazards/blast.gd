@@ -37,6 +37,8 @@ func _go() -> void:
 		_effect_scene = load(EFFECT_SCENE_PATH)
 	var effect: ExplosionEffect = _effect_scene.instantiate()
 	effect.size = def.visual_scale
+	effect.fire = def.fire
+	effect.flash_color = def.flash_color
 	get_parent().add_child(effect)
 	effect.global_position = global_position
 

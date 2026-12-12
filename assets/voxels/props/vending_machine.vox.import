@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cxridines8j62"
+path="res://.godot/imported/vending_machine.vox-8e583ce41419a61c702ea925f57bc520.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/vending_machine.vox"
+dest_files=["res://.godot/imported/vending_machine.vox-8e583ce41419a61c702ea925f57bc520.res"]
+
+[params]
+

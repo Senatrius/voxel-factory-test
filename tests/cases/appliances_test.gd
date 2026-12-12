@@ -1,9 +1,11 @@
 extends TestCase
-## The appliances batch: PC case, CRT TV, gas stove, fridge and car battery. Each spawns whole
-## with its parts and materials; every salvageable part, cut free on its own, is worth its price;
-## doors open; the oven and fridge hold things on their shelves; and each hazard does its thing
-## when breached: the picture tube implodes, the stove's gas line flares without throwing the
-## stove, the battery leaks acid that eats into what it touches.
+## The appliances: PC case, CRT TV, gas stove, fridge, car battery, microwave and vending machine.
+## Each spawns whole with its parts and materials; every salvageable part, cut free on its own,
+## is worth its price; doors open (the vending machine's only once its lock is cut); the PC's side
+## panel slides off with E and falls; the oven, fridge and vending machine hold things on their
+## shelves; and each hazard does its thing when breached: the picture tube implodes, the stove's
+## gas line flares without throwing the stove, the battery leaks acid that eats into what it
+## touches, the microwave's capacitor zaps.
 
 const SPOT := Vector3(13.0, 0.02, -12.0)
 
@@ -11,16 +13,23 @@ const SPOT := Vector3(13.0, 0.02, -12.0)
 func run() -> void:
 	await load_level()
 	await frames(10)
-	await check_prop("pc_case", ["Power supply", "Motherboard", "RAM stick", "Hard drive"], ["Copper", "Aluminium"], 1)
+	await check_prop("pc_case", ["Power supply", "Motherboard", "RAM stick", "Hard drive"], ["Copper", "Aluminium"], 0)
 	await check_prop("crt_tv", ["Vacuum tube", "Vacuum tube", "Vacuum tube"], ["Copper", "Glass", "Wood"], 0)
 	await check_prop("gas_stove", ["Gas valve"], ["Brass", "Copper"], 1)
 	await check_prop("fridge", ["Compressor", "Condenser coil", "Thermostat"], ["Copper"], 1)
 	await check_prop("car_battery", ["Car battery"], ["Lead"], 0)
+	await check_prop("microwave", ["Magnetron", "Transformer"], ["Copper", "Glass"], 1)
+	await check_prop("vending_machine", ["Coin mechanism", "Coin box", "Control board", "Compressor", "Condenser coil"],
+			["Brass", "Copper"], 1, false)
 	await shelves("gas_stove")
 	await shelves("fridge")
+	await shelves("vending_machine")
+	await side_panel()
+	await lock()
 	await implosion()
 	await gas_flare()
 	await acid()
+	await zap()
 
 
 func spawn_prop(name: String, at := SPOT) -> VoxelBody:
@@ -41,7 +50,7 @@ func material_count(body: VoxelBody, display_name: String) -> int:
 	return 0
 
 
-func check_prop(name: String, part_names: Array, material_names: Array, doors: int) -> void:
+func check_prop(name: String, part_names: Array, material_names: Array, doors: int, doors_open := true) -> void:
 	var body := await spawn_prop(name)
 	var found := Appraisal.parts(body).map(func(condition: Appraisal.PartCondition) -> String: return condition.part.display_name)
 	found.sort()
@@ -52,11 +61,12 @@ func check_prop(name: String, part_names: Array, material_names: Array, doors: i
 			"%s is partly %s" % [body.get_display_name(), ", ".join(material_names)])
 	var hinges := body.find_children("*", "HingedDoor", false, false)
 	check(hinges.size() == doors, "%s has %d door(s)" % [body.get_display_name(), doors])
-	for hinge: HingedDoor in hinges:
-		hinge.open()
-	await frames(90)
-	check(hinges.all(func(hinge: HingedDoor) -> bool: return hinge.get_angle() > deg_to_rad(60.0)),
-			"%s's door opens" % body.get_display_name())
+	if doors_open:
+		for hinge: HingedDoor in hinges:
+			hinge.open()
+		await frames(90)
+		check(hinges.all(func(hinge: HingedDoor) -> bool: return hinge.get_angle() > deg_to_rad(60.0)),
+				"%s's door opens" % body.get_display_name())
 
 	# Every salvageable part, cut free on its own, sells for its price.
 	var priced := []
@@ -163,4 +173,72 @@ func acid() -> void:
 	check(battery.solid_count < battery_voxels - 10, "the acid eats into the battery")
 	battery.queue_free()
 	victim.queue_free()
+	await frames(5)
+
+
+## E on the PC's side panel slides it back a few voxels; then it falls away.
+func side_panel() -> void:
+	var pc := await spawn_prop("pc_case")
+	var panel := pc.find_children("*", "SlidingPanel", false, false).front() as SlidingPanel
+	check(panel != null, "the PC case has a sliding side panel")
+	if panel == null:
+		return
+	var player := get_tree().get_first_node_in_group(Player.GROUP) as Player
+	var handle := panel.get_node("Handle") as Node3D
+	# In front, off to the panel's side but out of where it falls.
+	var outside := pc.global_transform * Vector3(-0.2, 0.0, pc.get_extent().z + 0.8)
+	player.global_position = Vector3(outside.x, 0.05, outside.z)
+	player.rotation = Vector3.ZERO
+	await frames(2)
+	player.head.look_at(handle.global_position)
+	await frames(3)
+	check(player.interact.get_prompt() == "[E] Slide off", "looking at the panel offers to slide it off ('%s')" % player.interact.get_prompt())
+	var count := pc.solid_count
+	var released: Array[VoxelBody] = []
+	panel.released.connect(func(piece: VoxelBody) -> void: released.append(piece))
+	await tap(InputActions.INTERACT)
+	await frames(10)
+	var sliding := bodies().filter(func(b: VoxelBody) -> bool: return b != pc and b.freeze and b.preset == pc.preset)
+	check(pc.solid_count < count and sliding.size() == 1, "E splits the panel off and slides it")
+	await frames(60)
+	check(released.size() == 1 and not released[0].freeze, "after sliding it comes free")
+	if released.is_empty():
+		return
+	var piece := released[0]
+	await frames(90)
+	var center := piece.global_transform * piece.center_of_mass
+	note("panel came to rest with its middle %.2f m up" % center.y)
+	check(center.y < 0.1 and panel.is_done(), "and falls over, away from the case; it can't slide again")
+	piece.queue_free()
+	pc.queue_free()
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	await frames(2)
+
+
+## The vending machine's door is locked until its lock cylinder is cut away.
+func lock() -> void:
+	var machine := await spawn_prop("vending_machine")
+	var hinge := machine.find_children("*", "HingedDoor", false, false).front() as HingedDoor
+	hinge.open()
+	await frames(30)
+	check(hinge.locked and hinge.get_angle() < deg_to_rad(5.0), "the vending machine's door is locked")
+	var slot := machine.tags.parts.find(load("res://data/parts/vending_lock.tres"))
+	var box: AABB = machine.get_part_bounds()[slot]
+	machine.carve_sphere(machine.global_transform * box.get_center(), 0.08)
+	await frames(2)
+	check(not hinge.locked, "cutting the lock unlocks it")
+	hinge.open()
+	await frames(90)
+	check(hinge.get_angle() > deg_to_rad(60.0), "and then it opens")
+	machine.queue_free()
+	await frames(2)
+
+
+func zap() -> void:
+	var microwave := await spawn_prop("microwave")
+	var hazard := Hazard.find_on(microwave)
+	breach(microwave, "Capacitor", 0.02)
+	await frames(5)
+	check(hazard != null and hazard.spent, "cutting the microwave's capacitor zaps")
+	microwave.queue_free()
 	await frames(5)

@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bikxy8cs8kkkr"]
+
+[ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="feat0"]
+[ext_resource type="Script" uid="uid://ccfctjlgb8yhl" path="res://game/features/contents_feature.gd" id="feat1"]
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="f_base"]
+[ext_resource type="Resource" uid="uid://8n4maqo7nuap" path="res://data/materials/rubber.tres" id="r0"]
+[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="r1"]
+[ext_resource type="Resource" uid="uid://cxktob3bv02cp" path="res://data/materials/brass.tres" id="r2"]
+[ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://data/materials/copper.tres" id="r3"]
+[ext_resource type="Resource" uid="uid://bu5f0v6j6bk4s" path="res://data/materials/glass.tres" id="r4"]
+[ext_resource type="Resource" uid="uid://hgpkr3etmqhw" path="res://data/parts/coin_mechanism.tres" id="r5"]
+[ext_resource type="Resource" uid="uid://coyl7cl68pxgl" path="res://data/parts/coin_box.tres" id="r6"]
+[ext_resource type="Resource" uid="uid://bsly8j5dx4u7w" path="res://data/parts/control_board.tres" id="r7"]
+[ext_resource type="Resource" uid="uid://b003cxewyvgjw" path="res://data/parts/vending_lock.tres" id="r8"]
+[ext_resource type="Resource" uid="uid://wsjs6jpedwgc" path="res://data/parts/compressor.tres" id="r9"]
+[ext_resource type="Resource" uid="uid://b7vpxea68f3f0" path="res://data/parts/condenser_coil.tres" id="r10"]
+[ext_resource type="Resource" uid="uid://ca0o4yhittbua" path="res://data/parts/vending_door.tres" id="r11"]
+[ext_resource type="Resource" uid="uid://df2rk2vklt2o2" path="res://data/spawn_tables/vending_contents.tres" id="r12"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="s_mat"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="s_model"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="s_part"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="s_preset"]
+[ext_resource type="Resource" uid="uid://cxridines8j62" path="res://assets/voxels/props/vending_machine.vox" id="vox"]
+[ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://data/weathering/old_appliance.tres" id="weather"]
+
+[sub_resource type="Resource" id="Feature0"]
+script = ExtResource("feat0")
+door_part = ExtResource("r11")
+hinge_voxels = Vector3(0, 0, 38)
+open_degrees = 100.0
+locked = true
+lock_part = ExtResource("r8")
+hinge_friction = 0.5
+
+[sub_resource type="Resource" id="Feature1"]
+script = ExtResource("feat1")
+table = ExtResource("r12")
+rolls = 3
+levels = PackedInt32Array(29, 41, 53, 65, 77)
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("s_model")
+model = ExtResource("vox")
+protected_indices = PackedInt32Array()
+materials = Dictionary[int, ExtResource("s_mat")]({
+2: ExtResource("r0"),
+7: ExtResource("r1"),
+8: ExtResource("r1"),
+9: ExtResource("r1"),
+10: ExtResource("r2"),
+13: ExtResource("r1"),
+14: ExtResource("r1"),
+15: ExtResource("r2"),
+18: ExtResource("r3"),
+19: ExtResource("r3"),
+22: ExtResource("r4")
+})
+parts = Dictionary[int, ExtResource("s_part")]({
+10: ExtResource("r5"),
+11: ExtResource("r6"),
+12: ExtResource("r6"),
+13: ExtResource("r7"),
+14: ExtResource("r7"),
+15: ExtResource("r8"),
+16: ExtResource("r9"),
+17: ExtResource("r9"),
+19: ExtResource("r10"),
+20: ExtResource("r10"),
+21: ExtResource("r11"),
+22: ExtResource("r11")
+})
+
+[resource]
+script = ExtResource("s_preset")
+features = Array[ExtResource("f_base")]([SubResource("Feature0"), SubResource("Feature1")])
+display_name = "Vending machine"
+source = SubResource("Source")
+weathering = ExtResource("weather")
+density = 900.0

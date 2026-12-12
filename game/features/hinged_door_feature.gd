@@ -14,6 +14,9 @@ extends PropFeature
 @export var hinge_axis := Vector3.DOWN
 @export_range(10.0, 180.0) var open_degrees := 105.0
 @export var locked := false
+## For a locked door: a part on the cabinet (a lock cylinder) that unlocks it once it is mostly
+## cut away. Without one a locked door only comes off by cutting through its hinge.
+@export var lock_part: VoxelPart
 ## Hinge friction: the most impulse per physics step the hinge resists turning with once the
 ## door has stopped, so a door left open stays put instead of drifting back after it bounces off
 ## its stop; a shove still moves it. 0: swings freely.
@@ -40,6 +43,7 @@ func apply(body: VoxelBody) -> void:
 	hinge.door = door
 	hinge.open_angle = deg_to_rad(open_degrees)
 	hinge.locked = locked
+	hinge.lock_part = lock_part
 	hinge.friction = hinge_friction
 	var axis := hinge_axis.normalized()
 	hinge.transform = Transform3D(_basis_with_z(axis), hinge_voxels * body.voxel_size)

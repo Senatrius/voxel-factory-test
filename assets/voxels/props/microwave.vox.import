@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://mf01p4anpsdg"
+path="res://.godot/imported/microwave.vox-0b126f39d62d997507131d7f26ba9f74.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/microwave.vox"
+dest_files=["res://.godot/imported/microwave.vox-0b126f39d62d997507131d7f26ba9f74.res"]
+
+[params]
+

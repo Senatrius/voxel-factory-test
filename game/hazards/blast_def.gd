@@ -20,5 +20,10 @@ extends Resource
 @export var chain_pressure := 1.0
 ## Size of the fireball, smoke and sparks (1 = a gas can).
 @export var visual_scale := 1.0
+## Fireball and smoke. Off: a pop with only sparks and a flash (a picture tube imploding, a
+## capacitor discharging).
+@export var fire := true
+## Colour of the flash of light.
+@export var flash_color := Color(1.0, 0.7, 0.35)
 ## Screen shake for a player at the center; fades out to three times `radius`.
 @export_range(0.0, 1.0) var shake := 0.5

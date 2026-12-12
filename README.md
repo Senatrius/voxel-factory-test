@@ -90,7 +90,8 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
 - **Features** make props more than scrap, as data on the preset: `ContentsFeature` (loose
   things inside or on shelves, each its own body), `CollectibleFeature` (pocket it with E for
   its part value, e.g. a wad of cash), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
-  E), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
+  E), `SlidingPanelFeature` (E slides a panel part a few voxels along the prop, then it falls
+  off: the PC's side panel), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1, `CABLES`
   3, `SCREENS` 8); use the constants, not numbers.
@@ -174,7 +175,14 @@ cabinet holding the hinge is cut loose (a sawn-off gate post), the hinge moves t
 and the door goes with it. `locked` doors don't open; they have to be cut,
 either through or along the hinge: the voxels within 2 voxels of the hinge line, on the door
 and on the cabinet, hold the hinge, and it breaks when either side keeps less than a quarter
-of them. Put the hinge point where the door and cabinet actually meet.
+of them. Put the hinge point where the door and cabinet actually meet. Or give the door a
+`lock_part` (the vending machine's lock cylinder): it stays locked until half of that part is
+cut away, and the prompt says so.
+
+**A panel that slides off** (a PC side panel, a cover plate). Give it its own colours mapped
+to a `VoxelPart` and add a `SlidingPanelFeature`: `slide_voxels` (the prop's model axes), then
+`release_velocity` and `release_spin` for how it falls once free, e.g. tipping away from the
+prop rather than standing on its edge against it. It doesn't go back on.
 
 **A structure** (fence, pylon, anything big or built from modules). Model the modules in
 MagicaVoxel with one shared palette, then make a preset with a `VoxelAssemblySource` placing
@@ -194,7 +202,8 @@ scene with an `ExplosiveHazard`, `CookOffHazard`, `GasTankHazard` or `AcidHazard
 (origin = the model's minimum corner), set its `part`, a `BlastDef` from `data/blasts/` (or a
 new one), and optionally a warning effect node. Attach it with an `AttachSceneFeature`. See
 `world/hazards/`. The HUD marks objects with a live hazard as "explosive!". Tuning goes a long
-way: the CRT's implosion is an `ExplosiveHazard` with a small, heatless blast and no fuse; the
+way: the CRT's implosion is an `ExplosiveHazard` with a small, heatless blast, no fuse and no fireball
+(`BlastDef.fire` off: sparks and a flash in `flash_color`; the microwave capacitor's zap too); the
 stove's gas flare is a `GasTankHazard` with no thrust, a short jet and a burst pressure it never
 reaches. An `AcidHazard` leaks an `AcidPuddle` that bites voxels out of whatever it spreads
 under.

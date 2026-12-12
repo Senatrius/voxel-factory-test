@@ -12,6 +12,9 @@ const SMOKE_DELAY := 0.15
 
 ## Set before adding to the tree.
 var size := 1.0
+## Fireball and smoke; off leaves sparks and the flash (see BlastDef.fire).
+var fire := true
+var flash_color := Color(1.0, 0.7, 0.35)
 
 @onready var _fireball: CPUParticles3D = $Fireball
 @onready var _smoke: GPUParticles3D = $Smoke
@@ -31,7 +34,13 @@ func _ready() -> void:
 		particles.initial_velocity_max *= sqrt(size)
 		particles.restart()
 	_scale_smoke(count_scale)
-	get_tree().create_timer(SMOKE_DELAY, false).timeout.connect(_smoke.restart)
+	if fire:
+		get_tree().create_timer(SMOKE_DELAY, false).timeout.connect(_smoke.restart)
+	else:
+		_fireball.emitting = false
+		_fireball.visible = false
+		_smoke.visible = false
+	_flash.light_color = flash_color
 	_flash.omni_range *= size
 	_flash.light_energy *= sqrt(size)
 	var fade := create_tween()

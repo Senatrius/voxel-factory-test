@@ -740,6 +740,107 @@ def car_battery():
     m.box(6, 6, 16, 19, 11, 16, label)
     return m
 
+
+def microwave():
+    # A microwave oven at 1 cm voxels. Cooking chamber on the left behind a door (part) hinged on
+    # its left edge, with a glass turntable; on the right, behind the control panel, the
+    # magnetron (part) with its copper antenna through the divider, the transformer (part:
+    # steel core, copper winding) and the high-voltage capacitor (hazard part: it zaps when cut).
+    # Front +Z.
+    m = Model(50, 30, 38)
+    shell, liner, divider, feet, panel, button, display = (m.color(c) for c in [
+        (236, 236, 232), (210, 212, 214), (200, 202, 204), (30, 30, 32), (34, 34, 36), (150, 150, 150), (60, 140, 90)])
+    turntable, spindle, magnetron, fins, antenna, core, winding, capacitor, wire = (m.color(c) for c in [
+        (180, 200, 200), (60, 60, 62), (130, 132, 136), (176, 180, 184), (186, 104, 50), (70, 72, 76),
+        (184, 100, 46), (190, 190, 196), (200, 170, 40)])
+    door, door_trim, window = (m.color(c) for c in [(238, 238, 234), (40, 40, 42), (30, 34, 36)])
+    for (fx, fz) in ((2, 2), (46, 2), (2, 32), (46, 32)): m.box(fx, 0, fz, fx + 1, 0, fz + 1, feet)
+    m.shell(0, 1, 0, 49, 29, 35, shell)
+    for x in range(1, 33):                                                  # chamber opening
+        for y in range(2, 29): m.clear(x, y, 35)
+    m.box(33, 2, 1, 33, 28, 34, divider)
+    m.box(1, 2, 1, 32, 2, 34, liner)                                        # chamber floor
+    for y in range(4, 26, 3): m.box(49, y, 8, 49, y, 28, panel)             # side vents
+    m.box(34, 2, 35, 48, 28, 35, panel)                                     # control panel
+    m.box(36, 22, 36, 46, 25, 36, display)
+    for bx in range(36, 47, 4):
+        for by in range(6, 20, 4): m.box(bx, by, 36, bx + 1, by + 1, 36, button)
+    m.box(16, 3, 17, 17, 4, 18, spindle)                                    # turntable
+    m.ring_y(17, 18, 5, 11.0, 0, turntable)
+    # Magnetron on the divider, its antenna through into the chamber.
+    m.box(34, 16, 15, 42, 25, 26, magnetron)
+    for x in range(34, 43, 2): m.box(x, 26, 15, x, 27, 26, fins)
+    m.box(31, 20, 19, 33, 21, 21, antenna)
+    # Transformer on the floor: steel core, copper winding round its middle.
+    m.box(36, 2, 5, 46, 10, 11, core)
+    m.box(38, 2, 3, 44, 10, 13, winding)
+    # Capacitor against the back wall, wired to the magnetron.
+    m.box(37, 12, 1, 46, 14, 5, capacitor)
+    m.line((47, 13, 3), (47, 20, 3), wire); m.line((47, 20, 3), (47, 20, 20), wire); m.line((47, 20, 20), (43, 20, 20), wire)
+    # Door (part) on the front, hinged on its left edge.
+    m.box(0, 1, 36, 33, 29, 36, door)
+    for x in range(0, 34): m.set(x, 1, 36, door_trim); m.set(x, 29, 36, door_trim)
+    for y in range(1, 30): m.set(0, y, 36, door_trim); m.set(33, y, 36, door_trim)
+    m.box(4, 6, 36, 28, 24, 36, window)
+    m.box(30, 8, 37, 31, 22, 37, door_trim)                                 # grip
+    return m
+
+def vending_machine():
+    # A snack and soda vending machine. A glass door (part) hinged on its left edge and locked:
+    # cut the brass lock cylinder (part) on the cabinet beside it and it opens. Inside, five
+    # trays of spirals; on the right, behind the button panel, the coin mechanism (part, brass),
+    # the control board (part) and the coin box (part); below, a compressor and condenser coil
+    # (the AC unit's parts). Front +Z.
+    m = Model(45, 90, 41)
+    cabinet, feet, floor_plate, tray, spiral, motor, panel, button, sign = (m.color(c) for c in [
+        (170, 40, 36), (30, 30, 32), (80, 82, 86), (150, 152, 156), (190, 192, 196), (60, 62, 66),
+        (36, 36, 40), (220, 200, 60), (240, 240, 240)])
+    coin_mech, coin_box, coin_lid, board, chip, lock = (m.color(c) for c in [
+        (196, 160, 72), (110, 112, 118), (90, 92, 96), (34, 92, 52), (20, 20, 22), (200, 170, 80)])
+    comp, comp_top, pipe, coil, coil_bar = (m.color(c) for c in [
+        (34, 58, 44), (48, 76, 58), (196, 118, 66), (168, 96, 48), (52, 52, 54)])
+    door_frame, glass = (m.color(c) for c in [(50, 50, 54), (150, 180, 190)])
+    for (fx, fz) in ((2, 2), (40, 2), (2, 34), (40, 34)): m.box(fx, 0, fz, fx + 2, 1, fz + 2, feet)
+    m.shell(0, 2, 0, 44, 89, 37, cabinet)
+    for x in range(1, 31):                                                  # display opening
+        for y in range(20, 88): m.clear(x, y, 37)
+    m.box(31, 3, 1, 31, 88, 36, cabinet)                                    # partition
+    m.box(1, 19, 1, 30, 19, 36, floor_plate)                                # display floor
+    m.box(1, 88, 37, 30, 89, 37, sign)
+    # Trays of three lanes, each with a motor at the back and a spiral at the front (the stock
+    # stands on the tray behind it).
+    for ty in (28, 40, 52, 64, 76):
+        m.box(1, ty, 3, 30, ty, 33, tray)
+        for cx in (6, 16, 25):
+            m.box(cx - 1, ty + 2, 1, cx + 1, ty + 4, 2, motor)
+            prev = None
+            for z in range(27, 33):
+                a = z * 0.9
+                p = (cx + round(2 * math.cos(a)), ty + 3 + round(2 * math.sin(a)), z)
+                m.line(prev if prev is not None else (cx, ty + 1, 27), p, spiral)  # starts on the tray
+                prev = p
+    # Right section: button panel, coin mechanism, control board, coin box.
+    m.box(32, 20, 37, 43, 87, 37, panel)
+    for bx in range(34, 42, 3):
+        for by in range(60, 76, 3): m.set(bx, by, 38, button)
+    m.box(36, 48, 30, 41, 56, 36, coin_mech)
+    m.box(39, 52, 37, 40, 55, 38, coin_mech)                                # slot faceplate
+    m.box(32, 62, 26, 33, 74, 34, board)
+    for (by, bz) in ((64, 28), (68, 31), (71, 27)): m.box(34, by, bz, 34, by + 1, bz + 1, chip)
+    m.box(34, 6, 24, 42, 14, 36, coin_box)
+    m.box(34, 14, 24, 42, 14, 36, coin_lid)
+    m.box(32, 44, 38, 33, 48, 39, lock)                                     # lock cylinder
+    # Machine compartment: compressor and coil, piped together.
+    for y in range(3, 12): m.ring_y(8, 12, y, 4.0, 0, comp if y < 10 else comp_top)
+    for y in range(4, 17, 3): m.box(14, y, 1, 29, y, 1, coil)
+    for y in range(4, 14, 3): m.set(14 if (y // 3) % 2 else 29, y + 1, 1, coil); m.set(14 if (y // 3) % 2 else 29, y + 2, 1, coil)
+    m.box(13, 4, 1, 13, 16, 1, coil_bar); m.box(30, 4, 1, 30, 16, 1, coil_bar)
+    m.box(8, 12, 12, 8, 12, 12, pipe); m.line((8, 12, 12), (8, 12, 1), pipe); m.line((8, 12, 1), (13, 12, 1), pipe)
+    # Door (part): glass in a frame, over the display opening.
+    m.box(0, 3, 38, 31, 88, 39, door_frame)
+    m.box(3, 21, 38, 28, 86, 39, glass)
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -767,6 +868,8 @@ crt_tv().save(os.path.join(out, "crt_tv.vox"))
 gas_stove().save(os.path.join(out, "gas_stove.vox"))
 fridge().save(os.path.join(out, "fridge.vox"))
 car_battery().save(os.path.join(out, "car_battery.vox"))
+microwave().save(os.path.join(out, "microwave.vox"))
+vending_machine().save(os.path.join(out, "vending_machine.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

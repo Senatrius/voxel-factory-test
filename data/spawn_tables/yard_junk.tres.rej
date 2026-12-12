@@ -1,34 +1,22 @@
 diff a/data/spawn_tables/yard_junk.tres b/data/spawn_tables/yard_junk.tres	(rejected hunks)
-@@ -13,6 +13,9 @@
- [ext_resource type="Resource" uid="uid://63supxdbb0y4" path="res://data/props/fuel_can.tres" id="11_ficxw"]
- [ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="11_mympt"]
+@@ -15,6 +15,7 @@
  [ext_resource type="Resource" uid="uid://x1jvh3y81o6c" path="res://data/props/ammo_box.tres" id="12_xar8l"]
-+[ext_resource type="Resource" uid="uid://cvqcl3lwie07h" path="res://data/props/car_battery.tres" id="new_car_battery"]
-+[ext_resource type="Resource" uid="uid://cw4x3gqtx4ow1" path="res://data/props/crt_tv.tres" id="new_crt_tv"]
-+[ext_resource type="Resource" uid="uid://drni7g0k8ht4e" path="res://data/props/pc_case.tres" id="new_pc_case"]
+ [ext_resource type="Resource" uid="uid://cvqcl3lwie07h" path="res://data/props/car_battery.tres" id="new_car_battery"]
+ [ext_resource type="Resource" uid="uid://cw4x3gqtx4ow1" path="res://data/props/crt_tv.tres" id="new_crt_tv"]
++[ext_resource type="Resource" uid="uid://ctffy8ob2sbxe" path="res://data/props/microwave.tres" id="new_microwave"]
+ [ext_resource type="Resource" uid="uid://drni7g0k8ht4e" path="res://data/props/pc_case.tres" id="new_pc_case"]
  
  [sub_resource type="Resource" id="Resource_naif5"]
- script = ExtResource("1_wk4j2")
-@@ -69,6 +72,21 @@ script = ExtResource("1_wk4j2")
- preset = ExtResource("12_xar8l")
- weight = 0.15
+@@ -87,6 +88,11 @@ script = ExtResource("1_wk4j2")
+ preset = ExtResource("new_crt_tv")
+ weight = 0.3
  
-+[sub_resource type="Resource" id="Entry_pc_case"]
++[sub_resource type="Resource" id="Entry_microwave"]
 +script = ExtResource("1_wk4j2")
-+preset = ExtResource("new_pc_case")
-+weight = 0.5
-+
-+[sub_resource type="Resource" id="Entry_car_battery"]
-+script = ExtResource("1_wk4j2")
-+preset = ExtResource("new_car_battery")
-+weight = 0.5
-+
-+[sub_resource type="Resource" id="Entry_crt_tv"]
-+script = ExtResource("1_wk4j2")
-+preset = ExtResource("new_crt_tv")
-+weight = 0.3
++preset = ExtResource("new_microwave")
++weight = 0.4
 +
  [resource]
  script = ExtResource("11_mympt")
--entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml"), SubResource("Resource_oskr1"), SubResource("Resource_83tbo")])
-+entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml"), SubResource("Resource_oskr1"), SubResource("Resource_83tbo"), SubResource("Entry_pc_case"), SubResource("Entry_car_battery"), SubResource("Entry_crt_tv")])
+-entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml"), SubResource("Resource_oskr1"), SubResource("Resource_83tbo"), SubResource("Entry_pc_case"), SubResource("Entry_car_battery"), SubResource("Entry_crt_tv")])
++entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml"), SubResource("Resource_oskr1"), SubResource("Resource_83tbo"), SubResource("Entry_pc_case"), SubResource("Entry_car_battery"), SubResource("Entry_crt_tv"), SubResource("Entry_microwave")])

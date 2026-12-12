@@ -38,6 +38,8 @@
 [ext_resource type="Resource" uid="uid://cw4x3gqtx4ow1" path="res://data/props/crt_tv.tres" id="52_crt_tv"]
 [ext_resource type="Resource" uid="uid://drni7g0k8ht4e" path="res://data/props/pc_case.tres" id="53_pc_case"]
 [ext_resource type="Resource" uid="uid://cvqcl3lwie07h" path="res://data/props/car_battery.tres" id="54_car_battery"]
+[ext_resource type="Resource" uid="uid://ctffy8ob2sbxe" path="res://data/props/microwave.tres" id="55_microwave"]
+[ext_resource type="Resource" uid="uid://bikxy8cs8kkkr" path="res://data/props/vending_machine.tres" id="56_vending"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -348,3 +350,13 @@ preset = ExtResource("53_pc_case")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4, 0, 8.4)
 script = ExtResource("2_spawner")
 preset = ExtResource("54_car_battery")
+
+[node name="Microwave" type="Marker3D" parent="ShowcaseAppliances" unique_id=1823094395]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.75, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("55_microwave")
+
+[node name="VendingMachine" type="Marker3D" parent="ShowcaseAppliances" unique_id=1323230846]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.8, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("56_vending")

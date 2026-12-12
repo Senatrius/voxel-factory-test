@@ -13,4 +13,6 @@ heat = 0.0
 heat_radius = 0.0
 chain_pressure = 0.2
 visual_scale = 0.35
+fire = false
+flash_color = Color(0.85, 0.95, 1, 1)
 shake = 0.25
