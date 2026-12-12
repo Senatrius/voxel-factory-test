@@ -11,7 +11,7 @@ to grab and drag (release to drop, release mid-swing to throw, mouse wheel for c
 further), E to use things (switches, doors, the generator), F3 debug overlay, Esc quit. The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
-scrolls. The terminal runs on the generator (armoured cable through a junction box); its own
+scrolls. The terminal runs on the generator (buried cable through a junction box); its own
 mains switch is behind its cabinet doors. The parts bin and the crucible each have a console
 beside them, built the same way: drop things in the bin and sell them from its screen (one at a
 time or all at once; take something back out and it drops off the list); the crucible's screen
@@ -191,8 +191,14 @@ line up on one axis the wire adds the corner itself, moving along the axes in `c
 one at the top of a wall. Handles are ignored. The editor draws the routed cable in orange.
 Each straight run is its own thin body, so long cables are cheap; nothing collides with them
 (physics layer "cables"), only the torch and grab see them, and pieces cut loose fall as
-scrap. It uses `data/props/cable.tres` unless you give it another preset with a
-`VoxelPathSource`; vital lines can use `data/props/armoured_cable.tres` (indestructible). Use a
+scrap. **Buried cables:** draw the cable below the ground (below the wire's `ground_height`, 0
+by default; e.g. down to y = -0.1 next to each socket and along underneath). The buried part has
+no body: it can't be cut or blasted and always conducts, and `get_buried_route()` reports it for
+a scanner; a steel gland plate marks each spot where it comes up, and the editor draws buried
+stretches in blue. Vital lines are buried with `data/props/armoured_cable.tres` (indestructible),
+so their short risers up to the sockets can't be cut either; cables that may be cut stay on
+the surface. It uses `data/props/cable.tres` unless you give it another preset with a
+`VoxelPathSource`. Use a
 junction box (`data/props/junction_box.tres`, three sockets) where a line splits. A wire
 reports its route (`get_route()`), runs (`get_bodies()`) and whether it conducts, for tools
 like a future scanner.

@@ -69,8 +69,8 @@ func _pylon() -> void:
 		return
 	note("tower piece: %d voxels, %d collision boxes, slowest frame %.0f ms" % [piece.solid_count, _collision_size(piece), slowest])
 	check(_collision_size(piece) < 1500, "its collision is built from 2-voxel blocks (%d boxes)" % _collision_size(piece))
-	# Tip it over.
-	piece.apply_impulse(Vector3(piece.mass * 0.6, 0.0, 0.0), piece.global_basis * Vector3(1.44, 5.5, 0.72))
+	# Tip it over (a clear shove: 0.6 m/s at the top sometimes left it rocking back upright).
+	piece.apply_impulse(Vector3(piece.mass * 1.0, 0.0, 0.0), piece.global_basis * Vector3(1.44, 5.5, 0.72))
 	slowest = 0.0
 	var settled := 0
 	for i in 900:

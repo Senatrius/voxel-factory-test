@@ -251,20 +251,26 @@ func _pull(delta: float) -> void:
 		hint = "Fixed in place - cut it free"
 		return
 
+	var extent := held.get_extent()
+	var thinnest := minf(extent.x, minf(extent.y, extent.z))
+	var speed_limit := minf(max_speed, thinnest * max_step_share / delta)
+	held.linear_velocity = held.linear_velocity.limit_length(speed_limit)
+	held.angular_velocity *= exp(-spin_damping * delta)
+	# A spinning body's far corners move at radius * spin: hold them to the same limit.
+	held.angular_velocity = held.angular_velocity.limit_length(speed_limit / maxf(extent.length() * 0.5, 0.01))
+
 	var omega := stiffness
 	var accel := error * omega * omega - point_velocity * 2.0 * damping_ratio * omega
 	var force := (accel - gravity) * held.mass
 	var lift_force := get_lift_mass() * gravity.length()
 	var sideways := Vector3(force.x, 0.0, force.z).limit_length(lift_force * drag_ratio)
 	var vertical := clampf(force.y, -lift_force, lift_force)
-	held.apply_force(sideways + Vector3.UP * vertical, point - held.global_position)
-	held.angular_velocity *= exp(-spin_damping * delta)
-	var extent := held.get_extent()
-	var thinnest := minf(extent.x, minf(extent.y, extent.z))
-	var speed_limit := minf(max_speed, thinnest * max_step_share / delta)
-	held.linear_velocity = held.linear_velocity.limit_length(speed_limit)
-	# A spinning body's far corners move at radius * spin: hold them to the same limit.
-	held.angular_velocity = held.angular_velocity.limit_length(speed_limit / maxf(extent.length() * 0.5, 0.01))
+	var applied := sideways + Vector3.UP * vertical
+	# Keep the speed after this step's pull (and gravity) under the limit too, not just before it.
+	var predicted := held.linear_velocity + (applied / held.mass + gravity) * delta
+	if predicted.length() > speed_limit:
+		applied = ((predicted.limit_length(speed_limit) - held.linear_velocity) / delta - gravity) * held.mass
+	held.apply_force(applied, point - held.global_position)
 
 	if held.mass > get_drag_mass():
 		hint = "Too heavy to move - cut it smaller"

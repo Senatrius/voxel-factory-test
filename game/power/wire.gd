@@ -14,10 +14,19 @@ extends Path3D
 ## collides with it, but the torch and grab see it. A piece cut loose from the middle drops onto
 ## the WORLD layer and falls like any scrap. One body per run keeps long routed cables cheap: a
 ## body's grid spans its bounding box, and a straight run's box is one voxel thick.
+##
+## Whatever is drawn below `ground_height` is buried: it has no body, can't be cut or blasted and
+## always conducts; get_buried_route() reports it (for a scanner). Where the cable comes up out
+## of the ground a steel gland plate marks the spot; the part above it (the riser up to a socket)
+## is an ordinary run, so give vital buried lines an indestructible preset (armoured cable).
 
 ## Used when `preset` is empty.
 const DEFAULT_PRESET_PATH := "res://data/props/cable.tres"
 const PREVIEW_COLOR := Color(1.0, 0.55, 0.1)
+const PREVIEW_BURIED_COLOR := Color(0.25, 0.55, 1.0)
+## The plate where a cable goes into the ground.
+const GLAND_SIZE := Vector3(0.09, 0.012, 0.09)
+const GLAND_COLOR := Color(0.3, 0.31, 0.32)
 
 ## Which axes a corner moves along first, between two points that don't line up.
 enum CornerOrder { X_Z_Y, Z_X_Y, Y_X_Z, Y_Z_X }
@@ -30,11 +39,21 @@ const AXIS_ORDERS: Array[Array] = [[0, 2, 1], [2, 0, 1], [1, 0, 2], [1, 2, 0]]
 	set(value):
 		corner_order = value
 		_update_preview()
+## Height of the ground in this node's space: the cable is buried wherever it runs below it.
+@export var ground_height := 0.0:
+	set(value):
+		ground_height = value
+		_update_preview()
+
+static var _gland_mesh: BoxMesh
 
 ## The runs' bodies, in order along the cable.
 var _bodies: Array[VoxelBody] = []
 ## Per run: grid indices of its first and last cell.
 var _run_ends: Array[PackedInt32Array] = []
+## Buried stretches, as pairs of points in this node's space.
+var _buried: Array[PackedVector3Array] = []
+var _built := false
 var _conducts := false
 var _dirty := true
 var _preview: MeshInstance3D
@@ -84,16 +103,33 @@ func get_route_point(fraction: float) -> Vector3:
 	return points[points.size() - 1] if not points.is_empty() else global_position
 
 
-## The bodies of the cable's runs (empty in the editor).
+## The buried stretches of the cable, each a pair of world points (start, end).
+func get_buried_route() -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	for pair in _buried:
+		out.append(PackedVector3Array([global_transform * pair[0], global_transform * pair[1]]))
+	return out
+
+
+## The plates where the cable goes into the ground.
+func get_glands() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for child in get_children():
+		if child is MeshInstance3D and child.name.begins_with("Gland"):
+			out.append(child)
+	return out
+
+
+## The bodies of the cable's runs above ground (empty in the editor).
 func get_bodies() -> Array[VoxelBody]:
 	return _bodies.duplicate()
 
 
-## True while every run's voxels still connect its two ends.
+## True while every run above ground still connects its two ends (buried stretches always do).
 func conducts() -> bool:
 	if _dirty:
 		_dirty = false
-		_conducts = not _bodies.is_empty()
+		_conducts = _built
 		for i in _bodies.size():
 			var body := _bodies[i]
 			if not is_instance_valid(body) or body.is_queued_for_deletion() \
@@ -145,13 +181,57 @@ func _build() -> void:
 			corners.append(cell)
 	if corners.size() == 1:
 		corners.append(corners[0])
+	var ground := roundi(ground_height / size)
 	for i in range(1, corners.size()):
 		var from := corners[i - 1]
 		var to := corners[i]
 		# Every run after the first starts one cell past the corner it shares with the last one.
 		if i > 1:
 			from += (to - from).sign()
+		_add_leg(template, from, to, size, ground)
+	_built = true
+
+
+## One straight leg from cell `from` to `to`: above ground a run, below it buried, and split
+## where it goes through the ground (cells with y below `ground` are underground).
+func _add_leg(template: VoxelPathSource, from: Vector3i, to: Vector3i, size: float, ground: int) -> void:
+	var from_up := from.y >= ground
+	var to_up := to.y >= ground
+	if from_up and to_up:
 		_add_run(template, from, to, size)
+		return
+	if not from_up and not to_up:
+		_add_buried(from, to, size)
+		return
+	# Only a vertical leg can go through the ground: below is buried, the riser above is a run.
+	var low := to if from_up else from
+	var above := Vector3i(low.x, ground, low.z)
+	_add_buried(low, Vector3i(low.x, ground - 1, low.z), size)
+	if from_up:
+		_add_run(template, from, above, size)
+	else:
+		_add_run(template, above, to, size)
+	_add_gland(Vector3((float(low.x) + 0.5) * size, ground * size, (float(low.z) + 0.5) * size))
+
+
+func _add_buried(from: Vector3i, to: Vector3i, size: float) -> void:
+	_buried.append(PackedVector3Array([(Vector3(from) + Vector3.ONE * 0.5) * size, (Vector3(to) + Vector3.ONE * 0.5) * size]))
+
+
+func _add_gland(at: Vector3) -> void:
+	if _gland_mesh == null:
+		_gland_mesh = BoxMesh.new()
+		_gland_mesh.size = GLAND_SIZE
+		var material := StandardMaterial3D.new()
+		material.albedo_color = GLAND_COLOR
+		material.metallic = 0.6
+		material.roughness = 0.5
+		_gland_mesh.material = material
+	var gland := MeshInstance3D.new()
+	gland.name = "Gland%d" % get_glands().size()
+	gland.mesh = _gland_mesh
+	gland.position = at + Vector3.UP * GLAND_SIZE.y * 0.5
+	add_child(gland)
 
 
 func _add_run(template: VoxelPathSource, from: Vector3i, to: Vector3i, size: float) -> void:
@@ -186,7 +266,8 @@ func _changed() -> void:
 	PowerGrid.mark_dirty()
 
 
-## Editor only: draws the routed cable, since the path's own line ignores the corners.
+## Editor only: draws the routed cable, since the path's own line ignores the corners: orange
+## above ground, blue where it is buried.
 func _update_preview() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
@@ -194,7 +275,7 @@ func _update_preview() -> void:
 		_preview = MeshInstance3D.new()
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.albedo_color = PREVIEW_COLOR
+		material.vertex_color_use_as_albedo = true
 		material.no_depth_test = true
 		_preview.material_override = material
 		add_child(_preview, false, Node.INTERNAL_MODE_FRONT)
@@ -203,8 +284,19 @@ func _update_preview() -> void:
 		_preview.mesh = null
 		return
 	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	for point in points:
-		mesh.surface_add_vertex(point)
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var b := points[i]
+		var cut := a
+		if (a.y < ground_height) != (b.y < ground_height):
+			cut = a.lerp(b, (ground_height - a.y) / (b.y - a.y))
+		for piece in [[a, cut], [cut, b]]:
+			if piece[0].is_equal_approx(piece[1]):
+				continue
+			var middle: Vector3 = (piece[0] + piece[1]) * 0.5
+			mesh.surface_set_color(PREVIEW_BURIED_COLOR if middle.y < ground_height else PREVIEW_COLOR)
+			mesh.surface_add_vertex(piece[0])
+			mesh.surface_add_vertex(piece[1])
 	mesh.surface_end()
 	_preview.mesh = mesh

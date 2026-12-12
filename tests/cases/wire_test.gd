@@ -2,7 +2,9 @@ extends TestCase
 ## Cables routed with 90 degree turns: corners are added between points that don't line up,
 ## each straight run is its own thin body (so a long L-shaped cable costs almost nothing), nothing
 ## collides with a cable lying on the floor, the real torch still cuts one, cutting a corner
-## breaks it too, and a piece cut loose from the middle falls like scrap. (The yard floor ends at
+## breaks it too, and a piece cut loose from the middle falls like scrap. Whatever is drawn below
+## the ground is buried: only the risers up to the sockets are bodies, with a gland plate where
+## they come out, and a blast over the buried stretch doesn't cut it. (The yard floor ends at
 ## +-20 m: keep test cables inside it.)
 
 var player: Player
@@ -94,3 +96,27 @@ func run() -> void:
 		await frames(90)
 		note("loose piece at %.3f m" % piece.global_position.y)
 		check(piece.global_position.y > -0.05 and piece.global_position.y < 0.1, "and falls onto the floor")
+
+	await buried()
+
+
+func buried() -> void:
+	var wire := make_wire([Vector3(10.0, 0.03, -10.0), Vector3(10.0, -0.1, -10.0), Vector3(14.0, -0.1, -14.0),
+			Vector3(14.0, 0.13, -14.0)])
+	await frames(5)
+	var runs := wire.get_bodies()
+	var above := runs.all(func(run: VoxelBody) -> bool: return run.global_position.y >= -0.001)
+	var buried_length := 0.0
+	for pair in wire.get_buried_route():
+		buried_length += pair[0].distance_to(pair[1])
+	note("buried cable: %d runs above ground, %d buried stretches (%.1f m), %d glands" % [
+			runs.size(), wire.get_buried_route().size(), buried_length, wire.get_glands().size()])
+	check(runs.size() == 2 and above, "only the two risers are bodies, both above ground")
+	check(buried_length > 7.5 and wire.get_glands().size() == 2, "the rest is buried, with a gland where each riser comes up")
+	check(wire.conducts(), "a buried cable conducts")
+	Blast.detonate(level, Vector3(12.0, 0.05, -10.0), load("res://data/blasts/gas_cylinder.tres"))
+	await frames(30)
+	check(wire.conducts(), "a blast over the buried stretch doesn't cut it")
+	var underground := make_wire([Vector3(10.0, -0.1, -16.0), Vector3(14.0, -0.1, -18.0)])
+	await frames(5)
+	check(underground.get_bodies().is_empty() and underground.conducts(), "a cable entirely underground conducts")

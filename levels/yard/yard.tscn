@@ -73,28 +73,28 @@ point_count = 3
 
 [sub_resource type="Curve3D" id="Curve3D_terminal_feed_a"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 0.21, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.13, 0.03, 6.4),
-"tilts": PackedFloat32Array(0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.21, 0.03, 5.64, 0, 0, 0, 0, 0, 0, 0.21, -0.1, 5.64, 0, 0, 0, 0, 0, 0, 0.21, -0.1, 6.4, 0, 0, 0, 0, 0, 0, 5.13, -0.1, 6.4, 0, 0, 0, 0, 0, 0, 5.13, 0.03, 6.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
-point_count = 3
+point_count = 5
 
 [sub_resource type="Curve3D" id="Curve3D_terminal_feed_b"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.37, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.37, 0.03, 0.4, 0, 0, 0, 0, 0, 0, 5.87, 0.03, 0.4, 0, 0, 0, 0, 0, 0, 5.87, 0.03, -0.905, 0, 0, 0, 0, 0, 0, 5.87, 0.12, -0.905),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.37, 0.03, 6.4, 0, 0, 0, 0, 0, 0, 5.37, -0.1, 6.4, 0, 0, 0, 0, 0, 0, 5.37, -0.1, -0.905, 0, 0, 0, 0, 0, 0, 5.87, -0.1, -0.905, 0, 0, 0, 0, 0, 0, 5.87, 0.12, -0.905),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
 
 [sub_resource type="Curve3D" id="Curve3D_bin_console_feed"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.25, 0.03, 6.32, 0, 0, 0, 0, 0, 0, 5.25, 0.03, 3.092, 0, 0, 0, 0, 0, 0, 5.171, 0.03, 3.092, 0, 0, 0, 0, 0, 0, 5.171, 0.13, 3.092),
-"tilts": PackedFloat32Array(0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.25, 0.03, 6.32, 0, 0, 0, 0, 0, 0, 5.25, -0.1, 6.32, 0, 0, 0, 0, 0, 0, 5.25, -0.1, 3.092, 0, 0, 0, 0, 0, 0, 5.171, -0.1, 3.092, 0, 0, 0, 0, 0, 0, 5.171, 0.13, 3.092),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
-point_count = 4
+point_count = 5
 
 [sub_resource type="Curve3D" id="Curve3D_crucible_console_feed"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4.682, 0.13, 3.27, 0, 0, 0, 0, 0, 0, 4.682, 0.03, 3.27, 0, 0, 0, 0, 0, 0, 4.682, 0.03, 1.29, 0, 0, 0, 0, 0, 0, 3.61, 0.03, 1.29, 0, 0, 0, 0, 0, 0, 3.61, 0.13, 1.29),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4.682, 0.13, 3.27, 0, 0, 0, 0, 0, 0, 4.682, -0.1, 3.27, 0, 0, 0, 0, 0, 0, 4.682, -0.1, 1.29, 0, 0, 0, 0, 0, 0, 3.61, -0.1, 1.29, 0, 0, 0, 0, 0, 0, 3.61, 0.13, 1.29),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5

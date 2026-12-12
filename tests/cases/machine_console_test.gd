@@ -31,10 +31,21 @@ func run() -> void:
 			and (crucible_screen.content_root as CrucibleTerminal).crucible == crucible,
 			"each console finds the machine beside it")
 	check(bin_screen.powered and crucible_screen.powered, "both consoles have power")
+	await fed_underground()
 	await selling()
 	await melting()
 	await power_chain()
 	await junk_keeps_clear()
+
+
+## The vital feeds run under the yard: only short armoured risers show.
+func fed_underground() -> void:
+	for name in ["CableGeneratorJunction", "CableJunctionTerminal", "CableJunctionBinConsole", "CableBinConsoleCrucibleConsole"]:
+		var wire := level.find_child(name, true, false) as Wire
+		var risers := wire.get_bodies().all(func(run: VoxelBody) -> bool:
+			return run.indestructible and run.global_position.y >= -0.001 and run.get_extent().y < 0.2)
+		check(not wire.get_buried_route().is_empty() and risers and wire.conducts(),
+				"%s runs underground with short armoured risers" % name)
 
 
 func drop_in_bin(path: String, offset: Vector3) -> VoxelBody:

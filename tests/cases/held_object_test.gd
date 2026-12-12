@@ -51,10 +51,14 @@ func swing_into_shelf() -> void:
 	check(radio != null, "grabbing the radio")
 	if radio == null:
 		return
-	player.global_position = Vector3(-7.5, 0.05, -12.6)
+	# Lift it in the open first, then walk up to the shelf carrying it over the top.
 	grab._distance = 1.15
 	player.head.rotation.x = deg_to_rad(15.0)
 	await frames(60)
+	for i in 24:
+		player.global_position.z -= 0.05
+		await frames(1)
+	await frames(30)
 	var above := radio.global_position.y
 	player.head.rotation.x = deg_to_rad(-45.0)
 	# Collision is checked once per step: travel per step must stay under half the thinnest side.
