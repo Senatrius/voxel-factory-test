@@ -40,6 +40,7 @@
 [ext_resource type="Resource" uid="uid://cvqcl3lwie07h" path="res://data/props/car_battery.tres" id="54_car_battery"]
 [ext_resource type="Resource" uid="uid://ctffy8ob2sbxe" path="res://data/props/microwave.tres" id="55_microwave"]
 [ext_resource type="Resource" uid="uid://bikxy8cs8kkkr" path="res://data/props/vending_machine.tres" id="56_vending"]
+[ext_resource type="Script" uid="uid://bnwbw3x4gboyr" path="res://world/environment/day_night_cycle.gd" id="dn_cycle"]
 [ext_resource type="Resource" uid="uid://pshrhxhpti4v" path="res://data/props/kit/catwalk_corner.tres" id="kit_catwalk_corner"]
 [ext_resource type="Resource" uid="uid://c2jj5jt1280t4" path="res://data/props/kit/catwalk_cross.tres" id="kit_catwalk_cross"]
 [ext_resource type="Resource" uid="uid://bda2ulahcnusu" path="res://data/props/kit/catwalk_end.tres" id="kit_catwalk_end"]
@@ -64,11 +65,11 @@ size = Vector3(40, 1, 40)
 [sub_resource type="ShaderMaterial" id="Floor_material"]
 render_priority = 0
 shader = ExtResource("23_floor")
-shader_parameter/concrete = null
-shader_parameter/stain = null
-shader_parameter/cell_size = null
-shader_parameter/stain_scale = null
-shader_parameter/wet_amount = null
+shader_parameter/concrete = Color(0.42, 0.4, 0.37, 1)
+shader_parameter/stain = Color(0.22, 0.19, 0.16, 1)
+shader_parameter/cell_size = 0.04
+shader_parameter/stain_scale = 0.35
+shader_parameter/wet_amount = 0.35
 
 [sub_resource type="BoxMesh" id="Floor_mesh"]
 material = SubResource("Floor_material")
@@ -136,6 +137,11 @@ light_angular_distance = 0.5
 shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_max_distance = 40.0
+
+[node name="DayNightCycle" type="Node" parent="." unique_id=1222353338 node_paths=PackedStringArray("sun", "world_environment")]
+script = ExtResource("dn_cycle")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=1946317475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)

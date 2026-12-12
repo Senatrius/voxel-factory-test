@@ -387,6 +387,15 @@ needs to read it, add its id to `game/economy/upgrade_id.gd` and read it with
 **A level.** New folder in `levels/`. It needs a floor, light, the player (`player/player.tscn`)
 and one instance of `game/gameplay.tscn`; then add a crucible, parts bin, junk field, spawners
 and powered props as wanted. The yard's power setup is under its `Power` node.
+**Day and night.** `DayNightCycle` (`world/environment/`, a node in the yard with the sun and
+the WorldEnvironment assigned) runs a golden-hour day: the sun swings from 25 degrees up
+(afternoon) through sunset to 15 below (night) and back through dawn, never midday, once round
+the sky per cycle (`cycle_minutes`, default 24; `time_of_day` 0 = afternoon, 0.5 = midnight,
+starts at 0.19 = the old fixed sunset). Below the horizon the same light is a dim blue moon on
+the other side. Sun colour/energy, sky colours and energy, fog colour, ambient light and
+exposure follow the sun's elevation through gradients and curves editable in the inspector
+(empty = defaults). It changes its own copy of the environment, applies every 0.25 s, and sets
+the sky to incremental updates (full sky re-renders on every change would cost GPU time).
 For the sun, copy the yard's: 2 shadow splits over 40 m (4 splits drew noticeably more for no
 visible gain), `light_angular_distance` 0.5, soft shadow quality Medium (project setting).
 
