@@ -15,7 +15,9 @@
 [sub_resource type="Resource" id="Resource_bfv87"]
 script = ExtResource("2_bexku")
 table = ExtResource("1_f6fab")
-levels = PackedInt32Array()
+levels = PackedInt32Array(3, 41)
+layout = 0
+lanes = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_i4ya4"]
 script = ExtResource("5_kruw6")

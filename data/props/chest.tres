@@ -17,6 +17,8 @@ script = ExtResource("2_contents")
 table = ExtResource("3_table")
 rolls = 4
 levels = PackedInt32Array()
+lanes = PackedInt32Array()
+openings = Array[Vector3i]([Vector3i(0, 1, 0)])
 
 [sub_resource type="Resource" id="Lid"]
 script = ExtResource("4_door")

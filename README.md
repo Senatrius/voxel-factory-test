@@ -88,7 +88,7 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   `ScrapPreset` then applies its `features` in order. `VoxelSpawner` (a scene marker),
   `JunkField` and contents tables all go through it.
 - **Features** make props more than scrap, as data on the preset: `ContentsFeature` (things
-  inside or on shelves, each its own body, attached to the container: see Containers),
+  inside or on shelves, each its own body, seated in the container's slots: see Containers),
   `CollectibleFeature` (pocket it with E for its part value, e.g. a wad of cash),
   `HingedDoorFeature` (a door part becomes its own body on a hinge joint when opened, merged into the prop while shut on a loose prop, opened with
   E), `SlidingPanelFeature` (E slides a panel part a few voxels along the prop, then it falls
@@ -97,16 +97,37 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1,
   `PLAYER_CLIP` 2, `CABLES` 3, `SCREENS` 8); use the constants, not numbers.
-- **Containers.** A prop with a `ContentsFeature` gets a `ContainerContents` node. Things at
-  rest inside it are attached: frozen (kinematic), carried along, colliding with everything
+- **Containers.** A prop with a `ContentsFeature` gets a `ContainerContents` node. What is
+  inside sits in slots, seated: frozen (kinematic), carried along, colliding with everything
   but the container and its doors. Loose small things pressed against a heavy container's walls
   kept it jittering and creeping (a 195 kg vending machine of 0.1 kg cans is a 2000:1 mass
-  ratio the solver can't settle). They stay attached while the container is shut, however it
-  moves; they come loose when grabbed, edited (any `VoxelBody.editing`: torch, blast), when
-  voxels near them are cut away, when the container breaks apart or goes, and, while it is
-  open (a door open or gone, or `enclosed` off: open shelves), when it tilts more than 25
-  degrees from how it lay. Anything that comes to rest inside attaches again (after a 1 s grace
-  for what just let go). On a loose prop a shut door is merged into the prop's body (no joint):
+  ratio the solver can't settle), so nothing inside is left loose.
+  - Slots are space, not counts: each surface (`levels`, or the inside floor) is a
+    `ContainerSurface`, a map of the room above each column of the container's voxels and
+    whether it is held up. A thing fits where every column under its footprint has the room,
+    40% of it and every 2-voxel edge band are held up (nothing hangs over a shelf's front, a
+    wire rack's gaps still hold), with a voxel of air to its neighbours. Lookups are O(1)
+    with summed-area tables. Surfaces are shared by unchanged copies of a container and
+    patched over the columns a change touched (`VoxelBody.shape_changed`).
+  - `layout`: `ROWS` from the back (shelves, fridge, oven, locker), `LANES` from the front
+    along `lanes` (vending machine), `SCATTERED` at random spots and angles (chest, safe).
+  - A loose thing that comes to rest on a surface of an upright container (within 30
+    degrees) glides into the nearest free slot (0.15 s), turned onto the face it lies on;
+    square to the container unless `SCATTERED`. One that fits nowhere but lies still inside
+    is held where it rests.
+  - E (`TakeOutHandle`; cash keeps its "Take $") slides a thing out along the `openings`
+    direction facing the player, whatever is in its way first (the front can of a lane), then
+    tosses it to them, like a RAM stick. It passes through the player until clear.
+  - Things come loose when grabbed, edited (any `VoxelBody.editing`: torch, blast), when
+    voxels near them are cut away or break off with a piece (a shelf cut loose takes its
+    load), and when the container goes. While it is open (a door open or gone, or `enclosed`
+    off: open shelves) a container tipped past 35 degrees spills its slots, and things held
+    where they rested go when it turns 25 degrees from how it lay. A shut container keeps
+    everything however it moves, and spills when opened upside down. What just let go stays
+    loose for 1 s.
+  - Every seated thing is a body. Many containers (a whole factory) will want the far ones
+    kept as records (preset, slot) and made into bodies only when needed.
+  On a loose prop a shut door is merged into the prop's body (no joint):
   E splits it off and opens it, and once shut and still it goes back (`VoxelBody.absorb`).
   Fixed props (the terminal, consoles, the fence) keep the joint.
 - **Player controller:** `floor_block_on_wall` is off on the player: on, it now and then stopped
@@ -181,13 +202,14 @@ in the model. In the preset's source, map palette indices to `ScrapMaterial`s (`
 
 **Things to find.** Make a `SpawnTable` in `data/spawn_tables/` and add a `ContentsFeature`
 with it to the container preset's `features`. It rolls `rolls` times per surface
-(`empty_chance` for nothing each time) and sets each item down loose where the container's
-voxels leave room for it, mostly supported, apart from the others. Surfaces are the inside
-floor (found from the centre column), or `levels`: heights in voxels, e.g. the top of each
-shelf (see `data/props/shelving.tres`). A found item is a `ScrapPreset` whose colours all map
-to one `ScrapPart`; add a `CollectibleFeature` if it should be pocketed with E instead of sold
-from the parts bin. The items start attached to the container (see Containers); set
-`enclosed` off for open shelving, so they come loose when it tips over.
+(`empty_chance` for nothing each time) and seats each item in a free slot as `layout` sets
+things out (see Containers). Surfaces are the inside floor (found from the centre column), or
+`levels`: heights in voxels, the first empty layer above each shelf (see
+`data/props/shelving.tres`). Set `openings` to the model directions things come out along (+Z
+front by default, +Y for a chest, both ways for open shelving) and, for `LANES`, `lanes` to
+each lane's centre column. A found item is a `ScrapPreset` whose colours all map to one
+`ScrapPart`; add a `CollectibleFeature` if it should be pocketed with E instead of sold from
+the parts bin. Set `enclosed` off for open shelving, so it spills when tipped over.
 
 **A door.** Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge

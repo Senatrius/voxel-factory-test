@@ -814,17 +814,17 @@ def vending_machine():
     m.box(31, 3, 1, 31, 88, 36, cabinet)                                    # partition
     m.box(1, 19, 1, 30, 19, 36, floor_plate)                                # display floor
     m.box(1, 88, 37, 30, 89, 37, sign)
-    # Trays of three lanes, each with a motor at the back and a spiral at the front (the stock
-    # stands on the tray behind it).
+    # Trays of three lanes (centres x 6, 16, 25), each with a motor at the back driving a short
+    # spiral; the stock stands in the lane in front of it (z 8 to 33).
     for ty in (28, 40, 52, 64, 76):
         m.box(1, ty, 3, 30, ty, 33, tray)
         for cx in (6, 16, 25):
             m.box(cx - 1, ty + 2, 1, cx + 1, ty + 4, 2, motor)
-            prev = None
-            for z in range(27, 33):
+            prev = (cx, ty + 3, 3)                                          # on the motor's shaft
+            for z in range(3, 8):
                 a = z * 0.9
                 p = (cx + round(2 * math.cos(a)), ty + 3 + round(2 * math.sin(a)), z)
-                m.line(prev if prev is not None else (cx, ty + 1, 27), p, spiral)  # starts on the tray
+                m.line(prev, p, spiral)
                 prev = p
     # Right section: button panel, coin mechanism, control board, coin box.
     m.box(32, 20, 37, 43, 87, 37, panel)

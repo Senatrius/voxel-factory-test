@@ -37,6 +37,8 @@ scene = ExtResource("r8")
 script = ExtResource("feat2")
 table = ExtResource("r9")
 levels = PackedInt32Array(6, 17)
+layout = 0
+lanes = PackedInt32Array()
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")

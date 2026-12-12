@@ -53,7 +53,8 @@ func _shelving() -> void:
 				@warning_ignore("integer_division")
 				triangles += shape.get_faces().size() / 3
 	check(triangles > 0 and triangles < 8000, "the shelving's collision is light (%d triangles)" % triangles)
-	var items := inside(shelf)
+	# Things on the top shelf stand above the shelving's bounds.
+	var items := inside(shelf, 0.2)
 	note("%d things on the shelves" % items.size())
 	check(items.size() >= 3, "the shelves come with things on them")
 	var heights := {}

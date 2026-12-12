@@ -191,13 +191,22 @@ func _detach(body: VoxelBody) -> void:
 		body.piece_detached.disconnect(_on_piece_detached)
 
 
+## Lets `body` pass through the player until it is let go (unfrozen) and the two are apart
+## (something taken out of a container slides out towards them).
+func pass_through(body: VoxelBody) -> void:
+	if ignore == null or body == null or _clearing.has(body) or body == held:
+		return
+	body.add_collision_exception_with(ignore)
+	_clearing.append(body)
+
+
 ## Gives back collision with the player to dropped bodies that are now clear of it.
 func _update_clearing() -> void:
 	for i in range(_clearing.size() - 1, -1, -1):
 		var body := _clearing[i]
 		if not is_instance_valid(body):
 			_clearing.remove_at(i)
-		elif not _overlaps_ignore(body):
+		elif not body.freeze and not _overlaps_ignore(body):
 			body.remove_collision_exception_with(ignore)
 			_clearing.remove_at(i)
 

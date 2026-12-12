@@ -35,8 +35,10 @@ hinge_friction = 0.5
 [sub_resource type="Resource" id="Feature1"]
 script = ExtResource("feat1")
 table = ExtResource("r12")
-rolls = 3
+rolls = 6
 levels = PackedInt32Array(29, 41, 53, 65, 77)
+layout = 1
+lanes = PackedInt32Array(6, 16, 25)
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")

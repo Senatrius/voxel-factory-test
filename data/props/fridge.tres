@@ -32,6 +32,8 @@ script = ExtResource("feat1")
 table = ExtResource("r9")
 rolls = 2
 levels = PackedInt32Array(15, 31, 47)
+layout = 0
+lanes = PackedInt32Array()
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")

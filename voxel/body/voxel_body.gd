@@ -30,6 +30,10 @@ signal piece_detached(piece: VoxelBody)
 ## Emitted just before an edit (carving, heat, removal) touches this body, so whoever holds it
 ## in a special state (frozen inside a container) can let it go first.
 signal editing
+## Solid voxels changed somewhere in this box of cells (lo to hi, inclusive), however it
+## happened: removed, broken or split off as a piece, or absorbed. For whoever keeps something
+## worked out from the grid (a container's room for things) and wants to redo only that part.
+signal shape_changed(lo: Vector3i, hi: Vector3i)
 
 ## Every VoxelBody in the tree is in this group.
 const GROUP := &"voxel_bodies"
@@ -579,6 +583,7 @@ func absorb(other: VoxelBody, offset: Vector3i) -> bool:
 		grid.parts = parts
 	_rebuild_dirty_chunks()
 	_update_mass()
+	shape_changed.emit(offset, offset + from.size - Vector3i.ONE)
 	return true
 
 
@@ -791,6 +796,7 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 		_mesh_dirty.clear()
 	carved.emit(removed.size())
 	voxels_removed.emit(removed)
+	_announce_shape(removed)
 	_after_shrink()
 
 
@@ -819,6 +825,19 @@ func _apply_removed(removed: PackedInt32Array) -> void:
 		# The chunk holding p needs a full rebuild; neighbours whose faces it exposes, a mesh.
 		chunks.add_chunks_around(p, _mesh_dirty)
 		_dirty[chunks.index_of_cell(p)] = true
+
+
+## Emits shape_changed for the bounds of these cells (grid indices), if there are any.
+func _announce_shape(cells: PackedInt32Array) -> void:
+	if cells.is_empty() or not shape_changed.has_connections():
+		return
+	var lo := Vector3i.MAX
+	var hi := Vector3i.MIN
+	for idx in cells:
+		var p := grid.position_of(idx)
+		lo = lo.min(p)
+		hi = hi.max(p)
+	shape_changed.emit(lo, hi)
 
 
 ## Points coarse.cells at the current block counts (cheap: shares the array).
@@ -1146,6 +1165,7 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 				removed.append(idx)
 		grid.cells = cells
 		_apply_removed(removed)
+		_announce_shape(removed)
 		return
 
 	var body := piece.body
@@ -1197,6 +1217,7 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 		else:
 			keep.append(s)
 	_pending_seeds = keep
+	shape_changed.emit(lo, lo + body.grid.size - Vector3i.ONE)
 
 	if body.solid_count <= 0 or get_parent() == null:
 		body.free()
