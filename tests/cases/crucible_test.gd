@@ -73,3 +73,4 @@ func gone_while_queued(crucible: Crucible) -> void:
 		if body.global_position.distance_to(crucible.global_position) < 2.0 and not body.freeze:
 			body.queue_free()
 	await frames(2)
+

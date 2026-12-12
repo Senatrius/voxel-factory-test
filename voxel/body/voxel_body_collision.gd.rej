@@ -1,0 +1,58 @@
+diff a/voxel/body/voxel_body_collision.gd b/voxel/body/voxel_body_collision.gd	(rejected hunks)
+@@ -9,7 +9,8 @@ extends RefCounted
+ ##   scaled by the shape owner's transform): the mesher merges faces by shape alone, so it is
+ ##   as light as the shape allows.
+ ## - Dynamic bodies cannot use concave shapes, so they use boxes; an edit only removes the boxes
+-##   that changed and adds the new ones.
++##   that changed and adds the new ones. A sheet (see VoxelBody.min_collision_thickness) has its
++##   boxes stretched to a slab that thick along its thin axis.
+ 
+ ## Rebuilds touching at least this many chunks on a frozen body batch their shape changes.
+ const BATCH_MIN_CHUNKS := 6
+@@ -99,6 +100,8 @@ func rebuild_boxes(ci: int, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
+ 		if boxes.is_empty():
+ 			var region := _region(ci)
+ 			boxes = VoxelBoxBuilder.build(_source_grid(), region[0], region[1])
++		var extent := _body.get_extent()
++		var thin_axis := _sheet_axis(extent)
+ 		for i in range(0, boxes.size(), 2):
+ 			var key := _box_key(boxes[i], boxes[i + 1])
+ 			if old.has(key):
+@@ -106,11 +109,14 @@ func rebuild_boxes(ci: int, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
+ 				old.erase(key)
+ 				continue
+ 			var box_size := Vector3(boxes[i + 1]) * voxel_size
++			var centre := Vector3(boxes[i]) * voxel_size + box_size * 0.5
++			if thin_axis >= 0:
++				box_size[thin_axis] = VoxelBody.min_collision_thickness
++				centre[thin_axis] = extent[thin_axis] * 0.5
+ 			var shape := BoxShape3D.new()
+ 			shape.size = box_size
+ 			var owner_id := _body.create_shape_owner(_body)
+-			_body.shape_owner_set_transform(owner_id,
+-					Transform3D(Basis.IDENTITY, Vector3(boxes[i]) * voxel_size + box_size * 0.5))
++			_body.shape_owner_set_transform(owner_id, Transform3D(Basis.IDENTITY, centre))
+ 			_body.shape_owner_add_shape(owner_id, shape)
+ 			fresh[key] = owner_id
+ 	for key: int in old:
+@@ -140,6 +146,20 @@ func end_batch(space: RID) -> void:
+ 
+ 
+ ## Packs a box into one int: 12 bits per min component, 5 bits per (size - 1).
++## The axis along which a body of this extent is a sheet (thin along it, wide across the other
++## two), or -1.
++static func _sheet_axis(extent: Vector3) -> int:
++	var thin := -1
++	for axis in 3:
++		if extent[axis] < VoxelBody.min_collision_thickness:
++			if thin >= 0:
++				return -1
++			thin = axis
++		elif extent[axis] < VoxelBody.min_sheet_width:
++			return -1
++	return thin
++
++
+ static func _box_key(box_min: Vector3i, box_size: Vector3i) -> int:
+ 	return box_min.x | (box_min.y << 12) | (box_min.z << 24) \
+ 			| ((box_size.x - 1) << 36) | ((box_size.y - 1) << 41) | ((box_size.z - 1) << 46)

@@ -235,3 +235,4 @@ func _fits_at(feet: Vector3) -> bool:
 	params.collision_mask = player.collision_mask
 	params.exclude = [player.get_rid()]
 	return player.get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
+

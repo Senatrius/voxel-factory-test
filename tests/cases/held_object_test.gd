@@ -138,3 +138,4 @@ func walk_into_small_thing() -> void:
 	if is_instance_valid(can):
 		can.queue_free()
 	await frames(2)
+

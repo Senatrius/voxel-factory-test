@@ -16,13 +16,11 @@
 script = ExtResource("2_bexku")
 table = ExtResource("1_f6fab")
 levels = PackedInt32Array()
-enclosed = false
 
 [sub_resource type="Resource" id="Resource_i4ya4"]
 script = ExtResource("5_kruw6")
 door_part = ExtResource("4_kr85o")
 hinge_voxels = Vector3(1, 0, 20)
-merge_when_closed = false
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("2_model")

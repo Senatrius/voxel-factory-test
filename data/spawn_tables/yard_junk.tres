@@ -10,7 +10,13 @@
 [ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="8_xc04c"]
 [ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="9_5arxt"]
 [ext_resource type="Resource" uid="uid://bv7ixpwg82uve" path="res://data/props/locker.tres" id="10_tyq57"]
+[ext_resource type="Resource" uid="uid://63supxdbb0y4" path="res://data/props/fuel_can.tres" id="11_ficxw"]
 [ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="11_mympt"]
+[ext_resource type="Resource" uid="uid://x1jvh3y81o6c" path="res://data/props/ammo_box.tres" id="12_xar8l"]
+[ext_resource type="Resource" uid="uid://cvqcl3lwie07h" path="res://data/props/car_battery.tres" id="new_car_battery"]
+[ext_resource type="Resource" uid="uid://cw4x3gqtx4ow1" path="res://data/props/crt_tv.tres" id="new_crt_tv"]
+[ext_resource type="Resource" uid="uid://ctffy8ob2sbxe" path="res://data/props/microwave.tres" id="new_microwave"]
+[ext_resource type="Resource" uid="uid://drni7g0k8ht4e" path="res://data/props/pc_case.tres" id="new_pc_case"]
 
 [sub_resource type="Resource" id="Resource_naif5"]
 script = ExtResource("1_wk4j2")
@@ -57,7 +63,36 @@ script = ExtResource("1_wk4j2")
 preset = ExtResource("10_tyq57")
 weight = 0.3
 
+[sub_resource type="Resource" id="Resource_oskr1"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("11_ficxw")
+weight = 0.25
+
+[sub_resource type="Resource" id="Resource_83tbo"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("12_xar8l")
+weight = 0.15
+
+[sub_resource type="Resource" id="Entry_pc_case"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("new_pc_case")
+weight = 0.5
+
+[sub_resource type="Resource" id="Entry_car_battery"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("new_car_battery")
+weight = 0.5
+
+[sub_resource type="Resource" id="Entry_crt_tv"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("new_crt_tv")
+weight = 0.3
+
+[sub_resource type="Resource" id="Entry_microwave"]
+script = ExtResource("1_wk4j2")
+preset = ExtResource("new_microwave")
+weight = 0.4
+
 [resource]
 script = ExtResource("11_mympt")
-entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml")])
-empty_chance = 0.877
+entries = Array[ExtResource("1_wk4j2")]([SubResource("Resource_naif5"), SubResource("Resource_nila2"), SubResource("Resource_rr2ig"), SubResource("Resource_7c4nb"), SubResource("Resource_v47km"), SubResource("Resource_wekjh"), SubResource("Resource_n8vx2"), SubResource("Resource_ik7y1"), SubResource("Resource_iycml"), SubResource("Resource_oskr1"), SubResource("Resource_83tbo"), SubResource("Entry_pc_case"), SubResource("Entry_car_battery"), SubResource("Entry_crt_tv"), SubResource("Entry_microwave")])

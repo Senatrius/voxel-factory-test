@@ -1,0 +1,23 @@
+diff a/README.md b/README.md	(rejected hunks)
+@@ -111,11 +111,16 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
+   Fixed props (the terminal, consoles, the fence) keep the joint.
+ - **Player controller:** `floor_block_on_wall` is off on the player: on, it now and then stopped
+   the player dead walking up a stair ramp (about half the climbs of a 3 m flight).
+-- **Jolt settings** (Project Settings > Physics > Jolt Physics 3D): `penetration_slop` 5 mm
+-  (default 2 cm, more than a 1 cm panel is thick: thin pieces sank into what they landed on
+-  and hung there) and 4 `position_steps` (default 2). Keep the slop below the thinnest thing.
+-  The player pushes loose bodies they walk into up to their own speed, at most
+-  `Player.PUSH_FORCE`.
++- **Thin pieces and Jolt settings.** Jolt lets bodies sink up to its penetration slop (2 cm,
++  the default; Project Settings > Physics > Jolt Physics 3D) before pushing them apart, more than
++  a 1 cm sheet is thick: thin pieces sank into what they landed on and stuck. So moving sheets
++  (thinner than `VoxelBody.min_collision_thickness`, 4 cm, along one axis and at least 10 cm
++  across the other two) collide as a slab that thick (they rest up to 1.5 cm above a surface);
++  chips and rods keep exact collision, so small chips still drop through grating. Don't lower the slop instead: 5 mm fixed the
++  sinking but made everything that came to rest jitter for seconds. An overlay panel that comes
++  off a frame (the PC side panel) should move a couple of voxels out as it slides, clear of the
++  frame. `position_steps` is 4 (default 2). The player pushes loose bodies they walk into up to
++  their own speed, at most `Player.PUSH_FORCE`.
+ - **Interaction.** An `Interactable` anywhere under a physics body registers on that body; the
+   player's `InteractTool` uses the one nearest the crosshair hit. Connect to `interacted`. Give a
+   small control on a big body a `reach` (meters), so it is only offered when the crosshair hits

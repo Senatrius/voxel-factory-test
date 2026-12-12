@@ -1,0 +1,9 @@
+diff a/data/props/pc_case.tres b/data/props/pc_case.tres	(rejected hunks)
+@@ -23,6 +23,7 @@
+ [sub_resource type="Resource" id="Feature0"]
+ script = ExtResource("sliding_panel")
+ panel_part = ExtResource("r5")
++slide_voxels = Vector3(-2, 0, -3)
+ release_velocity = Vector3(-0.4, 0, 0)
+ release_spin = Vector3(0, 0, 2.5)
+ 

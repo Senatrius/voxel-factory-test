@@ -1,0 +1,55 @@
+diff a/tests/cases/fracture_test.gd b/tests/cases/fracture_test.gd	(rejected hunks)
+@@ -1,7 +1,9 @@
+ extends TestCase
+ ## Cuts the anchored shipping container in half lengthwise, one carve per frame, then cuts into
+ ## the falling half while it is still being prepared. Checks that no voxel goes missing and
+-## reports the worst per-frame cost.
++## reports the worst per-frame cost. Then cuts oil drums in half: the pieces come to rest and
++## sleep, without jittering (a smaller physics penetration slop once made them jitter for
++## seconds).
+ 
+ 
+ func run() -> void:
+@@ -51,3 +53,42 @@ func run() -> void:
+ 	check(pieces >= 1, "the roof half came off as a piece")
+ 	check(initial - carved - total >= 0 and initial - carved - total < 200, "no voxels lost beyond tiny slag")
+ 	check(inconsistent_bodies() == 0, "bookkeeping consistent in every body")
++	await cut_drums_settle()
++
++
++## Six drums cut through at mid height: every piece is still and asleep within 2.5 s, and none
++## of them jitters in place after the first 2 s.
++func cut_drums_settle() -> void:
++	var preset: VoxelBodyPreset = load("res://data/props/oil_drum.tres")
++	var drums: Array[VoxelBody] = []
++	for k in 6:
++		drums.append(preset.spawn(level, Transform3D(Basis(Vector3.UP, k * 0.5), Vector3(-15.0 + k * 1.5, 0.02, -8.0))))
++	await frames(30)
++	for drum in drums:
++		var e := drum.get_extent()
++		for a in 36:
++			var angle := a * TAU / 36.0
++			var p := Vector3(e.x * 0.5 + cos(angle) * e.x * 0.5, e.y * (0.45 + 0.1 * (a % 2)), e.z * 0.5 + sin(angle) * e.z * 0.5)
++			drum.carve_sphere(drum.to_global(p), 0.05)
++	var asleep_at := -1.0
++	var jitter := 0
++	for i in 6 * 60:
++		await frames(1)
++		var awake := 0
++		for body in bodies():
++			if body.preset == preset and not body.freeze and not body.sleeping:
++				awake += 1
++				var speed := body.linear_velocity.length()
++				if i > 120 and speed > 0.005 and speed < 0.2:
++					jitter += 1
++		if awake == 0 and asleep_at < 0.0:
++			asleep_at = i / 60.0
++		elif awake > 0:
++			asleep_at = -1.0
++	note("cut drums: all pieces asleep from %s, jittering body-frames after 2 s: %d" % [("%.1f s" % asleep_at) if asleep_at >= 0.0 else "never", jitter])
++	check(asleep_at >= 0.0 and asleep_at < 2.5 and jitter == 0, "cut drum pieces come to rest without jittering")
++	for body in bodies():
++		if body.preset == preset:
++			body.queue_free()
++	await frames(2)
++

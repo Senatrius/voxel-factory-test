@@ -248,10 +248,11 @@ func zap() -> void:
 	await frames(5)
 
 
-## Thin pieces landing on things must not sink in and hang there: with Jolt's default
-## penetration slop (2 cm, more than a 1 cm panel is thick) nearly every PC side panel that
-## fell onto a car battery ended up partly inside the battery or the case. Now 5 mm, with 4
-## position steps (project settings).
+## Thin pieces landing on things must not sink in and hang there: Jolt lets bodies sink up to
+## its penetration slop (2 cm, more than a 1 cm panel is thick), so nearly every PC side panel
+## that fell onto a car battery ended up partly inside it. Thin bodies now collide as a 4 cm slab
+## (VoxelBody.min_collision_thickness). A smaller slop fixed this too but made everything that
+## came to rest jitter (see the fracture test).
 func panels_dont_sink() -> void:
 	var pc_preset: VoxelBodyPreset = load("res://data/props/pc_case.tres")
 	var battery_preset: VoxelBodyPreset = load("res://data/props/car_battery.tres")
@@ -282,9 +283,8 @@ func panels_dont_sink() -> void:
 		if inside > 0:
 			sunk += 1
 	note("%d of 12 panels ended partly inside the battery or case (at most %d voxels)" % [sunk, deepest])
-	# Typically 0 to 2 shallow ones (within the slop); with Jolt's defaults (2 cm slop, 2
-	# position steps), all 12, up to 22 voxels deep.
-	check(sunk <= 4 and deepest <= 5, "fallen panels don't sink into what they land on")
+	# Without the slab collision: all 12, up to 22 voxels deep.
+	check(sunk == 0, "fallen panels don't sink into what they land on")
 	for trial in trials:
 		for body: VoxelBody in trial:
 			if is_instance_valid(body):
@@ -376,3 +376,4 @@ func _set_ram_chance(chance: float) -> void:
 	for feature in preset.features:
 		if feature is PullOutFeature:
 			(feature as PullOutFeature).chance = chance
+

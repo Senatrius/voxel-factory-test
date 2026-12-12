@@ -17,7 +17,6 @@ script = ExtResource("2_contents")
 table = ExtResource("3_table")
 rolls = 4
 levels = PackedInt32Array()
-enclosed = false
 
 [sub_resource type="Resource" id="Lid"]
 script = ExtResource("4_door")
@@ -25,7 +24,6 @@ door_part = ExtResource("5_lid")
 hinge_voxels = Vector3(0, 20, 1)
 hinge_axis = Vector3(-1, 0, 0)
 open_degrees = 100.0
-merge_when_closed = false
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("9_src")
