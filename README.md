@@ -141,7 +141,10 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   to 0.95 m, speed 1.6 m/s, no running or jumping. Letting go stands up only when a shape query
   of the standing capsule (3 cm slimmer, so walls leaned on don't count) finds nothing: a ray
   up would miss something over the edge of the player. Ladders stand the player up first, or
-  can't be mounted.
+  can't be mounted. F toggles a head torch (`Flashlight`, a SpotLight3D on the camera, offset
+  right and down so its shadows show). `physics/common/max_physics_steps_per_frame` is 4 (default
+  8): below 15 FPS the game slows down instead of piling up physics steps, which made a heavy
+  tick spiral into single-digit FPS on slower PCs.
 - **Thin pieces and Jolt settings.** Jolt lets bodies sink up to its penetration slop (2 cm,
   the default; Project Settings > Physics > Jolt Physics 3D) before pushing them apart, more than
   a 1 cm sheet is thick: thin pieces sank into what they landed on and stuck. So moving sheets

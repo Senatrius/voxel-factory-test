@@ -70,6 +70,7 @@ var _stand_shape := CapsuleShape3D.new()
 @onready var interact: InteractTool = $Head/Eyes/Camera3D/InteractTool
 @onready var pointer: ScreenPointer = $Head/Eyes/Camera3D/ScreenPointer
 @onready var scanner: ScannerTool = $Head/Eyes/Camera3D/ScannerTool
+@onready var flashlight: Flashlight = $Head/Eyes/Camera3D/Flashlight
 @onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
 @onready var climber: LadderClimber = $LadderClimber
 @onready var _eyes: Node3D = $Head/Eyes
