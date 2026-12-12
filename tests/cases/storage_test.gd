@@ -121,11 +121,10 @@ func _chest() -> void:
 	var chest := spawn(CHEST, Vector3(6.0, 0.02, -6.0))
 	await frames(30)
 	var hinge := chest.get_node_or_null("Hinge") as HingedDoor
-	check(hinge != null and is_instance_valid(hinge.door), "the lid is its own body on a hinge")
+	check(hinge != null and hinge.is_merged(), "the shut lid is part of the chest's body")
 	if hinge == null:
 		return
-	var lid := hinge.door
-	var loose := inside(chest).filter(func(b: VoxelBody) -> bool: return b != lid)
+	var loose := inside(chest)
 	var local_before := loose.map(func(b: VoxelBody) -> Vector3: return chest.to_local(_center(b)))
 	note("%d loose things inside: %s" % [loose.size(), ", ".join(loose.map(func(b: VoxelBody) -> String: return b.get_display_name()))])
 	check(loose.size() >= 2, "it has loose things inside")
@@ -138,20 +137,22 @@ func _chest() -> void:
 		chest.angular_velocity += Vector3(side * 1.0, 0.0, side * 2.0)
 		await frames(15)
 	await frames(90)
-	var still := inside(chest, 0.01).filter(func(b: VoxelBody) -> bool: return b != lid)
+	var still := inside(chest, 0.01)
 	note("after shaking: %d of %d inside, chest moved to %s" % [still.size(), loose.size(), chest.global_position])
 	var rattled := 0.0
 	for i in loose.size():
 		if is_instance_valid(loose[i]):
 			rattled = maxf(rattled, chest.to_local(_center(loose[i])).distance_to(local_before[i]))
 	note("things moved up to %.2f m inside the chest" % rattled)
-	check(rattled > 0.05, "the things inside slide about on their own")
+	check(rattled < 0.01 and loose.all(func(b: VoxelBody) -> bool: return ContainerContents.is_attached(b)),
+			"the things inside ride along with it, attached")
 	check(still.size() == loose.size(), "shaking it with the lid shut keeps everything inside")
 	check(hinge.get_angle() < deg_to_rad(5.0), "the lid stayed shut")
 
 	# Open: the lid swings up past vertical and stays there.
-	var front_before := lid.to_global(Vector3(lid.get_extent().x * 0.5, 0.0, lid.get_extent().z)).y
+	var front_before := chest.to_global(Vector3(chest.get_extent().x * 0.5, chest.get_extent().y, chest.get_extent().z)).y
 	hinge.open()
+	var lid := hinge.door
 	await frames(90)
 	var front_after := lid.to_global(Vector3(lid.get_extent().x * 0.5, 0.0, lid.get_extent().z)).y
 	note("lid at %.0f degrees, front edge rose %.2f m" % [rad_to_deg(hinge.get_angle()), front_after - front_before])
@@ -178,17 +179,20 @@ func _hinge_cut() -> void:
 	var chest := spawn(CHEST, Vector3(8.0, 0.02, -6.0))
 	await frames(30)
 	var hinge := chest.get_node("Hinge") as HingedDoor
-	var lid := hinge.door
 	var vs := chest.voxel_size
 	# A nick at one end of the hinge: it still holds.
 	for x in [3.0, 4.5]:
 		chest.carve_sphere(chest.to_global(Vector3(x, 20.0, 1.0) * vs), 0.035)
 	await frames(10)
 	check(hinge.is_attached(), "a nick in the hinge leaves the lid on")
-	# Along the whole hinge line: the lid comes off and can't be opened any more.
+	# Along the whole hinge line: the shut lid rests on the rim, part of the chest, until it is
+	# opened; then it comes off and can't be opened any more.
 	for x in range(0, 47, 2):
 		chest.carve_sphere(chest.to_global(Vector3(x, 20.0, 1.0) * vs), 0.035)
 	await frames(10)
+	hinge.open()
+	var lid := hinge.door
+	await frames(2)
 	check(not is_instance_valid(hinge) or not hinge.is_attached(), "cutting along the hinge takes the lid off")
 	check(is_instance_valid(lid) and lid.get_node_or_null("Handle") == null, "and it no longer opens")
 	# Lift it off: nothing holds it.

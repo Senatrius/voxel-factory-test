@@ -4,23 +4,29 @@ extends PropFeature
 ## Things to find inside or on top of a prop: rolls the table and sets each item down loose, as
 ## its own body, where it fits. Items go on the inside floor (found from the centre column) or
 ## on the given levels (shelves), at random spots whose space is empty in the prop's voxels and
-## mostly supported from below, never overlapping each other.
+## mostly supported from below, never overlapping each other. The prop becomes a container
+## (ContainerContents): items start attached to it and ride along until something frees them.
 
 ## How many items to try per level. Each roll can come up empty (the table's empty_chance).
 const ATTEMPTS_PER_ITEM := 40
 ## Share of an item's footprint that must rest on voxels (shelves with holes, uneven floors).
 const MIN_SUPPORT := 0.4
-## Lift above the surface when spawned (m), so nothing starts in contact.
-const DROP_HEIGHT := 0.004
 
 @export var table: SpawnTable
 @export_range(1, 16) var rolls := 1
 ## Heights (in voxels of the model) of the surfaces to put things on, e.g. the top of each shelf.
 ## Empty: the inside floor, found from the centre column.
 @export var levels: PackedInt32Array = PackedInt32Array()
+## Whether the prop closes around its contents when its doors are shut (a locker, a safe), so
+## they stay attached however it moves. Off for open shelves (see ContainerContents).
+@export var enclosed := true
 
 
 func apply(body: VoxelBody) -> void:
+	var holder := ContainerContents.new()
+	holder.name = "Contents"
+	holder.enclosed = enclosed
+	body.add_child(holder)
 	if table == null:
 		return
 	var surfaces := levels if not levels.is_empty() else PackedInt32Array([_floor_height(body.grid)])
@@ -29,7 +35,7 @@ func apply(body: VoxelBody) -> void:
 		for i in rolls:
 			var preset := table.pick()
 			if preset != null:
-				_place(body, preset, level, taken)
+				_place(body, holder, preset, level, taken)
 
 
 func prewarm() -> void:
@@ -37,8 +43,8 @@ func prewarm() -> void:
 		table.prewarm()
 
 
-## Puts one item on the surface at `level`, or drops the roll if there is no room.
-func _place(body: VoxelBody, preset: VoxelBodyPreset, level: int, taken: Array[AABB]) -> void:
+## Puts one item on the surface at `level`, attached, or drops the roll if there is no room.
+func _place(body: VoxelBody, holder: ContainerContents, preset: VoxelBodyPreset, level: int, taken: Array[AABB]) -> void:
 	var item := preset.create_body()
 	var footprint := Vector3i((item.get_extent() / body.voxel_size).ceil())
 	var grid := body.grid
@@ -56,11 +62,11 @@ func _place(body: VoxelBody, preset: VoxelBodyPreset, level: int, taken: Array[A
 			continue
 		taken.append(space)
 		var bottom_center := (Vector3(corner) + Vector3(footprint.x, 0.0, footprint.z) * 0.5) * body.voxel_size
-		bottom_center.y += DROP_HEIGHT
 		# Face either way; the footprint stays the same.
 		var turn := Basis(Vector3.UP, PI) if randf() < 0.5 else Basis.IDENTITY
 		preset.place(item, body.get_parent(), body.global_transform * Transform3D(turn, bottom_center))
 		item.linear_velocity = body.linear_velocity
+		holder.attach(item)
 		return
 	item.free()
 

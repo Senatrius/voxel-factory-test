@@ -32,7 +32,9 @@ func run() -> void:
 	await frames(5)
 	check(locker.get_mesh_instances().size() == 1,
 			"a medium body draws as one mesh (%d chunks)" % locker.get_solid_chunks().size())
-	var door := (locker.get_node("Hinge") as HingedDoor).door
+	var hinge := locker.get_node("Hinge") as HingedDoor
+	hinge.wake()
+	var door := hinge.door
 	check(door.colors == locker.colors and door.color_offset != Vector3i.ZERO,
 			"a piece reads its source's colour texture at its own offset")
 

@@ -45,17 +45,17 @@ func _door() -> void:
 	var locker := spawn("res://data/props/locker.tres", Vector3(-6.0, 0.02, 2.0))
 	await frames(20)
 	var hinge := locker.get_node_or_null("Hinge") as HingedDoor
-	check(hinge != null and is_instance_valid(hinge.door), "the locker door is its own body on a hinge")
+	check(hinge != null and hinge.is_merged() and hinge.door == null, "a shut locker door is part of the locker's body")
 	if hinge == null:
 		return
 	check(not hinge.is_open(), "the door starts closed")
-	var handle := hinge.door.global_transform * (hinge.door.get_extent() * 0.5)
-	await look_at_point(handle, locker.global_basis.z)
+	await look_at_point(hinge.get_handle_position(), locker.global_basis.z)
 	check(player.interact.focus != null, "the door can be used (%s)" % player.interact.get_prompt())
 	press_and_release(InputActions.INTERACT)
 	await frames(60)
 	note("door open %.0f degrees" % rad_to_deg(hinge.get_angle()))
-	check(hinge.get_angle() > deg_to_rad(80.0), "it swings open")
+	check(is_instance_valid(hinge.door) and hinge.get_angle() > deg_to_rad(80.0), "it becomes its own body on the hinge and swings open")
+	var count := locker.solid_count
 	# The open door now sticks out sideways: look at it again.
 	var door_center := hinge.door.global_transform * (hinge.door.get_extent() * 0.5)
 	await look_at_point(door_center, hinge.door.global_basis.z)
@@ -64,6 +64,13 @@ func _door() -> void:
 	await frames(90)
 	note("door at %.0f degrees after closing" % rad_to_deg(hinge.get_angle()))
 	check(hinge.get_angle() < deg_to_rad(5.0) and not hinge.is_open(), "and closes again")
+	await frames(60)
+	check(hinge.is_merged() and locker.solid_count > count, "shut and still, it goes back into the locker's body")
+	# And opens again from there.
+	await look_at_point(hinge.get_handle_position(), locker.global_basis.z)
+	press_and_release(InputActions.INTERACT)
+	await frames(60)
+	check(hinge.get_angle() > deg_to_rad(80.0), "and opens again")
 
 
 func _power() -> void:

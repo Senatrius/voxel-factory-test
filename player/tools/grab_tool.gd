@@ -145,6 +145,8 @@ func release() -> void:
 func _try_grab() -> void:
 	var hit := _cast()
 	var body := hit.get("collider") as VoxelBody
+	# Something resting inside a container rides along frozen; taking it lets it go.
+	ContainerContents.release_item(body)
 	if not can_hold(body):
 		return
 	var point: Vector3 = hit.position

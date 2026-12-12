@@ -12,6 +12,7 @@
 
 [sub_resource type="Resource" id="Contents"]
 script = ExtResource("2_contents")
+enclosed = false
 table = ExtResource("3_table")
 rolls = 2
 levels = PackedInt32Array(7, 35, 63, 91)

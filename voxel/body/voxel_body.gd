@@ -27,6 +27,9 @@ signal carved(removed_count: int)
 signal voxels_removed(cells: PackedInt32Array)
 ## A loose piece was cut off this body and is now its own VoxelBody in the tree.
 signal piece_detached(piece: VoxelBody)
+## Emitted just before an edit (carving, heat, removal) touches this body, so whoever holds it
+## in a special state (frozen inside a container) can let it go first.
+signal editing
 
 ## Every VoxelBody in the tree is in this group.
 const GROUP := &"voxel_bodies"
@@ -234,6 +237,7 @@ func _notification(what: int) -> void:
 func carve_sphere(world_center: Vector3, radius: float) -> int:
 	if grid == null or indestructible:
 		return 0
+	editing.emit()
 	var t0 := Time.get_ticks_usec()
 	var center := to_local(world_center) / voxel_size
 	var r := radius / voxel_size
@@ -273,6 +277,7 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 		delta: float, radius := 2.0, spread := 1.0) -> PackedInt32Array:
 	if grid == null or indestructible or gain_per_second <= 0.0:
 		return PackedInt32Array()
+	editing.emit()
 	var t0 := Time.get_ticks_usec()
 	var start := to_local(world_point) / voxel_size
 	var direction := (global_basis.inverse() * world_direction).normalized()
@@ -291,6 +296,7 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> PackedInt32Array:
 	if grid == null or indestructible or amount <= 0.0:
 		return PackedInt32Array()
+	editing.emit()
 	var t0 := Time.get_ticks_usec()
 	var melted := heat.add_heat_sphere(to_local(world_center) / voxel_size, radius / voxel_size,
 			amount / heat_resistance)
@@ -307,6 +313,7 @@ func apply_bath_heat(ci: int, bath: VoxelBath, dt: float) -> VoxelBath.Result:
 	var result := VoxelBath.Result.new()
 	if grid == null or indestructible or ci >= _chunk_counts.size() or _chunk_counts[ci] == 0:
 		return result
+	editing.emit()
 	var t0 := Time.get_ticks_usec()
 	var y_per_voxel := Vector3(global_basis.x.y, global_basis.y.y, global_basis.z.y) * voxel_size
 	heat.add_bath_heat(ci, global_position.y, y_per_voxel, bath, dt, result)
@@ -509,8 +516,61 @@ func remove_cells(indices: PackedInt32Array) -> int:
 		if grid.cells[idx] != VoxelGrid.EMPTY:
 			solid.append(idx)
 	if not solid.is_empty():
+		editing.emit()
 		_remove_cells(solid, Time.get_ticks_usec(), true)
 	return solid.size()
+
+
+## Takes the voxels of `other` into this body, at `offset` in this grid (e.g. a door split off
+## this body put back where it was). `other` must share this body's tags and voxel size (pieces
+## cut from it do), and its colours are read from this body's textures, so only put back what
+## came from here. Fails, changing nothing, when a voxel would land outside the grid or on a
+## solid one. On success `other` is left as it was: free it.
+func absorb(other: VoxelBody, offset: Vector3i) -> bool:
+	if grid == null or other.grid == null or other.tags != tags or not is_equal_approx(other.voxel_size, voxel_size):
+		return false
+	var from := other.grid
+	var targets := PackedInt32Array()
+	var sources := PackedInt32Array()
+	var cells := grid.cells
+	for i in from.cells.size():
+		if from.cells[i] == VoxelGrid.EMPTY:
+			continue
+		var p := from.position_of(i) + offset
+		if not grid.is_inside(p):
+			return false
+		var idx := grid.index_of(p)
+		if cells[idx] != VoxelGrid.EMPTY:
+			return false
+		targets.append(idx)
+		sources.append(i)
+	if targets.is_empty():
+		return true
+	var tagged := grid.has_tags() and from.has_tags()
+	var mats := grid.materials if tagged else PackedByteArray()
+	var parts := grid.parts if tagged else PackedByteArray()
+	for k in targets.size():
+		var idx := targets[k]
+		var i := sources[k]
+		cells[idx] = from.cells[i]
+		var material := 0
+		var part := 0
+		if tagged:
+			material = from.materials[i]
+			part = from.parts[i]
+			mats[idx] = material
+			parts[idx] = part
+		var p := grid.position_of(idx)
+		count_cell(p, material, part)
+		chunks.add_chunks_around(p, _mesh_dirty)
+		_dirty[chunks.index_of_cell(p)] = true
+	grid.cells = cells
+	if tagged:
+		grid.materials = mats
+		grid.parts = parts
+	_rebuild_dirty_chunks()
+	_update_mass()
+	return true
 
 
 ## True while loose pieces are still being searched for or prepared.

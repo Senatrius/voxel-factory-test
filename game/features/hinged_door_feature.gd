@@ -3,7 +3,8 @@ class_name HingedDoorFeature
 extends PropFeature
 ## A door that swings on a hinge: the voxels of door_part become their own body, joined to the
 ## rest by a hinge, and the player opens and closes it with the interact action. Cut through it
-## like anything else. Locked doors don't open; cut them open.
+## like anything else. Locked doors don't open; cut them open. On a loose prop the door stays
+## part of the prop's body while it is shut (see HingedDoor).
 
 ## The part whose voxels form the door (give the door its own colours in the model).
 @export var door_part: VoxelPart
@@ -21,26 +22,33 @@ extends PropFeature
 ## door has stopped, so a door left open stays put instead of drifting back after it bounces off
 ## its stop; a shove still moves it. 0: swings freely.
 @export_range(0.0, 4.0) var hinge_friction := 0.0
+## On a loose prop, keep the shut door part of the prop's body (no joint, nothing to jitter)
+## until it opens; it goes back once shut and still. Fixed props always hang it on the joint.
+@export var merge_when_closed := true
 
 
 func apply(body: VoxelBody) -> void:
 	if body.tags == null or door_part == null:
 		return
 	var slot := body.tags.parts.find(door_part)
-	if slot <= 0:
+	if slot <= 0 or body.get_part_count(slot) == 0:
 		return
-	var cells := PackedInt32Array()
-	var parts := body.grid.parts
-	var solid := body.grid.cells
-	for i in parts.size():
-		if parts[i] == slot and solid[i] != VoxelGrid.EMPTY:
-			cells.append(i)
-	var door := body.split_off(cells)
-	if door == null:
-		return
+	var door: VoxelBody = null
+	if body.anchored or body.freeze or not merge_when_closed:
+		var cells := PackedInt32Array()
+		var parts := body.grid.parts
+		var solid := body.grid.cells
+		for i in parts.size():
+			if parts[i] == slot and solid[i] != VoxelGrid.EMPTY:
+				cells.append(i)
+		door = body.split_off(cells)
+		if door == null:
+			return
 	var hinge := HingedDoor.new()
 	hinge.name = "Hinge"
 	hinge.door = door
+	hinge.door_part = door_part
+	hinge.merges = merge_when_closed
 	hinge.open_angle = deg_to_rad(open_degrees)
 	hinge.locked = locked
 	hinge.lock_part = lock_part

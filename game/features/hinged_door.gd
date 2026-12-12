@@ -10,8 +10,15 @@ extends Node3D
 ## (on either side) and it breaks; the door comes off. If the part of the cabinet holding the
 ## hinge is cut loose as a piece (a gate post sawn off), the hinge moves to that piece, and the
 ## door goes with it.
+##
+## On a loose cabinet (a fridge, a locker in the junk) a closed door is simply part of the
+## cabinet's body: no joint, nothing to jitter. It becomes its own body on the hinge when it is
+## opened (wake), and goes back into the cabinet once it is shut again and everything is still.
+## Cut along a closed door's seam and it comes off as a piece, like any other cut.
 
 signal broken
+## The door became its own body (it was merged into the cabinet and is opening).
+signal woke(door: VoxelBody)
 
 ## Speed of the motor (rad/s) and how hard it pushes.
 const MOTOR_SPEED := 3.0
@@ -29,8 +36,22 @@ const HINGE_REACH := 2.0
 const MIN_HINGE_SHARE := 0.25
 ## A locked door unlocks when its lock part keeps less than this share of its voxels.
 const LOCK_BREAK_SHARE := 0.5
+## A shut door goes back into its cabinet after both have been this still (m/s, rad/s) for
+## MERGE_AFTER seconds, if the joint holds it within MERGE_ERROR of where it belongs (m).
+const MERGE_SPEED := 0.05
+const MERGE_SPIN := 0.1
+const MERGE_AFTER := 0.5
+const MERGE_ERROR := 0.004
+## A merged door counts as gone when its cabinet keeps less than this share of its voxels (it
+## came off with a piece that was cut away).
+const MERGED_LOSS_SHARE := 0.5
 
+## The door's body while it is its own body on the hinge; null while merged into the cabinet.
 var door: VoxelBody
+## The part whose voxels form the door, to split it off the cabinet when it opens.
+var door_part: VoxelPart
+## Whether a shut, still door goes back into a loose cabinet (see the class description).
+var merges := true
 var open_angle := deg_to_rad(105.0)
 var locked := false
 ## On the cabinet: cut it mostly away and a locked door unlocks (see HingedDoorFeature).
@@ -57,11 +78,82 @@ var _limit_offset := 0.0
 ## Stall check while driving: angle at the last check and time since.
 var _stall_angle := 0.0
 var _stall_time := 0.0
+## While merged: the door's voxels are part of the cabinet. And how many it had then.
+var _merged := false
+var _merged_count := 0
+## How long a shut door has been still enough to merge.
+var _still_time := 0.0
 
 
 func _ready() -> void:
 	var cabinet := get_parent() as VoxelBody
+	_interactable = Interactable.new()
+	_interactable.name = "Handle"
+	_interactable.interacted.connect(func(_by: Node) -> void: toggle())
+	add_child(_interactable)
+	_watch_cabinet(cabinet)
+	if door == null:
+		_enter_merged(cabinet)
+	else:
+		_hang(cabinet)
+	_update_prompt()
+
+
+## True while the door is part of the cabinet's body (shut, nothing moving it).
+func is_merged() -> bool:
+	return _merged
+
+
+## Where the handle is (world), merged or not.
+func get_handle_position() -> Vector3:
+	return _interactable.global_position
+
+
+## Makes the door its own body on the hinge now, if it is merged. Returns false if there is no
+## door left to split off. Opening does this by itself.
+func wake() -> bool:
+	if not _merged:
+		return door != null
+	var cabinet := get_parent() as VoxelBody
+	var slot := _door_slot(cabinet)
+	var cells := PackedInt32Array()
+	if slot > 0:
+		var parts := cabinet.grid.parts
+		var solid := cabinet.grid.cells
+		for i in parts.size():
+			if parts[i] == slot and solid[i] != VoxelGrid.EMPTY:
+				cells.append(i)
+	var split := cabinet.split_off(cells) if not cells.is_empty() else null
+	if split == null:
+		_lose_door()
+		return false
+	door = split
+	_merged = false
+	_hang(cabinet)
+	woke.emit(door)
+	# A hinge already cut through while the door was merged gives way at once.
+	_check_hinge()
+	return is_attached()
+
+
+func _enter_merged(cabinet: VoxelBody) -> void:
+	_merged = true
+	door = null
+	_still_time = 0.0
+	var slot := _door_slot(cabinet)
+	_merged_count = cabinet.get_part_count(slot) if slot > 0 else 0
+	var bounds := cabinet.get_part_bounds()
+	if bounds.has(slot):
+		_interactable.global_position = cabinet.global_transform * bounds[slot].get_center()
+	if _interactable.get_parent() != self:
+		_interactable.reparent(self)
+	set_physics_process(false)
+
+
+## Joins the door body to the cabinet with the hinge joint, latched shut.
+func _hang(cabinet: VoxelBody) -> void:
 	_closed_relative = cabinet.global_transform.affine_inverse() * door.global_transform
+	_limit_offset = 0.0
 	_joint = HingeJoint3D.new()
 	_joint.name = "Joint"
 	# The joint turns body B around its -Z for positive angles; flip it so positive angles turn
@@ -73,29 +165,78 @@ func _ready() -> void:
 	_joint.set_flag(HingeJoint3D.FLAG_USE_LIMIT, true)
 	_joint.set_param(HingeJoint3D.PARAM_MOTOR_MAX_IMPULSE, MOTOR_IMPULSE)
 	_latch()
-	_interactable = Interactable.new()
-	_interactable.name = "Handle"
-	_interactable.interacted.connect(func(_by: Node) -> void: toggle())
-	door.add_child(_interactable)
+	_interactable.reparent(door)
 	_interactable.global_position = door.global_transform * (door.get_extent() * 0.5)
-	_update_prompt()
 	_door_hinge = _cells_along_hinge(door)
 	_cabinet_hinge = _cells_along_hinge(cabinet)
 	_door_needs = maxi(1, ceili(_door_hinge.size() * MIN_HINGE_SHARE))
 	_cabinet_needs = maxi(1, ceili(_cabinet_hinge.size() * MIN_HINGE_SHARE))
 	door.voxels_removed.connect(_on_voxels_removed)
 	door.piece_detached.connect(_on_piece_detached)
-	_watch_cabinet(cabinet)
-	if lock_part != null:
-		cabinet.voxels_removed.connect(func(_cells: PackedInt32Array) -> void: _check_lock(cabinet))
+	_still_time = 0.0
+	set_physics_process(true)
+
+
+## Puts a shut, still door back into its cabinet: it stops being a body of its own.
+func _merge() -> bool:
+	var cabinet := get_parent() as VoxelBody
+	if not _closed_relative.basis.is_equal_approx(Basis.IDENTITY):
+		return false
+	var offset := Vector3i((_closed_relative.origin / cabinet.voxel_size).round())
+	if not cabinet.absorb(door, offset):
+		return false
+	door.voxels_removed.disconnect(_on_voxels_removed)
+	door.piece_detached.disconnect(_on_piece_detached)
+	_interactable.reparent(self)
+	_joint.queue_free()
+	_joint = null
+	door.queue_free()
+	_enter_merged(cabinet)
+	return true
+
+
+func _door_slot(cabinet: VoxelBody) -> int:
+	return cabinet.tags.parts.find(door_part) if cabinet.tags != null and door_part != null else -1
+
+
+## Whether everything is still enough for a shut door to go back into its cabinet.
+func _can_merge() -> bool:
+	var cabinet := get_parent() as VoxelBody
+	if not merges or cabinet.freeze or cabinet.anchored or door_part == null or _moving != 0:
+		return false
+	if door.hand_driven or door.heat.is_hot() or cabinet.is_fracturing() or door.is_fracturing():
+		return false
+	if get_angle() > LATCH_ANGLE or get_hinge_error() > MERGE_ERROR:
+		return false
+	for body: VoxelBody in [cabinet, door]:
+		if body.linear_velocity.length() > MERGE_SPEED or body.angular_velocity.length() > MERGE_SPIN:
+			return false
+	return true
+
+
+## The merged door went with a piece cut off the cabinet: there is no door to open any more.
+func _lose_door() -> void:
+	if is_instance_valid(_interactable):
+		_interactable.queue_free()
+	_merged = false
+	broken.emit()
+	queue_free()
 
 
 func _physics_process(delta: float) -> void:
+	if _merged:
+		return
 	if not is_instance_valid(door) or not door.is_inside_tree():
 		queue_free()
 		return
 	if not is_attached():
 		return
+	if _can_merge():
+		_still_time += delta
+		if _still_time >= MERGE_AFTER and _merge():
+			return
+	else:
+		_still_time = 0.0
 	var angle := get_angle()
 	if _moving > 0 and angle >= open_angle - 0.05:
 		_stop()
@@ -113,6 +254,8 @@ func _physics_process(delta: float) -> void:
 ## How far (m) the door is from where the hinge should hold it at its current angle. Joints
 ## give a little under load; after a hard knock this can stay at a few centimetres.
 func get_hinge_error() -> float:
+	if _merged:
+		return 0.0
 	var cabinet := get_parent() as Node3D
 	var ideal := cabinet.global_transform * transform * Transform3D(Basis(Vector3.BACK, get_angle()), Vector3.ZERO) \
 			* transform.affine_inverse() * _closed_relative
@@ -121,15 +264,17 @@ func get_hinge_error() -> float:
 
 ## Whether the hinge still holds the door.
 func is_attached() -> bool:
-	return _joint != null and not is_queued_for_deletion()
+	return (_merged or _joint != null) and not is_queued_for_deletion()
 
 
 func is_open() -> bool:
-	return get_angle() > LATCH_ANGLE * 2.0 or _moving > 0
+	return not _merged and (get_angle() > LATCH_ANGLE * 2.0 or _moving > 0)
 
 
 ## How far the door is open (rad), 0 when closed.
 func get_angle() -> float:
+	if _merged:
+		return 0.0
 	var cabinet := get_parent() as Node3D
 	var relative := cabinet.global_transform.affine_inverse() * door.global_transform
 	var turn := (relative.basis * _closed_relative.basis.inverse()).get_rotation_quaternion()
@@ -149,6 +294,8 @@ func toggle() -> void:
 func open() -> void:
 	if locked or not is_attached():
 		return
+	if _merged and not wake():
+		return
 	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -_limit_offset)
 	_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, open_angle - _limit_offset)
 	_drive(1)
@@ -159,7 +306,7 @@ func close() -> void:
 
 
 func _drive(direction: int) -> void:
-	if not is_attached():
+	if not is_attached() or _merged:
 		return
 	_moving = direction
 	_stall_angle = get_angle()
@@ -175,7 +322,7 @@ func _drive(direction: int) -> void:
 ## Leaves an open door swinging within its limits: freely, or held by the hinge's friction.
 func _stop() -> void:
 	_moving = 0
-	if not is_attached():
+	if not is_attached() or _merged:
 		return
 	if friction > 0.0:
 		# A motor that wants no motion and gives up past `friction`: friction in the hinge.
@@ -188,7 +335,7 @@ func _stop() -> void:
 
 func _latch() -> void:
 	_moving = 0
-	if not is_attached():
+	if not is_attached() or _merged:
 		return
 	_joint.set_flag(HingeJoint3D.FLAG_ENABLE_MOTOR, false)
 	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -_limit_offset)
@@ -219,6 +366,9 @@ func _check_lock(cabinet: VoxelBody) -> void:
 func detach() -> void:
 	if not is_attached():
 		return
+	if _merged:
+		_lose_door()
+		return
 	_joint.queue_free()
 	_joint = null
 	if is_instance_valid(_interactable):
@@ -228,6 +378,8 @@ func detach() -> void:
 			body.sleeping = false
 			if body.voxels_removed.is_connected(_on_voxels_removed):
 				body.voxels_removed.disconnect(_on_voxels_removed)
+			if body.voxels_removed.is_connected(_on_cabinet_removed):
+				body.voxels_removed.disconnect(_on_cabinet_removed)
 			if body.piece_detached.is_connected(_on_piece_detached):
 				body.piece_detached.disconnect(_on_piece_detached)
 			if body.piece_detached.is_connected(_on_cabinet_piece_detached):
@@ -241,13 +393,24 @@ func _on_voxels_removed(_cells: PackedInt32Array) -> void:
 
 
 func _watch_cabinet(cabinet: VoxelBody) -> void:
-	cabinet.voxels_removed.connect(_on_voxels_removed)
+	cabinet.voxels_removed.connect(_on_cabinet_removed)
 	cabinet.piece_detached.connect(_on_cabinet_piece_detached)
 
 
+func _on_cabinet_removed(_cells: PackedInt32Array) -> void:
+	_check_lock(get_parent() as VoxelBody)
+	if not _merged:
+		_check_hinge()
+
+
 ## A piece came off the cabinet: if it took the hinge with it, the hinge (and the door) go with
-## the piece; otherwise check what is left.
+## the piece; otherwise check what is left. A merged door that went with the piece is gone.
 func _on_cabinet_piece_detached(piece: VoxelBody) -> void:
+	if _merged:
+		var slot := _door_slot(get_parent() as VoxelBody)
+		if slot > 0 and (get_parent() as VoxelBody).get_part_count(slot) < _merged_count * MERGED_LOSS_SHARE:
+			_lose_door()
+		return
 	if not is_attached() or not is_instance_valid(door):
 		return
 	var cabinet := get_parent() as VoxelBody
@@ -271,7 +434,7 @@ func _move_to(cabinet: VoxelBody, piece: VoxelBody, cells: PackedInt32Array) -> 
 	var hinge_local := cabinet_to_piece * transform
 	door.global_transform = piece.global_transform * hinge_local * Transform3D(Basis(Vector3.BACK, angle), Vector3.ZERO) \
 			* hinge_local.affine_inverse() * _closed_relative
-	cabinet.voxels_removed.disconnect(_on_voxels_removed)
+	cabinet.voxels_removed.disconnect(_on_cabinet_removed)
 	cabinet.piece_detached.disconnect(_on_cabinet_piece_detached)
 	reparent(piece)
 	_cabinet_hinge = cells

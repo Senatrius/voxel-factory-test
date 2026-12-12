@@ -87,15 +87,28 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
 - **Spawning.** `VoxelBodyPreset.spawn(parent, placement)` creates and places a body; a
   `ScrapPreset` then applies its `features` in order. `VoxelSpawner` (a scene marker),
   `JunkField` and contents tables all go through it.
-- **Features** make props more than scrap, as data on the preset: `ContentsFeature` (loose
-  things inside or on shelves, each its own body), `CollectibleFeature` (pocket it with E for
-  its part value, e.g. a wad of cash), `HingedDoorFeature` (a door part becomes its own body on a hinge joint, opened with
+- **Features** make props more than scrap, as data on the preset: `ContentsFeature` (things
+  inside or on shelves, each its own body, attached to the container: see Containers),
+  `CollectibleFeature` (pocket it with E for its part value, e.g. a wad of cash),
+  `HingedDoorFeature` (a door part becomes its own body on a hinge joint when opened, merged into the prop while shut on a loose prop, opened with
   E), `SlidingPanelFeature` (E slides a panel part a few voxels along the prop, then it falls
   off: the PC's side panel), `PullOutFeature` (parts seated in sockets that E slides out whole,
   each present only by chance: RAM sticks), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
 - **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1, `CABLES`
   3, `SCREENS` 8); use the constants, not numbers.
+- **Containers.** A prop with a `ContentsFeature` gets a `ContainerContents` node. Things at
+  rest inside it are attached: frozen (kinematic), carried along, colliding with everything
+  but the container and its doors. Loose small things pressed against a heavy container's walls
+  kept it jittering and creeping (a 195 kg vending machine of 0.1 kg cans is a 2000:1 mass
+  ratio the solver can't settle). They stay attached while the container is shut, however it
+  moves; they come loose when grabbed, edited (any `VoxelBody.editing`: torch, blast), when
+  voxels near them are cut away, when the container breaks apart or goes, and, while it is
+  open (a door open or gone, or `enclosed` off: open shelves), when it tilts more than 25
+  degrees from how it lay. Anything that comes to rest inside attaches again (after a 1 s grace
+  for what just let go). On a loose prop a shut door is merged into the prop's body (no joint):
+  E splits it off and opens it, and once shut and still it goes back (`VoxelBody.absorb`).
+  Fixed props (the terminal, consoles, the fence) keep the joint.
 - **Jolt settings** (Project Settings > Physics > Jolt Physics 3D): `penetration_slop` 5 mm
   (default 2 cm, more than a 1 cm panel is thick: thin pieces sank into what they landed on
   and hung there) and 4 `position_steps` (default 2). Keep the slop below the thinnest thing.
@@ -166,7 +179,8 @@ voxels leave room for it, mostly supported, apart from the others. Surfaces are 
 floor (found from the centre column), or `levels`: heights in voxels, e.g. the top of each
 shelf (see `data/props/shelving.tres`). A found item is a `ScrapPreset` whose colours all map
 to one `ScrapPart`; add a `CollectibleFeature` if it should be pocketed with E instead of sold
-from the parts bin.
+from the parts bin. The items start attached to the container (see Containers); set
+`enclosed` off for open shelving, so they come loose when it tips over.
 
 **A door.** Give the door its own colours in the model, map them to a `VoxelPart` (e.g.
 `data/parts/locker_door.tres`) and add a `HingedDoorFeature`: the part, a point on the hinge
