@@ -74,6 +74,21 @@ func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBod
 	return body
 
 
+## Which variant `body` was made as (create_body), or -1 (not from a template of this preset).
+func variant_of(body: VoxelBody) -> int:
+	if body.template == null:
+		return -1
+	for variant: int in _templates:
+		if _templates[variant] == body.template:
+			return variant
+	return -1
+
+
+## The extent (m) of copies of a variant, without making one.
+func get_variant_extent(variant: int) -> Vector3:
+	return Vector3(get_template(variant).grid.size) * voxel_size
+
+
 ## How many different looks copies of this preset can have.
 func get_variant_count() -> int:
 	return weathering.variants if weathering != null else 1

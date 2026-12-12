@@ -49,11 +49,8 @@ func apply(body: VoxelBody) -> void:
 	for index in holder.get_surfaces().size():
 		for i in rolls:
 			var preset := table.pick()
-			if preset == null:
-				continue
-			var item := preset.create_body()
-			if not holder.spawn_item(item, preset, index):
-				item.free()
+			if preset != null:
+				holder.spawn_item(preset, index)
 
 
 func prewarm() -> void:

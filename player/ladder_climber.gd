@@ -78,6 +78,9 @@ func get_ladder() -> LadderSegment.Ladder:
 func mount(ladder: LadderSegment.Ladder, from_top: bool) -> void:
 	if is_active() or ladder == null or not ladder.is_valid():
 		return
+	# Climbing is done standing; no room to stand, no climbing.
+	if not player.stand_up():
+		return
 	var feet := player.global_position
 	if from_top:
 		if not ladder.has_exit():

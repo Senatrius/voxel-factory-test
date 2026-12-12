@@ -6,6 +6,10 @@ extends CharacterBody3D
 ## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
 ## camera (add_shake) and push the player (knockback, which also knocks them off a ladder).
 ## On a ladder the LadderClimber moves the player instead, and the torch and grab are put away.
+## Holding crouch shortens the capsule (from the top: the feet stay put) and lowers the eyes, to
+## reach low shelves and get under things; letting go stands up only once the standing capsule
+## is clear (a shape query of it, not a ray: one point would let the player stand up halfway
+## into a shelf).
 ## floor_block_on_wall is off (in the scene): on, the controller now and then stopped dead
 ## walking up a stair ramp (about half the climbs of a 3 m flight), touching nothing else.
 
@@ -24,6 +28,14 @@ const FOV := 78.75
 const SMOOTHING := 10.0
 const WALK_HEAD_HEIGHT := 1.8
 const RUN_HEAD_HEIGHT := 1.75
+const CROUCH_HEAD_HEIGHT := 0.95
+## Capsule height (m) standing and crouched (radius 0.4: 0.8 is the least a capsule can be).
+const STAND_HEIGHT := 1.8
+const CROUCH_HEIGHT := 1.0
+const CROUCH_SPEED := 1.6
+## The standing check's capsule is this much (m) slimmer, so a wall the player leans on doesn't
+## count as something overhead.
+const STAND_CHECK_INSET := 0.03
 const HEAD_BOB_WALK_SPEED := 14.0
 const HEAD_BOB_RUN_SPEED := 22.0
 const HEAD_BOB_WALK_INTENSITY := 0.05
@@ -47,6 +59,9 @@ var _direction := Vector3.ZERO
 var _head_bob_index := 0.0
 var _head_bob_intensity := 0.0
 var _knockback := Vector3.ZERO
+var _crouched := false
+var _stand_query := PhysicsShapeQueryParameters3D.new()
+var _stand_shape := CapsuleShape3D.new()
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Eyes/Camera3D
@@ -58,6 +73,8 @@ var _knockback := Vector3.ZERO
 @onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
 @onready var climber: LadderClimber = $LadderClimber
 @onready var _eyes: Node3D = $Head/Eyes
+@onready var _collision: CollisionShape3D = $CollisionShape3D
+@onready var _capsule: CapsuleShape3D = _collision.shape
 
 
 func _ready() -> void:
@@ -66,6 +83,24 @@ func _ready() -> void:
 	climber.climbing_changed.connect(_on_climbing_changed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	camera.fov = FOV
+	# Each player resizes its own capsule.
+	_capsule = _capsule.duplicate()
+	_collision.shape = _capsule
+	_stand_shape.radius = _capsule.radius - STAND_CHECK_INSET
+	_stand_shape.height = STAND_HEIGHT - STAND_CHECK_INSET
+	_stand_query.shape = _stand_shape
+	_stand_query.collision_mask = collision_mask
+
+
+func is_crouched() -> bool:
+	return _crouched
+
+
+## Stands up if there is room overhead. Returns whether the player is standing.
+func stand_up() -> bool:
+	if _crouched and _can_stand():
+		_set_crouched(false)
+	return not _crouched
 
 
 ## Screen shake, 0..1 (adds up, wears off).
@@ -105,15 +140,25 @@ func _physics_process(delta: float) -> void:
 		_direction = Vector3.ZERO
 		_update_camera(delta, weight)
 		return
+	if Input.is_action_pressed(InputActions.CROUCH):
+		if not _crouched:
+			_set_crouched(true)
+	elif _crouched:
+		stand_up()
 	_update_state()
 	_update_camera(delta, weight)
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta * (FALL_GRAVITY_SCALE if velocity.y < 0.0 else RISE_GRAVITY_SCALE)
-	elif Input.is_action_just_pressed(InputActions.JUMP):
+	elif Input.is_action_just_pressed(InputActions.JUMP) and not _crouched:
 		velocity.y = JUMP_VELOCITY
 
-	var speed := (RUN_SPEED if state == State.RUNNING else WALK_SPEED) * grab.get_speed_scale()
+	var speed := WALK_SPEED
+	if _crouched:
+		speed = CROUCH_SPEED
+	elif state == State.RUNNING:
+		speed = RUN_SPEED
+	speed *= grab.get_speed_scale()
 
 	var wish := (transform.basis * Vector3(_input_direction.x, 0.0, _input_direction.y)).normalized()
 	_direction = _direction.lerp(wish, weight)
@@ -148,6 +193,23 @@ func _push_bodies(delta: float) -> void:
 			body.apply_impulse(push * impulse, collision.get_position() - body.global_position)
 
 
+func _set_crouched(value: bool) -> void:
+	_crouched = value
+	_capsule.height = CROUCH_HEIGHT if value else STAND_HEIGHT
+	_collision.position.y = _capsule.height * 0.5
+
+
+## Whether the standing capsule would fit where the player is (nothing overhead).
+func _can_stand() -> bool:
+	_stand_query.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3.UP * STAND_HEIGHT * 0.5)
+	var exclude: Array[RID] = [get_rid()]
+	# A held thing passes through the player, and so does one just dropped.
+	for body: CollisionObject3D in grab.get_passing():
+		exclude.append(body.get_rid())
+	_stand_query.exclude = exclude
+	return get_world_3d().direct_space_state.intersect_shape(_stand_query, 1).is_empty()
+
+
 ## Hands are busy with the scanner (no torch) or a ladder (no torch, nothing held).
 func _update_hands() -> void:
 	torch.holstered = scanner.active or climber.is_active()
@@ -165,16 +227,20 @@ func _update_state() -> void:
 		state = State.AIR
 	elif _input_direction == Vector2.ZERO:
 		state = State.IDLE
-	elif Input.is_action_pressed(InputActions.RUN):
+	elif Input.is_action_pressed(InputActions.RUN) and not _crouched:
 		state = State.RUNNING
 	else:
 		state = State.WALKING
 
 
 func _update_camera(delta: float, weight: float) -> void:
+	if _crouched:
+		# Down in the air too: the capsule is already short.
+		head.position.y = lerpf(head.position.y, CROUCH_HEAD_HEIGHT, weight)
 	if state != State.AIR:
 		var running := state == State.RUNNING
-		head.position.y = lerpf(head.position.y, RUN_HEAD_HEIGHT if running else WALK_HEAD_HEIGHT, weight)
+		if not _crouched:
+			head.position.y = lerpf(head.position.y, RUN_HEAD_HEIGHT if running else WALK_HEAD_HEIGHT, weight)
 		_head_bob_intensity = HEAD_BOB_RUN_INTENSITY if running else HEAD_BOB_WALK_INTENSITY
 		_head_bob_index += (HEAD_BOB_RUN_SPEED if running else HEAD_BOB_WALK_SPEED) * delta
 

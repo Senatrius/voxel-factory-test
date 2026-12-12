@@ -191,6 +191,17 @@ func _detach(body: VoxelBody) -> void:
 		body.piece_detached.disconnect(_on_piece_detached)
 
 
+## Bodies that pass through the player now: the one held and those not yet clear of it.
+func get_passing() -> Array[VoxelBody]:
+	var out: Array[VoxelBody] = []
+	if is_instance_valid(held):
+		out.append(held)
+	for body in _clearing:
+		if is_instance_valid(body):
+			out.append(body)
+	return out
+
+
 ## Lets `body` pass through the player until it is let go (unfrozen) and the two are apart
 ## (something taken out of a container slides out towards them).
 func pass_through(body: VoxelBody) -> void:

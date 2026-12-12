@@ -15,9 +15,9 @@ extends Node
 ##
 ## Putting things in: a loose thing that comes to rest on a surface of an upright container
 ## (within SNAP_TILT) glides into the nearest free spot that fits it, turned onto the face it
-## lies on (square to the container, except SCATTERED, which keeps its angle). One that fits
-## nowhere (a full shelf) but lies still inside is held where it is (a resting item) instead,
-## so nothing inside a container is ever left loose to jitter.
+## lies on and square to the container (put-away things pack tidily, even where spawned loot
+## lies scattered). One that fits nowhere (a full shelf) but lies still inside is held where
+## it is (a resting item) instead, so nothing inside a container is ever left loose to jitter.
 ##
 ## Taking out: E on a seated item slides it out of the opening nearest the player (whatever is
 ## in its way comes out first: the front can of a lane), then lets it go, tossed towards them.
@@ -28,9 +28,16 @@ extends Node
 ## (so a container shut and turned over keeps them, and spills them when opened), and resting
 ## items when it turns more than REST_TILT from how it lay when they settled.
 ##
-## Added to a body by ContentsFeature. Every seated item is a body for now; later, items in
-## containers far from the player can be kept as records (preset and slot) and made only when
-## needed.
+## Far from the player (beyond SLEEP_DISTANCE, while still) a container keeps what sits in its
+## slots as records instead of bodies: preset, look (variant), slot. A yard and a factory hold
+## dozens of containers; only the few near the player have bodies to build and simulate. Things
+## are made again, where they were, when the player comes within WAKE_DISTANCE (a few per
+## frame), and at once when anything could free them: the container is cut, breaks, or is
+## tipped open. Containers spawned far away start as records and make no bodies at all. Only
+## untouched things become records (cut or hot ones stay bodies, so no damage is lost), and
+## only those in slots. `records_enabled` turns this off (tests that look inside containers).
+##
+## Added to a body by ContentsFeature.
 
 enum Phase { SEATED, GLIDING, TAKING }
 
@@ -62,13 +69,24 @@ const TAKE_TOSS_SPEED := 0.8
 const TAKE_CLEARANCE := 0.03
 ## Voxels removed within this distance (m) of an item let it go.
 const RELEASE_REACH := 0.06
-## How far (m) a thing may stick out of the container's bounds and still rest inside.
+## How far (m) a thing may stick out of the container's bounds (other than over the top) and
+## still rest inside.
 const INSIDE_TOLERANCE := 0.02
 ## Seconds a released item stays loose at least: it starts out as still as the container, and
 ## must get the chance to fall (out of a tipped container, through a hole).
 const RELEASE_GRACE := 1.0
 ## Tries at a random spot per item (SCATTERED) before giving up.
 const ATTEMPTS_PER_ITEM := 40
+## A container makes its records into bodies when the player comes nearer than this (m, to
+## its centre), and turns untouched seated things into records beyond SLEEP_DISTANCE. More than
+## the scanner's reach (8 m), which looks for parts inside containers.
+const WAKE_DISTANCE := 10.0
+const SLEEP_DISTANCE := 14.0
+## Records made into bodies per physics frame while the player walks up.
+const WAKE_PER_FRAME := 6
+
+## Whether far containers keep their contents as records.
+static var records_enabled := true
 
 ## Which container holds each seated item, by the item's instance id.
 static var _holders: Dictionary[int, ContainerContents] = {}
@@ -87,6 +105,12 @@ var openings: Array[Vector3i] = [Vector3i(0, 0, 1)]
 
 var body: VoxelBody
 var _items: Dictionary[int, Item] = {}
+var _records: Array[Record] = []
+## False while far from the player: no looks for loose things, untouched things kept as records.
+var _awake := true
+var _awake_known := false
+## Making records into bodies a few per frame.
+var _waking := false
 ## When items let go (Time.get_ticks_msec()), by instance id, for RELEASE_GRACE.
 var _released_at: Dictionary[int, int] = {}
 ## Loose things that were slow at the last look, by instance id.
@@ -144,6 +168,27 @@ func get_items() -> Array[VoxelBody]:
 	return out
 
 
+## How many things it holds: bodies and records.
+func get_item_count() -> int:
+	return _items.size() + _records.size()
+
+
+## How many things it keeps as records (far from the player).
+func get_record_count() -> int:
+	return _records.size()
+
+
+func is_awake() -> bool:
+	return _awake
+
+
+## Makes every record into a body now.
+func wake_all() -> void:
+	_awake = true
+	_awake_known = true
+	_wake_some(_records.size())
+
+
 ## Whether `item` sits in a slot (rather than resting where it fell, or not held at all).
 func is_in_slot(item: VoxelBody) -> bool:
 	var state: Item = _items.get(item.get_instance_id()) if item != null else null
@@ -180,11 +225,14 @@ func get_tilt() -> float:
 	return body.global_basis.y.normalized().angle_to(Vector3.UP)
 
 
-## Sets `item` (made by preset.create_body(), not yet in the tree) into a free slot of surface
-## `index`, as the layout sets things out, and seats it. False, changing nothing, when it fits
-## nowhere (then free it).
-func spawn_item(item: VoxelBody, preset: VoxelBodyPreset, index: int) -> bool:
+## Sets a new thing of `preset` into a free slot of surface `index`, as the layout sets things
+## out: a seated body, or a record while the container is far from the player. False when it
+## fits nowhere.
+func spawn_item(preset: VoxelBodyPreset, index: int) -> bool:
+	_update_awake()
 	var surface := get_surfaces()[index]
+	var variant := randi() % preset.get_variant_count()
+	var extent := preset.get_variant_extent(variant)
 	var turn := Basis.IDENTITY
 	match layout:
 		ContentsFeature.Layout.SCATTERED:
@@ -197,7 +245,7 @@ func spawn_item(item: VoxelBody, preset: VoxelBodyPreset, index: int) -> bool:
 			elif front.x != 0:
 				turn = Basis(Vector3.UP, PI * 0.5 * front.x)
 	var spot := Vector2i(-1, -1)
-	var size := _footprint(item, turn)
+	var size := _footprint(extent, turn)
 	var taken := _taken()
 	match layout:
 		ContentsFeature.Layout.ROWS:
@@ -212,17 +260,20 @@ func spawn_item(item: VoxelBody, preset: VoxelBodyPreset, index: int) -> bool:
 			spot = surface.find_random(size, taken, ATTEMPTS_PER_ITEM)
 			if spot.x < 0:
 				turn = Basis.IDENTITY
-				size = _footprint(item, turn)
+				size = _footprint(extent, turn)
 				spot = surface.find_random(size, taken, ATTEMPTS_PER_ITEM)
 	if spot.x < 0:
 		return false
-	var offset := _slot_transform(item, turn, surface, spot, size)
-	preset.place(item, body.get_parent(), body.global_transform * offset, VoxelBodyPreset.Pivot.MIN_CORNER)
-	item.linear_velocity = body.linear_velocity
-	var state := _seat(item)
-	if state != null:
-		state.surface = index
-	return state != null
+	var record := Record.new()
+	record.preset = preset
+	record.variant = variant
+	record.surface = index
+	record.offset = _slot_transform(extent, turn, surface, spot, size)
+	record.box = record.offset * AABB(Vector3.ZERO, extent)
+	if _awake:
+		return _make(record) != null
+	_records.append(record)
+	return true
 
 
 ## Starts taking `item` out: it slides out of the opening nearest `by` (the player; or the
@@ -288,18 +339,89 @@ func _physics_process(delta: float) -> void:
 		_last_transform = body.global_transform
 	if moved or _animating > 0:
 		_move_items(delta, moved)
+	if _waking:
+		_wake_some(WAKE_PER_FRAME)
 	_timer -= delta
 	if _timer > 0.0:
 		return
 	_timer = CHECK_INTERVAL
+	var still := body.freeze or (body.linear_velocity.length() < STILL_SPEED and body.angular_velocity.length() < STILL_SPIN)
+	_update_awake()
+	if not _awake and still:
+		_sleep()
+	if not is_closed() and not _records.is_empty() and get_tilt() > SPILL_TILT:
+		wake_all()
 	if not _items.is_empty():
 		_ignore_doors()
 		if not is_closed():
 			_spill()
-	if body.freeze or (body.linear_velocity.length() < STILL_SPEED and body.angular_velocity.length() < STILL_SPIN):
+	if _awake and still:
 		_seat_loose()
 	else:
 		_slow.clear()
+
+
+## Wakes when the player comes near, sleeps when they are far (see WAKE_DISTANCE).
+func _update_awake() -> void:
+	if not records_enabled:
+		if not _awake or not _records.is_empty():
+			wake_all()
+		return
+	var player := get_tree().get_first_node_in_group(Player.GROUP) as Node3D
+	if player == null:
+		return
+	var distance := player.global_position.distance_to(body.global_transform * (body.get_extent() * 0.5))
+	if not _awake_known:
+		_awake_known = true
+		_awake = distance < WAKE_DISTANCE
+	elif _awake and distance > SLEEP_DISTANCE:
+		_awake = false
+	elif not _awake and distance < WAKE_DISTANCE:
+		_awake = true
+		_waking = not _records.is_empty()
+
+
+## Untouched things seated in slots become records.
+func _sleep() -> void:
+	for state: Item in _items.values():
+		var item := state.body
+		if state.phase != Phase.SEATED or state.surface < 0 or item.template == null \
+				or item.solid_count != item.template.solid_count or (item.heat != null and item.heat.is_hot()):
+			continue
+		var variant := item.preset.variant_of(item)
+		if variant < 0:
+			continue
+		var record := Record.new()
+		record.preset = item.preset
+		record.variant = variant
+		record.surface = state.surface
+		record.offset = state.offset
+		record.box = state.box
+		_records.append(record)
+		_forget(item.get_instance_id())
+		for other in state.ignored:
+			if is_instance_valid(other):
+				other.remove_collision_exception_with(item)
+		item.queue_free()
+
+
+## Makes up to `count` records into seated bodies.
+func _wake_some(count: int) -> void:
+	for i in mini(count, _records.size()):
+		_make(_records.pop_back())
+	_waking = not _records.is_empty() and _awake
+
+
+## A seated body for `record`, where it was.
+func _make(record: Record) -> VoxelBody:
+	var item := record.preset.create_body(null, record.variant)
+	record.preset.place(item, body.get_parent(), body.global_transform * record.offset, VoxelBodyPreset.Pivot.MIN_CORNER)
+	item.linear_velocity = body.linear_velocity
+	var state := _seat(item)
+	if state == null:
+		return item
+	state.surface = record.surface
+	return item
 
 
 ## Carries seated items along and runs glides and take-outs.
@@ -371,13 +493,19 @@ func _seat_loose() -> void:
 	params.shape = _box
 	params.transform = body.global_transform * Transform3D(Basis.IDENTITY, extent * 0.5)
 	params.collision_mask = PhysicsLayers.WORLD
-	params.exclude = [body.get_rid()]
+	# Not what it already holds: a hit per collision shape, and a full vending machine's cans
+	# alone would use up the query's results.
+	var exclude: Array[RID] = [body.get_rid()]
+	for state: Item in _items.values():
+		exclude.append(state.body.get_rid())
+	params.exclude = exclude
 	var now := Time.get_ticks_msec()
 	for id: int in _released_at.keys():
 		if now - _released_at[id] > RELEASE_GRACE * 1000.0:
 			_released_at.erase(id)
 	var upright := get_tilt() < SNAP_TILT
-	var inside_box := AABB(Vector3.ZERO, extent).grow(INSIDE_TOLERANCE)
+	# Inside, or piled up over the rim: anything resting in it, whatever sticks out at the top.
+	var inside_box := AABB(Vector3.ZERO, extent + Vector3.UP * extent.y).grow(INSIDE_TOLERANCE)
 	var slow: Dictionary[int, bool] = {}
 	for hit in body.get_world_3d().direct_space_state.intersect_shape(params, 64):
 		var item := hit.collider as VoxelBody
@@ -421,16 +549,13 @@ func _snap(item: VoxelBody, still: bool) -> bool:
 	if index < 0:
 		return false
 	var surface := surfaces[index]
-	var square := layout != ContentsFeature.Layout.SCATTERED
-	var turns: Array[Basis] = []
-	var upright := _upright(relative.basis, square)
-	turns.append(upright)
-	turns.append(Basis(Vector3.UP, PI * 0.5) * upright if square else _upright(relative.basis, true))
-	if not square:
-		turns.append(Basis(Vector3.UP, PI * 0.5) * turns[1])
+	# Square to the container, the nearest quarter turn first: things put away pack tidily
+	# (askew ones waste room), even where spawned loot lies scattered.
+	var upright := _upright(relative.basis, true)
+	var turns: Array[Basis] = [upright, Basis(Vector3.UP, PI * 0.5) * upright]
 	var taken := _taken()
 	for turn in turns:
-		var size := _footprint(item, turn)
+		var size := _footprint(item.get_extent(), turn)
 		var near := Vector2i(roundi(centre.x - size.x * 0.5), roundi(centre.z - size.z * 0.5))
 		var spot := Vector2i(-1, -1)
 		if layout == ContentsFeature.Layout.LANES:
@@ -444,7 +569,7 @@ func _snap(item: VoxelBody, still: bool) -> bool:
 			return false
 		state.surface = index
 		state.from = relative
-		state.to = _slot_transform(item, turn, surface, spot, size)
+		state.to = _slot_transform(item.get_extent(), turn, surface, spot, size)
 		state.offset = relative
 		state.box = _local_box(item, state.to)
 		state.reach_box = state.box.grow(RELEASE_REACH)
@@ -531,11 +656,14 @@ func _taken() -> Array[AABB]:
 	var out: Array[AABB] = []
 	var vs := body.voxel_size
 	var gap := Vector3(ContainerSurface.GAP, 0.0, ContainerSurface.GAP)
+	var boxes: Array[AABB] = []
 	for state: Item in _items.values():
-		if state.phase == Phase.TAKING:
-			continue
-		var box := AABB(state.box.position / vs, state.box.size / vs)
-		out.append(AABB(box.position - gap, box.size + gap * 2.0))
+		if state.phase != Phase.TAKING:
+			boxes.append(state.box)
+	for record in _records:
+		boxes.append(record.box)
+	for box in boxes:
+		out.append(AABB(box.position / vs - gap, box.size / vs + gap * 2.0))
 	return out
 
 
@@ -594,20 +722,20 @@ func _lane_columns(width: int) -> PackedInt32Array:
 	return xs
 
 
-## The item's transform relative to the container when it sits in the footprint of `size`
+## A thing's transform relative to the container when it sits in the footprint of `size`
 ## with its corner at `spot` on `surface`, turned by `turn`: centred on the footprint, its
 ## bottom on the surface.
-func _slot_transform(item: VoxelBody, turn: Basis, surface: ContainerSurface, spot: Vector2i, size: Vector3i) -> Transform3D:
+func _slot_transform(extent: Vector3, turn: Basis, surface: ContainerSurface, spot: Vector2i, size: Vector3i) -> Transform3D:
 	var vs := body.voxel_size
-	var turned := Transform3D(turn, Vector3.ZERO) * AABB(Vector3.ZERO, item.get_extent())
+	var turned := Transform3D(turn, Vector3.ZERO) * AABB(Vector3.ZERO, extent)
 	var corner := Vector3(spot.x, surface.level, spot.y) * vs
 	var centring := (Vector3(size.x, 0.0, size.z) * vs - Vector3(turned.size.x, 0.0, turned.size.z)) * 0.5
 	return Transform3D(turn, corner + centring - turned.position)
 
 
-## Footprint (container voxels: x, height, z) of `item` turned by `turn`.
-func _footprint(item: VoxelBody, turn: Basis) -> Vector3i:
-	var turned := Transform3D(turn, Vector3.ZERO) * AABB(Vector3.ZERO, item.get_extent())
+## Footprint (container voxels: x, height, z) of a thing of `extent` (m) turned by `turn`.
+func _footprint(extent: Vector3, turn: Basis) -> Vector3i:
+	var turned := Transform3D(turn, Vector3.ZERO) * AABB(Vector3.ZERO, extent)
 	return Vector3i((turned.size / body.voxel_size - Vector3.ONE * 0.01).ceil()).maxi(1)
 
 
@@ -617,6 +745,8 @@ func _relative(item: Node3D) -> Transform3D:
 
 ## Voxels cut away near an item let it go (it may fall out of the hole).
 func _on_voxels_removed(cells: PackedInt32Array) -> void:
+	if not _records.is_empty():
+		wake_all()
 	if _items.is_empty():
 		return
 	var grid := body.grid
@@ -644,6 +774,8 @@ func _on_shape_changed(lo: Vector3i, hi: Vector3i) -> void:
 
 ## A piece broke off: what stood on it or next to it goes with it.
 func _on_piece_detached(piece: VoxelBody) -> void:
+	if not _records.is_empty():
+		wake_all()
 	var box := _local_box(piece, _relative(piece))
 	for state: Item in _items.values():
 		if state.reach_box.intersects(box):
@@ -744,6 +876,16 @@ static func _shuffle(values: PackedInt32Array) -> void:
 		var swap := values[i]
 		values[i] = values[j]
 		values[j] = swap
+
+
+## A thing kept as data while the container is far from the player.
+class Record:
+	var preset: VoxelBodyPreset
+	var variant: int
+	var surface: int
+	## Relative to the container, and its bounds there.
+	var offset: Transform3D
+	var box: AABB
 
 
 ## What the container remembers about one seated item.

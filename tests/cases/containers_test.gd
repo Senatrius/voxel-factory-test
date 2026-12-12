@@ -7,7 +7,9 @@ extends TestCase
 ## Things dropped in glide into a free slot; what fits nowhere rests where it lies, held. E
 ## takes a thing out (what is in its way first) and tosses it to the player. Grabbing, cutting
 ## next to or editing an item lets it go; an open container tipped past 35 degrees spills, a
-## shut one keeps everything, and spills when opened upside down.
+## shut one keeps everything, and spills when opened upside down. Far from the player a
+## container keeps what is in its slots as records (no bodies), makes them again where they
+## were when the player comes near or the container is cut, and keeps damaged things as bodies.
 
 const VENDING := "res://data/props/vending_machine.tres"
 const FRIDGE := "res://data/props/fridge.tres"
@@ -51,6 +53,7 @@ func run() -> void:
 	await releases()
 	await tilt()
 	await opened_upside_down()
+	await records()
 
 
 ## Each container's contents as its layout sets them out: seated in slots, on a surface,
@@ -145,7 +148,8 @@ func toppled(path: String, at: Vector3, shove: float) -> void:
 	await frames(2)
 
 
-## A can dropped askew into an open chest glides into a slot, standing square on the floor; a
+## A can dropped askew into an open chest glides into a slot, standing square on the floor (and
+## square to the chest); a
 ## second dropped onto it goes into a free slot beside it.
 func drop_in() -> void:
 	var chest := await _open_empty_chest()
@@ -193,9 +197,9 @@ func fill_up() -> void:
 		for j in range(i + 1, slotted.size()):
 			if _box(chest, slotted[i]).grow(-0.001).intersects(_box(chest, slotted[j])):
 				overlaps += 1
-	# How many fit depends on how they land: in a chest they keep their angle.
 	note("10 radios: %d in slots, %d resting on them, %d not held (bounced out)" % [slotted.size(), resting.size(), outside.size()])
-	check(slotted.size() >= 2 and slotted.size() < 10 and overlaps == 0, "the slots fill up, nothing overlapping (%d in slots)" % slotted.size())
+	# Squared up, four radios (14 x 6 voxels and a gap) fit the chest's 40 x 20 floor.
+	check(slotted.size() >= 4 and slotted.size() < 10 and overlaps == 0, "the slots fill up, nothing overlapping (%d in slots)" % slotted.size())
 	var loose_inside := outside.filter(func(item: VoxelBody) -> bool:
 		return AABB(Vector3.ZERO, chest.get_extent()).has_point(chest.to_local(item.global_transform * (item.get_extent() * 0.5))))
 	check(resting.size() > 0 and loose_inside.is_empty(), "what doesn't fit is held where it rests (%d loose inside)" % loose_inside.size())
@@ -369,6 +373,74 @@ func opened_upside_down() -> void:
 			item.queue_free()
 	locker.queue_free()
 	await frames(2)
+
+
+## Far away: records; near: bodies, back where they were; damage kept; a cut far away wakes it.
+func records() -> void:
+	ContainerContents.records_enabled = true
+	_park_player()
+	var far := Vector3(12.0, 0.02, -12.0)
+	var vending := await spawn_clear(VENDING, far, true)
+	await frames(5)
+	var holder := vending.get_node("Contents") as ContainerContents
+	var count := holder.get_item_count()
+	check(count > 0 and holder.get_record_count() == count and _count_near(CAN, far) == 0,
+			"spawned %.0f m from the player, its %d things are records: no bodies made" % [player.global_position.distance_to(far), count])
+
+	player.global_position = far + Vector3(0.0, 0.03, 6.0)
+	await frames(30)
+	var items := holder.get_items()
+	var boxes := _boxes(vending, items)
+	var in_slots := items.filter(func(item: VoxelBody) -> bool: return holder.is_in_slot(item)).size()
+	check(holder.get_record_count() == 0 and items.size() == count and in_slots == count,
+			"the player comes near: all %d made into bodies, seated in their slots" % count)
+
+	# A can cut into comes loose, then settles back into a slot, damaged.
+	var damaged := items[0]
+	damaged.carve_sphere(damaged.global_transform * (damaged.get_extent() * Vector3(0.5, 1.0, 0.5)), 0.02)
+	await frames(150)
+	var damaged_count := damaged.solid_count
+	_park_player()
+	await frames(30)
+	var kept := holder.get_items()
+	check(holder.get_record_count() == count - 1 and kept.size() == 1 and kept[0] == damaged and _count_near(CAN, far) == 1,
+			"the player walks off: the untouched ones become records again, the damaged one stays a body (%d records)" % holder.get_record_count())
+	player.global_position = far + Vector3(0.0, 0.03, 6.0)
+	await frames(30)
+	var again := _boxes(vending, holder.get_items().filter(func(item: VoxelBody) -> bool: return item != damaged))
+	var same := again.size() == boxes.size() - 1 and again.all(func(box: AABB) -> bool:
+		return boxes.any(func(other: AABB) -> bool: return other.position.distance_to(box.position) < 0.001))
+	check(same and is_instance_valid(damaged) and damaged.solid_count == damaged_count,
+			"back again, every can is where it was, and the damaged one is as it was")
+
+	# Far away, a cut next to one makes them all bodies at once, and frees the one by the cut.
+	_park_player()
+	await frames(30)
+	var record_count := holder.get_record_count()
+	var vs := vending.voxel_size
+	var target: AABB = boxes[1]
+	var hole := vending.global_transform * Vector3(target.get_center().x, target.position.y - vs * 0.5, target.get_center().z)
+	vending.carve_sphere(hole, 0.03)
+	await frames(2)
+	var loose := holder.get_items().size() < holder.get_item_count() or holder.get_items().size() < count
+	check(record_count > 0 and holder.get_record_count() == 0 and loose,
+			"a cut far from the player turns the records into bodies at once and frees what is by it")
+	vending.queue_free()
+	ContainerContents.records_enabled = false
+	await frames(2)
+
+
+## Bodies of the preset at `path` within 2 m of `at`.
+func _count_near(path: String, at: Vector3) -> int:
+	return bodies().filter(func(body: VoxelBody) -> bool:
+		return body.preset != null and body.preset.resource_path == path and body.global_position.distance_to(at) < 2.0).size()
+
+
+func _boxes(container: VoxelBody, items: Array) -> Array[AABB]:
+	var out: Array[AABB] = []
+	for item: VoxelBody in items:
+		out.append(_box(container, item))
+	return out
 
 
 ## An open chest with nothing in it.

@@ -73,7 +73,7 @@ offset_top = -48.0
 offset_right = 1000.0
 offset_bottom = -20.0
 theme_type_variation = &"HudControls"
-text = "WASD move   LMB torch   RMB hold: grab   E use   Wheel: closer / further   LMB on a screen: click   Tab scanner   F3 debug   Esc quit"
+text = "WASD move   Ctrl crouch   LMB torch   RMB hold: grab   E use   Wheel: closer / further   LMB on a screen: click   Tab scanner   F3 debug   Esc quit"
 
 [node name="Scanner" type="Label" parent="." unique_id=154307798]
 unique_name_in_owner = true

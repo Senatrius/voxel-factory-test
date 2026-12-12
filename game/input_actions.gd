@@ -8,6 +8,8 @@ const MOVE_FORWARD := &"move_forward"
 const MOVE_BACK := &"move_back"
 const JUMP := &"jump"
 const RUN := &"run"
+## Ctrl or C (hold): crouch.
+const CROUCH := &"crouch"
 ## Left mouse (hold): cut with the torch; click on a screen (ScreenPointer).
 const TORCH := &"torch"
 ## Right mouse (hold): grab and drag; release to let go.

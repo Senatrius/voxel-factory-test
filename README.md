@@ -112,9 +112,9 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   - `layout`: `ROWS` from the back (shelves, fridge, oven, locker), `LANES` from the front
     along `lanes` (vending machine), `SCATTERED` at random spots and angles (chest, safe).
   - A loose thing that comes to rest on a surface of an upright container (within 30
-    degrees) glides into the nearest free slot (0.15 s), turned onto the face it lies on;
-    square to the container unless `SCATTERED`. One that fits nowhere but lies still inside
-    is held where it rests.
+    degrees) glides into the nearest free slot (0.15 s), turned onto the face it lies on and
+    square to the container (put-away things pack tidily; only spawned loot lies scattered).
+    One that fits nowhere but lies still inside (or piled over the rim) is held where it rests.
   - E (`TakeOutHandle`; cash keeps its "Take $") slides a thing out along the `openings`
     direction facing the player, whatever is in its way first (the front can of a lane), then
     tosses it to them, like a RAM stick. It passes through the player until clear.
@@ -125,13 +125,23 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
     where they rested go when it turns 25 degrees from how it lay. A shut container keeps
     everything however it moves, and spills when opened upside down. What just let go stays
     loose for 1 s.
-  - Every seated thing is a body. Many containers (a whole factory) will want the far ones
-    kept as records (preset, slot) and made into bodies only when needed.
+  - Records: a still container more than 14 m from the player keeps the untouched things in its
+    slots as records (preset, variant, slot), not bodies; within 10 m it makes them again where
+    they were, 6 per physics frame. A cut or a piece breaking off, or being tipped open, makes
+    them all at once first. Containers spawned far away start as records and make no bodies
+    (the footprint comes from `VoxelBodyPreset.get_variant_extent`). Damaged or hot things and
+    things resting outside slots stay bodies. Asleep containers skip their looks for loose
+    things. `ContainerContents.records_enabled` turns it off; the test runner does, per test.
   On a loose prop a shut door is merged into the prop's body (no joint):
   E splits it off and opens it, and once shut and still it goes back (`VoxelBody.absorb`).
   Fixed props (the terminal, consoles, the fence) keep the joint.
 - **Player controller:** `floor_block_on_wall` is off on the player: on, it now and then stopped
-  the player dead walking up a stair ramp (about half the climbs of a 3 m flight).
+  the player dead walking up a stair ramp (about half the climbs of a 3 m flight). Crouch
+  (hold Ctrl or C) shortens the capsule from 1.8 to 1.0 m (from the top, feet stay put), eyes
+  to 0.95 m, speed 1.6 m/s, no running or jumping. Letting go stands up only when a shape query
+  of the standing capsule (3 cm slimmer, so walls leaned on don't count) finds nothing: a ray
+  up would miss something over the edge of the player. Ladders stand the player up first, or
+  can't be mounted.
 - **Thin pieces and Jolt settings.** Jolt lets bodies sink up to its penetration slop (2 cm,
   the default; Project Settings > Physics > Jolt Physics 3D) before pushing them apart, more than
   a 1 cm sheet is thick: thin pieces sank into what they landed on and stuck. So moving sheets
@@ -373,7 +383,11 @@ visible gain), `light_angular_distance` 0.5, soft shadow quality Medium (project
 ```
 godot --headless --path . res://tests/run_tests.tscn             # every test
 godot --headless --path . res://tests/run_tests.tscn -- economy  # only some
+godot --headless --path . res://tests/run_tests.tscn -- part=1/2 # every other test (and 2/2)
+tools/run_tests.sh [path to godot]                                # both parts, added up
 ```
+
+The whole suite takes about 7.5 minutes; each part about half (every test prints its time).
 
 Tests are scenes, so autoloads, physics and the real levels work. Each file in `tests/cases/`
 ending in `_test.gd` extends `TestCase` and overrides `run()`. `TestCase` has helpers for
