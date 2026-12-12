@@ -33,6 +33,11 @@
 [ext_resource type="Resource" uid="uid://b3l6aks4gh58g" path="res://data/props/armoured_cable.tres" id="46_armoured"]
 [ext_resource type="Resource" uid="uid://d0vrkpah8hosh" path="res://data/props/parts_bin_console.tres" id="47_bin_console"]
 [ext_resource type="Resource" uid="uid://bprtyw34xp1v" path="res://data/props/crucible_console.tres" id="48_crucible_console"]
+[ext_resource type="Resource" uid="uid://ccq78fvhl2yj5" path="res://data/props/fridge.tres" id="50_fridge"]
+[ext_resource type="Resource" uid="uid://bldlhgnggqem1" path="res://data/props/gas_stove.tres" id="51_gas_stove"]
+[ext_resource type="Resource" uid="uid://cw4x3gqtx4ow1" path="res://data/props/crt_tv.tres" id="52_crt_tv"]
+[ext_resource type="Resource" uid="uid://drni7g0k8ht4e" path="res://data/props/pc_case.tres" id="53_pc_case"]
+[ext_resource type="Resource" uid="uid://cvqcl3lwie07h" path="res://data/props/car_battery.tres" id="54_car_battery"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -316,3 +321,30 @@ preset = ExtResource("46_armoured")
 curve = SubResource("Curve3D_crucible_console_feed")
 script = ExtResource("21_8uvjw")
 preset = ExtResource("46_armoured")
+
+[node name="ShowcaseAppliances" type="Node3D" parent="." unique_id=823646087]
+
+[node name="Fridge" type="Marker3D" parent="ShowcaseAppliances" unique_id=1335422227]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.6, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("50_fridge")
+
+[node name="GasStove" type="Marker3D" parent="ShowcaseAppliances" unique_id=526919467]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.65, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("51_gas_stove")
+
+[node name="CrtTv" type="Marker3D" parent="ShowcaseAppliances" unique_id=1071877861]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.6, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("52_crt_tv")
+
+[node name="PcCase" type="Marker3D" parent="ShowcaseAppliances" unique_id=1546833596]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.4, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("53_pc_case")
+
+[node name="CarBattery" type="Marker3D" parent="ShowcaseAppliances" unique_id=750146836]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4, 0, 8.4)
+script = ExtResource("2_spawner")
+preset = ExtResource("54_car_battery")

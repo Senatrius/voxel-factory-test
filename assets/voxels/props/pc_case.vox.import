@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c6jwe3elkkpvf"
+path="res://.godot/imported/pc_case.vox-3ecbf5837875f61f2b9b06e441ec2278.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/pc_case.vox"
+dest_files=["res://.godot/imported/pc_case.vox-3ecbf5837875f61f2b9b06e441ec2278.res"]
+
+[params]
+

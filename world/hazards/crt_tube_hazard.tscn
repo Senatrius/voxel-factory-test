@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://r6q24pnic853"]
+
+[ext_resource type="Script" uid="uid://ddmbokllfptbh" path="res://game/hazards/explosive_hazard.gd" id="1_hazard"]
+[ext_resource type="Resource" uid="uid://iv1ieaqykxy4" path="res://data/blasts/crt_implosion.tres" id="2_blast"]
+[ext_resource type="Resource" uid="uid://bhtl8j5y2u4tv" path="res://data/parts/picture_tube.tres" id="3_part"]
+
+[node name="CrtTubeHazard" type="Node3D" unique_id=1535909879]
+script = ExtResource("1_hazard")
+blast = ExtResource("2_blast")
+breach_fuse = 0.0
+part = ExtResource("3_part")
+trigger_heat = 0.5
+pressure_rate = 0.5
+warning_pressure = 0.6
+shudder = 0.05

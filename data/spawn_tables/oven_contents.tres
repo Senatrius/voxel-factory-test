@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://cqywc8u4h820q"]
+
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="1_entry"]
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="2_table"]
+[ext_resource type="Resource" uid="uid://5p45hvx361mj" path="res://data/props/cash_wad.tres" id="p0"]
+[ext_resource type="Resource" uid="uid://ba1becpic81ow" path="res://data/props/tin_can.tres" id="p1"]
+
+[sub_resource type="Resource" id="Entry0"]
+script = ExtResource("1_entry")
+preset = ExtResource("p0")
+
+[sub_resource type="Resource" id="Entry1"]
+script = ExtResource("1_entry")
+preset = ExtResource("p1")
+weight = 1.5
+
+[resource]
+script = ExtResource("2_table")
+entries = Array[ExtResource("1_entry")]([SubResource("Entry0"), SubResource("Entry1")])
+empty_chance = 0.5

@@ -532,6 +532,214 @@ def console_post():
     m.box(0, 80, 3, 27, 81, 21, body)                                                  # hood
     return m
 
+
+def pc_case():
+    # A tower PC at 1 cm voxels. The left side panel (part, indices: panel colours) sits outside
+    # the frame and swings open on its back edge. Inside: motherboard on the right wall with a
+    # CPU cooler and a RAM stick (own part), power supply at the bottom back (copper inside),
+    # hard drive in a front bay. Front +Z.
+    m = Model(21, 44, 44)
+    frame, panel, panel_vent, bezel, button = (m.color(c) for c in [
+        (58, 60, 64), (66, 68, 72), (40, 42, 46), (24, 24, 26), (150, 40, 36)])
+    pcb, chip, cooler, cooler_fan, ram, ram_chip = (m.color(c) for c in [
+        (34, 92, 52), (20, 20, 22), (170, 174, 180), (36, 36, 38), (28, 70, 120), (16, 16, 18)])
+    psu, psu_grille, psu_copper, hdd, hdd_label, cable = (m.color(c) for c in [
+        (80, 82, 86), (30, 30, 32), (186, 104, 50), (150, 154, 160), (210, 210, 200), (200, 170, 40)])
+    m.shell(1, 0, 0, 20, 43, 43, frame)
+    for x in range(2, 20):
+        for y in range(1, 43):
+            for z in range(1, 43): m.clear(x, y, z)
+    for y in range(1, 43):                                                 # open left side
+        for z in range(1, 43): m.clear(1, y, z)
+    m.box(0, 0, 0, 0, 43, 43, panel)                                         # side panel (part)
+    for y in range(8, 36, 3): m.box(0, y, 26, 0, y, 38, panel_vent)
+    m.box(1, 0, 43, 20, 43, 43, bezel)                                      # front bezel
+    m.box(9, 38, 43, 11, 40, 43, button)
+    # Motherboard on the right wall.
+    m.box(19, 12, 6, 19, 40, 36, pcb)
+    for (y, z) in ((16, 10), (16, 28), (22, 14), (36, 10)): m.box(18, y, z, 18, y + 2, z + 3, chip)
+    m.box(14, 27, 18, 18, 34, 25, cooler)                                   # CPU cooler fins
+    for y in range(27, 35):
+        for z in range(18, 26):
+            if (y + z) % 2 == 0: m.set(13, y, z, cooler_fan)
+    m.box(16, 24, 29, 18, 37, 30, ram)                                      # RAM stick (part)
+    for y in range(25, 37, 3): m.set(16, y, 29, ram_chip)
+    # Power supply, bottom back, a copper transformer inside.
+    m.shell(3, 1, 1, 17, 9, 16, psu)
+    for y in range(2, 9):
+        for z in range(2, 16):
+            if (y + z) % 2 == 0: m.set(3, y, z, psu_grille)
+    m.box(8, 2, 6, 12, 7, 10, psu_copper)                                  # on the PSU floor
+    # Hard drive in a front bay, with its cable to the board.
+    m.box(5, 30, 31, 15, 32, 42, hdd)                                       # touches the bezel
+    m.box(7, 32, 33, 13, 32, 39, hdd_label)
+    m.line((10, 9, 16), (10, 20, 16), cable); m.line((10, 20, 16), (18, 20, 16), cable)
+    m.line((10, 29, 31), (10, 29, 20), cable); m.line((10, 29, 20), (18, 29, 20), cable)
+    return m
+
+def crt_tv():
+    # An old CRT television in a wooden cabinet on legs, at 1 cm voxels. The picture tube (glass,
+    # the implosion hazard) fills most of it: a curved face behind the front opening, a funnel
+    # narrowing to the back and a neck wrapped in the copper deflection yoke. Three vacuum tubes
+    # (each its own part: glass and base colours) stand on the chassis. Front +Z.
+    m = Model(60, 50, 50)
+    wood, wood_dark, back_board, knob, grille = (m.color(c) for c in [
+        (122, 78, 44), (86, 52, 28), (70, 58, 46), (30, 26, 22), (150, 132, 104)])
+    screen, funnel, neck, yoke, chassis, band = (m.color(c) for c in [
+        (46, 58, 54), (40, 42, 44), (120, 130, 128), (184, 102, 46), (110, 112, 116), (92, 94, 98)])
+    tube_glass = [(196, 204, 202), (197, 205, 203), (198, 206, 204)]
+    tube_base = [(52, 50, 48), (53, 51, 49), (54, 52, 50)]
+    for (lx, lz) in ((3, 3), (55, 3), (3, 45), (55, 45)): m.box(lx, 0, lz, lx + 1, 7, lz + 1, wood_dark)
+    m.shell(0, 8, 0, 59, 49, 49, wood)
+    for x in range(1, 59):                                                  # hollow cabinet
+        for y in range(9, 49):
+            for z in range(1, 49): m.clear(x, y, z)
+    m.box(1, 9, 0, 58, 48, 1, back_board)
+    for x in range(10, 50, 4): m.box(x, 24, 0, x + 1, 40, 0, wood_dark)     # back vents
+    for x in range(6, 42):                                                  # screen opening
+        for y in range(14, 44):
+            m.clear(x, y, 49); m.clear(x, y, 48)
+    for (ky) in (34, 26): m.disc_z(50, ky, 49, 2.6, 0, knob)
+    for y in range(13, 22):
+        for x in range(45, 56):
+            if (x + y) % 2 == 0: m.set(x, y, 49, grille)
+    # Picture tube: face, funnel, neck.
+    for z in range(18, 48):
+        t = (47 - z) / 29.0                                                 # 0 at the face, 1 at the back
+        hx, hy = 17.5 - 12.0 * t, 14.5 - 10.0 * t
+        for x in range(int(24 - hx), int(24 + hx) + 1):
+            for y in range(int(29 - hy), int(29 + hy) + 1):
+                edge = abs(x + 0.5 - 24) > hx - 1.2 or abs(y + 0.5 - 29) > hy - 1.2
+                if z >= 46: m.set(x, y, z, screen)
+                elif edge: m.set(x, y, z, funnel)
+    for x in range(5, 43):                                                  # mounting band: holds the
+        for y in range(13, 45):                                             # face to the cabinet front
+            if x in (5, 6, 41, 42) or y in (13, 14, 43, 44): m.set(x, y, 48, band)
+    for z in range(6, 18): m.disc_z(24, 29, z, 3.2, 0, neck)
+    for z in range(13, 19): m.disc_z(24, 29, z, 6.0, 3.3, yoke)
+    # Chassis with three vacuum tubes on the right.
+    m.box(42, 9, 4, 56, 11, 34, chassis)                                    # on the cabinet floor
+    for i, (tx, tz) in enumerate(((47, 9), (52, 17), (46, 25))):
+        g, b = m.color(tube_glass[i]), m.color(tube_base[i])
+        for y in range(12, 14): m.ring_y(tx, tz, y, 2.2, 0, b)
+        for y in range(14, 21): m.ring_y(tx, tz, y, 1.8, 0, g)
+    return m
+
+def gas_stove():
+    # An old gas stove. Brass gas valve manifold behind the knobs (part), the gas line (hazard
+    # part: left in the line, it flares when cut) from the back up to the manifold and on to the
+    # burners, cast-iron grates over four burners, and an oven whose door (part) hinges at the
+    # bottom; a wire rack inside. Front +Z.
+    m = Model(30, 50, 31)
+    enamel, enamel_trim, feet, iron, burner = (m.color(c) for c in [
+        (226, 220, 204), (60, 60, 62), (36, 36, 38), (44, 42, 40), (70, 66, 62)])
+    brass, gas, knob, door, door_trim, window, handle, rack, inside = (m.color(c) for c in [
+        (196, 160, 72), (176, 102, 52), (24, 24, 24), (228, 222, 206), (62, 62, 64), (40, 52, 58),
+        (170, 172, 176), (120, 122, 126), (44, 40, 38)])
+    m.box(1, 0, 1, 2, 1, 2, feet); m.box(27, 0, 1, 28, 1, 2, feet)
+    m.box(1, 0, 26, 2, 1, 27, feet); m.box(27, 0, 26, 28, 1, 27, feet)
+    m.box(0, 2, 0, 29, 42, 28, enamel)
+    for x in range(2, 28):                                                  # oven cavity
+        for y in range(5, 31):
+            for z in range(2, 29): m.clear(x, y, z)
+    m.box(2, 5, 2, 27, 5, 26, inside); m.box(2, 30, 2, 27, 30, 26, inside)
+    m.box(2, 5, 2, 27, 30, 2, inside)
+    for x in range(3, 27, 2): m.box(x, 16, 3, x, 16, 25, rack)               # wire rack
+    m.box(3, 16, 3, 26, 16, 3, rack); m.box(3, 16, 25, 26, 16, 25, rack)
+    m.box(0, 43, 0, 29, 49, 2, enamel)                                      # backsplash
+    m.box(0, 43, 2, 29, 43, 2, enamel_trim)
+    for (bx, bz) in ((7, 9), (22, 9), (7, 21), (22, 21)):                   # burners and grates
+        m.ring_y(bx, bz, 43, 3.0, 0, burner)
+        m.box(bx - 4, 44, bz, bx + 4, 44, bz, iron); m.box(bx, 44, bz - 4, bx, 44, bz + 4, iron)
+        m.box(bx - 4, 44, bz - 4, bx - 4, 44, bz + 4, iron); m.box(bx + 4, 44, bz - 4, bx + 4, 44, bz + 4, iron)
+    # Control panel: knobs in front of the brass manifold.
+    m.box(0, 34, 28, 29, 41, 28, enamel_trim)
+    for kx in (5, 11, 18, 24):
+        m.box(kx, 37, 29, kx + 1, 38, 30, knob)
+        m.box(kx, 37, 26, kx + 1, 38, 27, brass)                            # valve stem
+    m.box(3, 36, 25, 27, 37, 25, brass)                                     # manifold
+    # Gas line: in at the back bottom, up the back, into the manifold; feeds to the burners.
+    m.box(27, 3, 1, 27, 36, 1, gas); m.box(27, 36, 1, 27, 36, 24, gas)
+    for (bx, bz) in ((7, 9), (22, 9), (7, 21), (22, 21)):
+        m.box(bx, 39, bz, bx, 42, bz, gas)
+    m.box(7, 39, 9, 22, 39, 9, gas); m.box(7, 39, 21, 22, 39, 21, gas); m.box(15, 39, 9, 15, 39, 24, gas)
+    m.box(15, 37, 24, 15, 38, 24, gas)
+    # Oven door (part) on the front of the frame, hinged along its bottom edge.
+    m.box(1, 4, 29, 28, 32, 29, door)
+    for x in range(1, 29): m.set(x, 4, 29, door_trim); m.set(x, 32, 29, door_trim)
+    for y in range(4, 33): m.set(1, y, 29, door_trim); m.set(28, y, 29, door_trim)
+    m.box(8, 13, 29, 21, 25, 29, window)
+    m.box(5, 29, 30, 24, 29, 30, handle)
+    return m
+
+def fridge():
+    # An old fridge. Compressor at the bottom back (same part as the AC unit's), condenser coil
+    # across the back (copper tube, same part as the AC unit's), a thermostat inside at the top,
+    # glass shelves and a freezer box, and a door (part) that swings on its left edge. Front +Z.
+    m = Model(35, 80, 35)
+    shell, liner, feet, glass_shelf, freezer, badge = (m.color(c) for c in [
+        (230, 226, 210), (238, 238, 232), (36, 36, 38), (180, 200, 200), (176, 180, 184), (190, 160, 80)])
+    comp, comp_top, pipe, coil, coil_bar, thermo, thermo_wire = (m.color(c) for c in [
+        (34, 58, 44), (48, 76, 58), (196, 118, 66), (168, 96, 48), (52, 52, 54), (120, 120, 124), (186, 104, 50)])
+    door, door_liner, gasket, handle = (m.color(c) for c in [
+        (232, 228, 212), (236, 236, 228), (40, 40, 42), (176, 178, 182)])
+    m.box(2, 0, 4, 4, 1, 6, feet); m.box(30, 0, 4, 32, 1, 6, feet)
+    m.box(2, 0, 28, 4, 1, 30, feet); m.box(30, 0, 28, 32, 1, 30, feet)
+    m.box(0, 2, 2, 34, 77, 31, shell)
+    for x in range(2, 33):                                                  # cabinet
+        for y in range(14, 76):
+            for z in range(4, 32): m.clear(x, y, z)
+    m.box(2, 14, 4, 32, 14, 31, liner); m.box(2, 75, 4, 32, 75, 31, liner)
+    m.box(2, 14, 4, 2, 75, 31, liner); m.box(32, 14, 4, 32, 75, 31, liner); m.box(2, 14, 4, 32, 75, 4, liner)
+    for y in (30, 46): m.box(3, y, 5, 31, y, 29, glass_shelf)
+    m.shell(4, 62, 5, 30, 73, 22, freezer)
+    for x in range(5, 30):
+        for y in range(63, 73): m.clear(x, y, 22)
+    m.box(14, 70, 26, 20, 72, 29, thermo)                                   # thermostat (part)
+    m.box(17, 72, 26, 17, 74, 26, thermo_wire)
+    # Machine compartment: compressor at the bottom back, in a recess behind the cabinet.
+    for x in range(20, 33):
+        for y in range(3, 13):
+            for z in range(2, 13): m.clear(x, y, z)
+    for y in range(3, 12): m.ring_y(26, 7, y, 4.4, 0, comp if y < 10 else comp_top)  # on the floor plate
+    m.box(26, 12, 1, 26, 12, 7, pipe); m.box(26, 12, 1, 26, 16, 1, pipe)
+    # Condenser coil on the back: copper tube in a serpentine on two steel bars.
+    for y in range(16, 72, 4):
+        m.box(5, y, 0, 29, y, 0, coil)
+        if y + 4 < 72: m.box(5 if (y // 4) % 2 else 29, y, 0, 5 if (y // 4) % 2 else 29, y + 4, 0, coil)
+    m.box(4, 16, 0, 4, 71, 1, coil_bar); m.box(30, 16, 0, 30, 71, 1, coil_bar)        # stand-offs
+    # Door (part) on the front, hinged on its left edge, with a gasket and door shelves.
+    m.box(0, 3, 32, 34, 77, 33, door)
+    m.box(2, 5, 31, 32, 75, 31, gasket)
+    for x in range(3, 32):
+        for y in range(6, 75): m.clear(x, y, 31)
+    for y in (20, 36, 52): m.box(4, y, 30, 30, y + 2, 31, door_liner)
+    m.box(4, 6, 31, 30, 6, 31, door_liner)
+    m.box(30, 40, 34, 31, 54, 34, handle)
+    m.box(15, 70, 34, 19, 71, 34, badge)
+    return m
+
+def car_battery():
+    # A car battery at 1 cm voxels: plastic case and lid with six cell caps, two lead posts, and
+    # inside six cells of lead plates standing in acid (the acid is the hazard part). Front +Z.
+    m = Model(26, 22, 17)
+    case, lid, cap, post, plus, minus = (m.color(c) for c in [
+        (30, 30, 32), (40, 40, 44), (60, 60, 64), (140, 142, 146), (170, 40, 36), (36, 60, 140)])
+    plate, divider, acid, label = (m.color(c) for c in [(78, 80, 84), (34, 34, 36), (150, 170, 120), (200, 190, 60)])
+    m.shell(0, 0, 0, 25, 17, 16, case)
+    m.box(0, 17, 0, 25, 18, 16, lid)
+    for i in range(6): m.box(2 + i * 4, 19, 7, 3 + i * 4, 19, 9, cap)
+    for (px, ring) in ((3, plus), (21, minus)):
+        m.box(px, 19, 3, px + 1, 21, 4, post); m.box(px - 1, 19, 2, px + 2, 19, 5, ring)
+    for x in range(1, 25):
+        for y in range(1, 17):
+            for z in range(1, 16):
+                if x % 4 == 0: m.set(x, y, z, divider)
+                elif z % 3 == 1 and y < 15: m.set(x, y, z, plate)
+                else: m.set(x, y, z, acid)
+    m.box(6, 6, 16, 19, 11, 16, label)
+    return m
+
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "voxels", "props")
 os.makedirs(out, exist_ok=True)
 washing_machine().save(os.path.join(out, "washing_machine.vox"))
@@ -554,6 +762,11 @@ cash_wad().save(os.path.join(out, "cash_wad.vox"))
 workshop_terminal().save(os.path.join(out, "workshop_terminal.vox"))
 junction_box().save(os.path.join(out, "junction_box.vox"))
 console_post().save(os.path.join(out, "console_post.vox"))
+pc_case().save(os.path.join(out, "pc_case.vox"))
+crt_tv().save(os.path.join(out, "crt_tv.vox"))
+gas_stove().save(os.path.join(out, "gas_stove.vox"))
+fridge().save(os.path.join(out, "fridge.vox"))
+car_battery().save(os.path.join(out, "car_battery.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

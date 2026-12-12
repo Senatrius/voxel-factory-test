@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c1h5wb0touwfr"
+path="res://.godot/imported/fridge.vox-f6287063c385283a80c9a2aee4002037.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/fridge.vox"
+dest_files=["res://.godot/imported/fridge.vox-f6287063c385283a80c9a2aee4002037.res"]
+
+[params]
+

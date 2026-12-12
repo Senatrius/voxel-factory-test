@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://diu3ny6igo7j1"]
+
+[ext_resource type="Script" uid="uid://o2wvraav6drj" path="res://game/hazards/gas_tank_hazard.gd" id="1_hazard"]
+[ext_resource type="PackedScene" uid="uid://mwvaegfogqwr" path="res://world/hazards/effects/gas_jet.tscn" id="2_jet"]
+[ext_resource type="Resource" uid="uid://dejamw0e2pgft" path="res://data/blasts/stove_gas.tres" id="3_blast"]
+[ext_resource type="Resource" uid="uid://dp7ffu06y1or8" path="res://data/parts/gas_line.tres" id="4_part"]
+
+[node name="StoveGasHazard" type="Node3D" unique_id=462227674]
+script = ExtResource("1_hazard")
+jet_scene = ExtResource("2_jet")
+jet_thrust = 0.0
+jet_duration = 1.5
+jet_length = 0.6
+jet_heat = 2.5
+burst_pressure = 1.1
+blast = ExtResource("3_blast")
+breach_fuse = 0.0
+part = ExtResource("4_part")
+trigger_heat = 0.45
+pressure_rate = 0.5
+shudder = 0.1

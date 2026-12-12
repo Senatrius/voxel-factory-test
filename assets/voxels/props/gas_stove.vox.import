@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://b1sowggof46xy"
+path="res://.godot/imported/gas_stove.vox-67b88497630f1849a80e038d40368cbb.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/gas_stove.vox"
+dest_files=["res://.godot/imported/gas_stove.vox-67b88497630f1849a80e038d40368cbb.res"]
+
+[params]
+

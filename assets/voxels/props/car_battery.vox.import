@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bju3qpxf2amq0"
+path="res://.godot/imported/car_battery.vox-430638d48847501af46ba9644073e61a.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/car_battery.vox"
+dest_files=["res://.godot/imported/car_battery.vox-430638d48847501af46ba9644073e61a.res"]
+
+[params]
+

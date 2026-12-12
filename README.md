@@ -32,7 +32,8 @@ game/                  Game rules that are not tied to one scene:
   features/              PropFeature: what a prop gets when it spawns (contents, a hinged
                          door, an attached scene such as a device).
   hazards/               Hazard (heat builds pressure, then it goes off) and its kinds:
-                         ExplosiveHazard, CookOffHazard, GasTankHazard; Blast and BlastDef.
+                         ExplosiveHazard, CookOffHazard, GasTankHazard, AcidHazard (with
+                         AcidPuddle); Blast and BlastDef.
   interaction/           Interactable: anything usable with E.
   power/                 PowerGrid autoload, devices (source, switch, lamp), sockets, wires.
   scrap/                 What scrap is worth: Appraisal, ScrapMaterial, ScrapPart, ScrapPreset.
@@ -189,10 +190,19 @@ the player uses it. Its origin is the model's minimum corner, so positions match
 Add it to a prop with an `AttachSceneFeature` and set `required_part`. See `world/power/`.
 
 **A hazard.** Give the dangerous part its own colours, map them to a `VoxelPart`, then make a
-scene with an `ExplosiveHazard`, `CookOffHazard` or `GasTankHazard` at its root (origin = the
-model's minimum corner), set its `part`, a `BlastDef` from `data/blasts/` (or a new one), and
-optionally a warning effect node. Attach it with an `AttachSceneFeature`. See
-`world/hazards/`. The HUD marks objects with a live hazard as "explosive!".
+scene with an `ExplosiveHazard`, `CookOffHazard`, `GasTankHazard` or `AcidHazard` at its root
+(origin = the model's minimum corner), set its `part`, a `BlastDef` from `data/blasts/` (or a
+new one), and optionally a warning effect node. Attach it with an `AttachSceneFeature`. See
+`world/hazards/`. The HUD marks objects with a live hazard as "explosive!". Tuning goes a long
+way: the CRT's implosion is an `ExplosiveHazard` with a small, heatless blast and no fuse; the
+stove's gas flare is a `GasTankHazard` with no thrust, a short jet and a burst pressure it never
+reaches. An `AcidHazard` leaks an `AcidPuddle` that bites voxels out of whatever it spreads
+under.
+
+**Several parts that look alike** (three vacuum tubes) must each be their own part resource, or
+cutting one free counts as a third of a part. Make them inline sub-resources of the preset (see
+`data/props/crt_tv.tres`). Parts can be shared between props (the fridge uses the AC unit's
+compressor and condenser coil): the same thing salvaged from different machines.
 
 **A cable.** Add a `Wire` (a Path3D) to the level with its first and last points on sockets
 (within 10 cm). Cables run in straight lines with 90 degree turns: between two points that don't

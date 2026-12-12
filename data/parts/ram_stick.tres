@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ScrapPart" format=3 uid="uid://b2ii8gd2q8qfb"]
+
+[ext_resource type="Script" uid="uid://wsvrbdxf4tf2" path="res://game/scrap/scrap_part.gd" id="1_part"]
+
+[resource]
+script = ExtResource("1_part")
+value = 14.0
+min_integrity = 0.85
+display_name = "RAM stick"

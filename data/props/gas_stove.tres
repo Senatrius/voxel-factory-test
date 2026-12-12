@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bldlhgnggqem1"]
+
+[ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="feat0"]
+[ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="feat1"]
+[ext_resource type="Script" uid="uid://ccfctjlgb8yhl" path="res://game/features/contents_feature.gd" id="feat2"]
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="f_base"]
+[ext_resource type="Resource" uid="uid://8n4maqo7nuap" path="res://data/materials/rubber.tres" id="r0"]
+[ext_resource type="Resource" uid="uid://cxktob3bv02cp" path="res://data/materials/brass.tres" id="r1"]
+[ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://data/materials/copper.tres" id="r2"]
+[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="r3"]
+[ext_resource type="Resource" uid="uid://bu5f0v6j6bk4s" path="res://data/materials/glass.tres" id="r4"]
+[ext_resource type="Resource" uid="uid://byd3yr651avhw" path="res://data/parts/gas_valve.tres" id="r5"]
+[ext_resource type="Resource" uid="uid://dp7ffu06y1or8" path="res://data/parts/gas_line.tres" id="r6"]
+[ext_resource type="Resource" uid="uid://ct6rtv2n2a63o" path="res://data/parts/oven_door.tres" id="r7"]
+[ext_resource type="PackedScene" uid="uid://diu3ny6igo7j1" path="res://world/hazards/stove_gas_hazard.tscn" id="r8"]
+[ext_resource type="Resource" uid="uid://cqywc8u4h820q" path="res://data/spawn_tables/oven_contents.tres" id="r9"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="s_mat"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="s_model"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="s_part"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="s_preset"]
+[ext_resource type="Resource" uid="uid://b1sowggof46xy" path="res://assets/voxels/props/gas_stove.vox" id="vox"]
+[ext_resource type="Resource" uid="uid://bk1qdhi44g5ci" path="res://data/weathering/old_appliance.tres" id="weather"]
+
+[sub_resource type="Resource" id="Feature0"]
+script = ExtResource("feat0")
+door_part = ExtResource("r7")
+hinge_voxels = Vector3(0, 4, 29)
+hinge_axis = Vector3(1, 0, 0)
+open_degrees = 90.0
+hinge_friction = 0.5
+
+[sub_resource type="Resource" id="Feature1"]
+script = ExtResource("feat1")
+scene = ExtResource("r8")
+
+[sub_resource type="Resource" id="Feature2"]
+script = ExtResource("feat2")
+table = ExtResource("r9")
+levels = PackedInt32Array(6, 17)
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("s_model")
+model = ExtResource("vox")
+protected_indices = PackedInt32Array()
+materials = Dictionary[int, ExtResource("s_mat")]({
+3: ExtResource("r0"),
+6: ExtResource("r1"),
+7: ExtResource("r2"),
+8: ExtResource("r3"),
+11: ExtResource("r4")
+})
+parts = Dictionary[int, ExtResource("s_part")]({
+6: ExtResource("r5"),
+7: ExtResource("r6"),
+9: ExtResource("r7"),
+10: ExtResource("r7"),
+11: ExtResource("r7"),
+12: ExtResource("r7")
+})
+
+[resource]
+script = ExtResource("s_preset")
+features = Array[ExtResource("f_base")]([SubResource("Feature0"), SubResource("Feature1"), SubResource("Feature2")])
+display_name = "Gas stove"
+source = SubResource("Source")
+weathering = ExtResource("weather")
+density = 350.0

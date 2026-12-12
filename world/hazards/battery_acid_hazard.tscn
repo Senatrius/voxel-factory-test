@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://edi3raimvw06"]
+
+[ext_resource type="Script" uid="uid://d3fcq2tvwknhn" path="res://game/hazards/acid_hazard.gd" id="1_hazard"]
+[ext_resource type="PackedScene" uid="uid://ch1vrel3qow3b" path="res://world/hazards/effects/acid_puddle.tscn" id="2_puddle"]
+[ext_resource type="Resource" uid="uid://k1icafqj6305" path="res://data/parts/battery_acid.tres" id="3_part"]
+
+[node name="BatteryAcidHazard" type="Node3D" unique_id=309897937]
+script = ExtResource("1_hazard")
+puddle_scene = ExtResource("2_puddle")
+part = ExtResource("3_part")
+trigger_heat = 0.45
+pressure_rate = 0.4
+shudder = 0.05

@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://ch1vrel3qow3b"]
+
+[ext_resource type="Script" uid="uid://bx0l7h20gbvk5" path="res://game/hazards/acid_puddle.gd" id="1_puddle"]
+[ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="2_soft"]
+
+[sub_resource type="StandardMaterial3D" id="AcidMaterial"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.55, 0.85, 0.2, 0.55)
+
+[sub_resource type="CylinderMesh" id="PuddleMesh"]
+material = SubResource("AcidMaterial")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.004
+radial_segments = 24
+rings = 1
+
+[sub_resource type="ParticleProcessMaterial" id="BubbleProcess"]
+emission_shape = 2
+emission_sphere_radius = 0.2
+direction = Vector3(0, 1, 0)
+spread = 15.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.12
+gravity = Vector3(0, 0.1, 0)
+scale_min = 0.4
+color = Color(0.7, 0.95, 0.35, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="BubbleMaterial"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_soft")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="BubbleMesh"]
+material = SubResource("BubbleMaterial")
+size = Vector2(0.02, 0.02)
+
+[node name="AcidPuddle" type="Node3D" unique_id=1882470972]
+script = ExtResource("1_puddle")
+
+[node name="Surface" type="MeshInstance3D" parent="." unique_id=420220178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.003, 0)
+cast_shadow = 0
+mesh = SubResource("PuddleMesh")
+
+[node name="Bubbles" type="GPUParticles3D" parent="." unique_id=13515979]
+amount = 24
+lifetime = 0.8
+visibility_aabb = AABB(-0.5, -0.1, -0.5, 1, 0.5, 1)
+process_material = SubResource("BubbleProcess")
+draw_pass_1 = SubResource("BubbleMesh")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BlastDef" format=3 uid="uid://iv1ieaqykxy4"]
+
+[ext_resource type="Script" uid="uid://ci1ma8bs367b5" path="res://game/hazards/blast_def.gd" id="1_blast"]
+
+[resource]
+script = ExtResource("1_blast")
+radius = 1.0
+crater_radius = 0.12
+crater_lumps = 6
+impulse = 10.0
+max_speed_change = 5.0
+heat = 0.0
+heat_radius = 0.0
+chain_pressure = 0.2
+visual_scale = 0.35
+shake = 0.25

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dwswj8n1rj6fx"
+path="res://.godot/imported/crt_tv.vox-322b0b64d8b7fe17a575a2282e18e2bf.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/crt_tv.vox"
+dest_files=["res://.godot/imported/crt_tv.vox-322b0b64d8b7fe17a575a2282e18e2bf.res"]
+
+[params]
+
