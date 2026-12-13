@@ -1,9 +1,10 @@
 class_name WorkshopTerminal
 extends PanelContainer
-## Content of the workshop terminal's screen: money, totals and every upgrade for sale.
+## Content of the workshop terminal's screen: money, totals and every upgrade for sale, as a
+## service manual of schematics (UpgradeManual).
 
 @onready var _stats: Label = %Stats
-@onready var upgrades: UpgradePanel = %Upgrades
+@onready var upgrades: UpgradeManual = %Upgrades
 
 
 func _ready() -> void:
