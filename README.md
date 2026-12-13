@@ -95,14 +95,6 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   off: the PC's side panel), `PullOutFeature` (parts seated in sockets that E slides out whole,
   each present only by chance: RAM sticks), `AttachSceneFeature` (any scene attached to the body, e.g. a device's logic, lights and
   sockets). A new kind of behaviour is a new `PropFeature` subclass.
-- **Upgrade terminal.** The workshop terminal shows upgrades as a service manual
-(`UpgradeManual`): a tab per tool (`TABS`), a wireframe schematic of it (`UpgradeSchematic`,
-parts in `parts_for(tab)` in a 480 x 380 design space) where parts that take upgrades are
-hotspots (hover: hatched, selected: filled, name and level pips beside them), and a detail panel
-with what the next level changes in the game's own terms (`UpgradeDef.stat_label`, `stat_base`,
-`stat_unit`, `stat_decimals`: "Full-power reach 2.6 m -> 3.1 m"), the cost and Install. A
-schematic part's `shown` callable can hide it until something unlocks it, so the drawing can
-fill out as the game opens up. Machine consoles keep the plain `UpgradePanel` list.
 - **Physics layers** are named in Project Settings and in `PhysicsLayers` (`WORLD` 1,
   `PLAYER_CLIP` 2, `CABLES` 3, `SCREENS` 8); use the constants, not numbers.
 - **Containers.** A prop with a `ContentsFeature` gets a `ContainerContents` node. What is

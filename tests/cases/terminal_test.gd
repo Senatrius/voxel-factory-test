@@ -34,17 +34,14 @@ func look_at_uv(uv: Vector2) -> void:
 	await look_at_screen(player, screen, uv)
 
 
-func button_uv(button: Control) -> Vector2:
-	return screen.pixel_to_uv(button.get_global_rect().get_center())
-
-
-func manual() -> UpgradeManual:
-	return (screen.content_root as WorkshopTerminal).upgrades
+func buy_button_uv(row: UpgradeRow) -> Vector2:
+	return screen.pixel_to_uv(row.get_buy_button().get_global_rect().get_center())
 
 
 func use_screen() -> void:
 	var pointer := player.pointer
-	var id := manual().get_selected_id()
+	var row: UpgradeRow = (screen.content_root as WorkshopTerminal).upgrades.get_rows()[0]
+	var id := row.get_upgrade_id()
 	Upgrades.set_level(id, 0)
 	Wallet.earn(100.0)
 
@@ -65,26 +62,15 @@ func use_screen() -> void:
 	await frames(2)
 	check(Upgrades.get_level(id) == level_before, "clicking empty screen buys nothing")
 
-	# Clicking a part on the schematic selects it: the nozzle, then back to the first part.
-	var schematic := manual().get_schematic()
-	await look_at_uv(screen.pixel_to_uv(schematic.get_global_transform() * schematic.get_part_position(UpgradeId.TORCH_RANGE)))
-	press(InputActions.TORCH, true)
-	await frames(2)
-	press(InputActions.TORCH, false)
-	await frames(2)
-	check(manual().get_selected_id() == UpgradeId.TORCH_RANGE, "clicking the nozzle on the schematic selects it (%s)" % manual().get_selected_id())
-	manual().select(id)
-	await frames(2)
-
 	var cost := Upgrades.get_cost(id)
-	await look_at_uv(button_uv(manual().get_install_button()))
+	await look_at_uv(buy_button_uv(row))
 	press(InputActions.TORCH, true)
 	await frames(2)
 	press(InputActions.TORCH, false)
 	await frames(2)
 	note("bought %s for %s" % [id, Wallet.format(money_before - Wallet.money)])
 	check(Upgrades.get_level(id) == level_before + 1 and is_equal_approx(Wallet.money, money_before - cost),
-			"clicking Install on the screen buys the upgrade")
+			"clicking a buy button on the screen buys the upgrade")
 
 	player.head.rotation = Vector3(deg_to_rad(40.0), 0.0, 0.0)
 	await frames(3)
@@ -156,9 +142,10 @@ func mains_switch() -> void:
 ## A press on a button that ends off the screen doesn't click it.
 func drag_off() -> void:
 	var pointer := player.pointer
-	var id := manual().get_selected_id()
+	var row: UpgradeRow = (screen.content_root as WorkshopTerminal).upgrades.get_rows()[0]
+	var id := row.get_upgrade_id()
 	await stand_in_front(0.75)
-	await look_at_uv(button_uv(manual().get_install_button()))
+	await look_at_uv(buy_button_uv(row))
 	press(InputActions.TORCH, true)
 	await frames(2)
 	player.head.rotation = Vector3(deg_to_rad(40.0), 0.0, 0.0)

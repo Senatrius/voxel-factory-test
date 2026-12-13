@@ -12,7 +12,6 @@ base_cost = 6.0
 cost_growth = 1.65
 per_level = 1.3
 max_level = 12
-stat_label = "Flame heat (starter = 100%)"
 
 [sub_resource type="Resource" id="flame_width"]
 script = ExtResource("1_def")
@@ -24,10 +23,6 @@ cost_growth = 1.9
 mode = 1
 per_level = 0.35
 max_level = 5
-stat_label = "Flame radius"
-stat_base = 2.0
-stat_unit = " voxels"
-stat_decimals = 2
 
 [sub_resource type="Resource" id="torch_range"]
 script = ExtResource("1_def")
@@ -38,10 +33,6 @@ base_cost = 20.0
 cost_growth = 1.8
 per_level = 1.2
 max_level = 6
-stat_label = "Full-power reach"
-stat_base = 2.6
-stat_unit = " m"
-stat_decimals = 1
 
 [sub_resource type="Resource" id="carry_strength"]
 script = ExtResource("1_def")
@@ -51,9 +42,6 @@ description = "Lift and drag heavier pieces."
 base_cost = 12.0
 cost_growth = 1.7
 per_level = 1.5
-stat_label = "Lifts"
-stat_base = 40.0
-stat_unit = " kg"
 
 [sub_resource type="Resource" id="slag_recovery"]
 script = ExtResource("1_def")
@@ -62,8 +50,6 @@ display_name = "Slag recovery"
 description = "Slag beads from cutting are worth more."
 per_level = 1.35
 max_level = 12
-stat_label = "Bead value (vs. scrap)"
-stat_base = 300.0
 
 [sub_resource type="Resource" id="crucible_heat"]
 script = ExtResource("1_def")
@@ -74,7 +60,6 @@ base_cost = 25.0
 cost_growth = 1.7
 per_level = 1.35
 max_level = 8
-stat_label = "Melting speed"
 
 [sub_resource type="Resource" id="scrap_price"]
 script = ExtResource("1_def")
@@ -83,7 +68,6 @@ display_name = "Scrap buyer"
 description = "Better contracts. Everything pays more."
 base_cost = 60.0
 cost_growth = 2.1
-stat_label = "Sale prices"
 
 [resource]
 script = ExtResource("2_catalog")

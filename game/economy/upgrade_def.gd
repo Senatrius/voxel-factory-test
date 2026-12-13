@@ -19,14 +19,6 @@ enum Mode {
 @export var mode := Mode.MULTIPLY
 @export var per_level := 1.25
 @export var max_level := 10
-@export_group("Shown as")
-## What the upgrade changes, in the game's own terms, for the terminal: "Lifts", "Reach".
-@export var stat_label := ""
-## The value at level 0 in those terms (it changes as the upgrade's own value does), its unit
-## and how many decimals to show: 40 " kg" 0 -> "40 kg".
-@export var stat_base := 100.0
-@export var stat_unit := "%"
-@export var stat_decimals := 0
 
 
 func cost_for_level(level: int) -> float:
@@ -37,12 +29,6 @@ func apply(base: float, level: int) -> float:
 	if mode == Mode.ADD:
 		return base + per_level * level
 	return base * pow(per_level, level)
-
-
-## The stat at `level` with its unit, e.g. "52 kg". stat_base is in the same units as the value
-## the game applies the upgrade to, so this is what the game uses.
-func describe_value(level: int) -> String:
-	return "%s%s" % [String.num(apply(stat_base, level), stat_decimals), stat_unit]
 
 
 ## Short text for the effect of the next level, e.g. "+30%" or "+0.3".
