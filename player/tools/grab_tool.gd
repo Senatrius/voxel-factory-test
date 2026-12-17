@@ -136,9 +136,6 @@ func _physics_process(delta: float) -> void:
 		held = null
 		var hit := _cast()
 		looked_at = hit.get("collider") as VoxelBody
-		if looked_at != null:
-			# What the player looks at collides exactly (see VoxelBody.collision_detail).
-			looked_at.request_detailed_collision()
 		return
 	looked_at = null
 	_pull(delta)
@@ -313,9 +310,12 @@ func _pull(delta: float) -> void:
 		hint = ""
 
 
+## What the crosshair is on: voxels, not collision shapes (VoxelRaycast), so the grip lands on
+## the voxel you see.
 func _cast() -> Dictionary:
 	var from := global_position
-	var query := PhysicsRayQueryParameters3D.create(from, from - global_basis.z * reach, collision_mask)
+	var exclude: Array[RID] = []
 	if ignore != null:
-		query.exclude = [ignore.get_rid()]
-	return get_world_3d().direct_space_state.intersect_ray(query)
+		exclude.append(ignore.get_rid())
+	return VoxelRaycast.cast(get_world_3d().direct_space_state, from, from - global_basis.z * reach,
+			collision_mask, exclude)

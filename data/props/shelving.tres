@@ -31,5 +31,6 @@ features = Array[ExtResource("1_feat")]([SubResource("Contents")])
 display_name = "Shelving"
 source = SubResource("Source")
 weathering = ExtResource("7_weather")
-collision_pave = true
 density = 900.0
+collision_cell = 2
+collision_pave = true

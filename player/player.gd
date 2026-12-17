@@ -51,6 +51,8 @@ const PUSH_FORCE := 600.0
 ## heavy ones get at most PUSH_FORCE (a fixed force alone would fling a small part off at
 ## hundreds of m/s).
 const PUSH_MIN_SPEED := 0.5
+## Below this intended speed (m/s) into a body the player is only touching it, not pushing.
+const PUSH_INTENT_SPEED := 0.1
 
 var state := State.IDLE
 
@@ -167,13 +169,19 @@ func _physics_process(delta: float) -> void:
 	velocity.z = _direction.z * speed + _knockback.z
 	_knockback *= exp(-(KNOCKBACK_GROUND_DECAY if is_on_floor() else KNOCKBACK_AIR_DECAY) * delta)
 
+	# The intended motion, before move_and_slide stops it against what we walk into.
+	var intended := Vector3(velocity.x, 0.0, velocity.z)
 	move_and_slide()
-	_push_bodies(delta)
+	_push_bodies(delta, intended)
 
 
 ## move_and_slide treats physics objects as walls; push the ones we walked into, sideways only,
 ## so doors can be shoved open and crates nudged (the common CharacterBody3D pattern).
-func _push_bodies(delta: float) -> void:
+##
+## Only what we try to move into: standing against something (or stepping away) still reports
+## a slide collision every frame, and pushing it then made a barrel being cut walk away from
+## the player.
+func _push_bodies(delta: float, intended: Vector3) -> void:
 	var pushed: Dictionary[RigidBody3D, bool] = {}
 	var speed := maxf(Vector2(velocity.x, velocity.z).length(), PUSH_MIN_SPEED)
 	for i in get_slide_collision_count():
@@ -186,6 +194,8 @@ func _push_bodies(delta: float) -> void:
 		if push.length_squared() < 0.01:
 			continue
 		push = push.normalized()
+		if intended.dot(push) < PUSH_INTENT_SPEED:
+			continue
 		# Up to the player's speed along the push, and never harder than PUSH_FORCE (once per body
 		# per frame, however many contacts it has).
 		var impulse := clampf((speed - body.linear_velocity.dot(push)) * body.mass, 0.0, PUSH_FORCE * delta)

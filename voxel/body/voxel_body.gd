@@ -83,7 +83,9 @@ static var min_sheet_width := 0.1
 @export var collision_pave := false
 ## How the body collides while it moves (frozen bodies always use their exact trimesh):
 ## SIMPLE = one simple shape, a box or the convex hull of its voxels, except while something
-## asks for the exact boxes (request_detailed_collision: the player aiming at it, holding it);
+## asks for the exact boxes (request_detailed_collision: the player holding it, an open
+## container, a piece breaking off). Aiming needs no exact boxes: tools trace voxels
+## (VoxelRaycast);
 ## DETAILED = always the exact boxes (bodies whose shape matters as it moves).
 @export var collision_detail := CollisionDetail.SIMPLE
 ## Indestructible bodies ignore heat and carving: torches, blasts and baths leave them whole.
@@ -912,6 +914,45 @@ func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
 
 ## Asks for exact collision for `seconds` (from now; a longer earlier request stands), e.g. while
 ## the player aims at the body. Takes effect at once.
+## The first solid voxel along the segment from -> to (world space): {position (on the voxel's
+## face), normal (world), cell}, or empty. Sees the voxels whatever the body collides as; for
+## tools, through VoxelRaycast.cast.
+func raycast_voxels(from: Vector3, to: Vector3) -> Dictionary:
+	if grid == null:
+		return {}
+	var to_local := global_transform.affine_inverse()
+	var a := to_local * from / voxel_size
+	var b := to_local * to / voxel_size
+	var hit := VoxelRaycast.trace_grid(grid, a, b)
+	if hit.is_empty():
+		return {}
+	var t: float = hit.t
+	return {
+		"position": from.lerp(to, t),
+		"normal": (global_basis * (hit.normal as Vector3)).normalized(),
+		"cell": hit.cell,
+	}
+
+
+## Whether any solid voxel lies within `radius` of `point` (world space).
+func has_solid_near(point: Vector3, radius: float) -> bool:
+	if grid == null:
+		return false
+	var centre := global_transform.affine_inverse() * point / voxel_size
+	var r := radius / voxel_size
+	var lo := Vector3i((centre - Vector3.ONE * r).floor()).max(Vector3i.ZERO)
+	var hi := Vector3i((centre + Vector3.ONE * r).ceil()).min(grid.size)
+	var r2 := (r + 0.5) * (r + 0.5)
+	for z in range(lo.z, hi.z):
+		for y in range(lo.y, hi.y):
+			for x in range(lo.x, hi.x):
+				var p := Vector3i(x, y, z)
+				if (Vector3(p) + Vector3.ONE * 0.5).distance_squared_to(centre) <= r2 \
+						and grid.get_cell(p) != VoxelGrid.EMPTY:
+					return true
+	return false
+
+
 func request_detailed_collision(seconds := DETAIL_HOLD) -> void:
 	_detail_until = maxi(_detail_until, Time.get_ticks_msec() + int(seconds * 1000.0))
 	_update_collision_detail()

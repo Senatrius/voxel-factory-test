@@ -76,9 +76,6 @@ func _physics_process(delta: float) -> void:
 		if hit == null:
 			hint = "Torch: nothing in range"
 		else:
-			if hit.collider is VoxelBody:
-				# Cut where the voxels are, not the simple shape (see VoxelBody.collision_detail).
-				(hit.collider as VoxelBody).request_detailed_collision()
 			power = power_falloff.sample_baked(clampf(hit.distance / _range, 0.0, 1.0))
 	else:
 		hint = ""
@@ -122,9 +119,10 @@ func _apply_upgrades(_id: StringName) -> void:
 	_spread = heat_spread_voxels * _radius / heat_radius_voxels
 
 
-## Sweeps a thin sphere along the aim. Returns null when nothing is in range.
-## The sweep finds how far the flame reaches; a ray gives the exact contact. When the sphere
-## only grazed an edge the ray misses, so fall back to a contact query slightly further in.
+## Where the flame meets something: null when nothing is in range. Sees voxels, not collision
+## shapes (VoxelRaycast): a moving body collides as one simple shape, larger than its voxels.
+## A ray gives the exact contact; a thin sphere swept along the aim catches what the ray just
+## misses (an edge, a rod beside the line), checked against the voxels near the contact.
 func _cast() -> Hit:
 	var space := get_world_3d().direct_space_state
 	var from := global_position
@@ -133,30 +131,40 @@ func _cast() -> Hit:
 	var exclude: Array[RID] = []
 	if ignore != null:
 		exclude.append(ignore.get_rid())
+	var ray := VoxelRaycast.cast(space, from, from + motion, collision_mask, exclude)
 
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _shape
-	params.transform = Transform3D(Basis.IDENTITY, from)
-	params.motion = motion
 	params.collision_mask = collision_mask
-	params.exclude = exclude
-	var fractions := space.cast_motion(params)
-	if fractions.is_empty() or fractions[1] >= 1.0:
+	for attempt in VoxelRaycast.MAX_BODIES:
+		params.transform = Transform3D(Basis.IDENTITY, from)
+		params.motion = motion
+		params.exclude = exclude
+		var fractions := space.cast_motion(params)
+		if fractions.is_empty() or fractions[1] >= 1.0:
+			break
+		var contact_center := from + motion * fractions[1]
+		var reach := from.distance_to(contact_center) + flame_radius * 2.0
+		params.transform.origin = contact_center + direction * flame_radius * 0.5
+		params.motion = Vector3.ZERO
+		var info := space.get_rest_info(params)
+		if info.is_empty():
+			break
+		var collider := instance_from_id(info.collider_id)
+		# The ray's hit wins when it is about as near, or on the same body (deeper in its shape,
+		# where the voxels are: into an open drum).
+		if not ray.is_empty() and (from.distance_to(ray.position) <= reach or ray.collider == collider):
+			break
+		var point: Vector3 = info.point
+		var body := collider as VoxelBody
+		if body != null and not body.has_solid_near(point, flame_radius * 1.5):
+			# Only the body's shape is here, not its voxels: look past it.
+			exclude.append(body.get_rid())
+			continue
+		return Hit.new(collider, point, info.normal, from.distance_to(point))
+	if ray.is_empty():
 		return null
-	var contact_center := from + motion * fractions[1]
-
-	var ray := PhysicsRayQueryParameters3D.create(from, contact_center + direction * flame_radius * 2.0, collision_mask, exclude)
-	var hit := space.intersect_ray(ray)
-	if not hit.is_empty():
-		return Hit.new(hit.collider, hit.position, hit.normal, from.distance_to(hit.position))
-
-	params.transform.origin = contact_center + direction * flame_radius * 0.5
-	params.motion = Vector3.ZERO
-	var info := space.get_rest_info(params)
-	if info.is_empty():
-		return null
-	var point: Vector3 = info.point
-	return Hit.new(instance_from_id(info.collider_id), point, info.normal, from.distance_to(point))
+	return Hit.new(ray.collider, ray.position, ray.normal, from.distance_to(ray.position))
 
 
 func _update_effects(hit: Hit) -> void:

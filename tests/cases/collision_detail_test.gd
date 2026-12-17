@@ -1,9 +1,9 @@
 extends TestCase
 ## Simple collision for moving bodies (VoxelBody.collision_detail): a moving body collides as
-## one simple shape (a box for boxy things, else a convex hull; a slab for sheets) until the
-## player aims at it or holds it, then as its exact voxel boxes for a moment after. An open
-## container collides exactly (things go in and out); shut, it is simple again. The torch cuts
-## a simple body where its voxels are.
+## one simple shape (a box for boxy things, else a convex hull; a slab for sheets) unless the
+## player holds it; then as its exact voxel boxes, for a moment after too. Aiming changes
+## nothing: tools trace voxels (VoxelRaycast). An open container collides exactly (things go in
+## and out); shut, it is simple again. The torch cuts a simple body where its voxels are.
 
 const DRUM := "res://data/props/oil_drum.tres"
 const CRATE := "res://data/props/small_crate.tres"
@@ -55,16 +55,14 @@ func simple_shapes() -> void:
 
 func aim_and_hold() -> void:
 	var drum := spawn(CRATE, Vector3(6.0, 0.02, -14.0))
-	await frames(30)
+	await frames(90)
 	var centre := drum.global_transform * (drum.get_extent() * 0.5)
 	await _look(centre + Vector3(0.0, 0.0, 1.3), centre)
-	check(drum.is_collision_detailed() and shapes(drum) > 1, "looking at it, it collides exactly (%d boxes)" % shapes(drum))
-	player.head.rotation.x = deg_to_rad(60.0)
 	await frames(30)
-	check(drum.is_collision_detailed(), "it stays exact a moment after looking away")
-	await frames(60)
-	check(not drum.is_collision_detailed() and shapes(drum) == 1, "then goes back to its simple shape")
-	await _look(centre + Vector3(0.0, 0.0, 1.3), centre)
+	check(not drum.is_collision_detailed() and shapes(drum) == 1,
+			"looking at it changes nothing: it keeps its simple shape (tools trace voxels)")
+	check(drum.sleeping, "and it stays asleep")
+	check(player.grab.looked_at == drum, "the grab still sees it")
 	press(InputActions.GRAB, true)
 	await frames(5)
 	player.head.rotation.x = deg_to_rad(10.0)
@@ -73,7 +71,7 @@ func aim_and_hold() -> void:
 	press(InputActions.GRAB, false)
 	player.head.rotation.x = deg_to_rad(60.0)
 	await frames(120)
-	check(not drum.is_collision_detailed(), "let go and not looked at, it is simple again")
+	check(not drum.is_collision_detailed(), "let go, it is simple again")
 	drum.queue_free()
 	_park()
 

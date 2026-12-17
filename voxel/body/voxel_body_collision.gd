@@ -85,6 +85,7 @@ func set_detailed(on: bool) -> void:
 		return
 	_detailed = on
 	var space := RID()
+	var was_sleeping := _body.sleeping
 	if _body.is_inside_tree() and (_body.sleeping or _body.linear_velocity.length() < BATCH_REST_SPEED):
 		space = PhysicsServer3D.body_get_space(_body.get_rid())
 		PhysicsServer3D.body_set_space(_body.get_rid(), RID())
@@ -104,6 +105,10 @@ func set_detailed(on: bool) -> void:
 		flush()
 	if space.is_valid():
 		PhysicsServer3D.body_set_space(_body.get_rid(), space)
+		# Back in the space it would wake; let a resting body rest. Safe: the exact boxes lie
+		# inside the simple shape, and going simple waits until that fits (simple_fits).
+		if was_sleeping:
+			_body.sleeping = true
 
 
 ## Brings the simple shape up to date after box rebuilds (end_batch calls it), at most every

@@ -149,10 +149,9 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   its voxels fill 80% of their bounds or reach all eight corners, else the convex hull of its
   collision boxes' corners; a sheet keeps its 4 cm slab) instead of its exact boxes. In a pile,
   contacts grow with the square of the box count: a 100-object drop has 100 shapes instead of
-  8,536 (benchmark below). Exact collision only on direct player action, kept for a moment
-  after (`VoxelBody.request_detailed_collision`, `DETAIL_HOLD` 1 s): what the grab, interact or
-  torch ray hits, what is held (`hand_driven`), an open container (its inside matters), a
-  container letting something go (the item is inside its simple shape), a body shedding a
+  8,536 (benchmark below). Exact collision only where physics needs it, kept for a moment after
+  (`VoxelBody.request_detailed_collision`, `DETAIL_HOLD` 1 s): what is held (`hand_driven`), an
+  open container (its inside matters), a container letting something go (the item is inside its simple shape), a body shedding a
   piece and a new piece (1.5 s; a piece fits exactly where it came from). Going back to simple
   only when the simple shape fits where the body is (`simple_fits`: nothing overlapped by more
   than 1 cm), else it stays exact and tries again. The simple shape is rebuilt at most twice a
@@ -161,7 +160,23 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   bodies keep their exact trimesh. Known trade-off: a hull fills concave space, so a stove on
   feet over a bump rests on its hull's bottom (tilted) instead of straddling it. Switching to
   exact is one compound rebuild, not one per box, for a resting body (it steps out of the
-  physics space while its boxes go on): a fridge's 190 boxes went from 3.5 ms to 0.9 ms.
+  physics space while its boxes go on): a fridge's 190 boxes went from 3.5 ms to 0.9 ms. It
+  stays asleep if it was.
+- **Tools trace voxels, not collision.** Torch, grab and interact rays use
+  `VoxelRaycast.cast`: a physics ray, and where it hits a voxel body, a walk through the body's
+  grid (Amanatides-Woo) to the first solid voxel; a ray that meets only a body's shape (an open
+  drum's hull, a hole you cut, paving) goes on, and anything inside the shape in front of the
+  voxels is still found. So aiming and cutting never switch a body to its exact boxes. Awake on
+  exact boxes, bodies crept: a drum being cut walked 11-58 cm in 10 s, one on its side rocked
+  in 80-90% of frames even uncut; on its simple shape it stays still (`cut_stability_test`).
+  The torch's sphere sweep (for edges the ray just misses) checks `has_solid_near` before
+  using a contact on a voxel body.
+- **Player pushing.** The player pushes only what they try to move into (intended velocity
+  before `move_and_slide`, `PUSH_INTENT_SPEED` 0.1 m/s): standing against or overlapping
+  something reports a slide collision every frame, which pushed it along at 0.5 m/s.
+- **Jolt penetration slop: keep the default (0.02).** At 0.002 an awake drum on exact boxes
+  crept ~33 cm in 10 s; at 0.001 an open chest's lid swung through its hinge limit. Thin
+  sheets collide as 4 cm slabs instead (see below).
 - **Collision paving.** `collision_pave` (preset and body) collides with holes up to 2 voxels
   across filled (`VoxelPaver`): an empty cell is paved when, along two axes, it sits in an
   empty run of at most 2 with solid at both ends. Grating, perforations and notches close;

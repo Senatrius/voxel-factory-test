@@ -31,10 +31,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	var hit := _aim()
 	focus = Interactable.find(hit.get("collider"), hit.get("position", Vector3.ZERO)) if not hit.is_empty() else null
-	var body := hit.get("collider") as VoxelBody
-	if body != null:
-		# What the player aims at collides exactly (see VoxelBody.collision_detail).
-		body.request_detailed_collision()
 
 
 ## What is under the crosshair: {collider, position}, or empty.
@@ -45,8 +41,8 @@ func _aim() -> Dictionary:
 	var exclude: Array[RID] = []
 	if ignore != null:
 		exclude.append(ignore.get_rid())
-	var ray := PhysicsRayQueryParameters3D.create(from, from + motion, collision_mask, exclude)
-	var hit := space.intersect_ray(ray)
+	# Voxels, not collision shapes (VoxelRaycast): a body's simple shape covers its opening.
+	var hit := VoxelRaycast.cast(space, from, from + motion, collision_mask, exclude)
 	if not hit.is_empty() or aim_radius <= 0.0:
 		return hit
 	var sphere := SphereShape3D.new()

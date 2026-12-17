@@ -139,7 +139,10 @@ bookkeeping against the grid (used by the tests).
 
 Also on `VoxelBody`: the `voxels_removed(cells)` signal after every removal (cut, melt, blast);
 `collision_detail` / `request_detailed_collision(seconds)` / `is_collision_detailed()` (moving
-bodies collide as one simple shape unless asked; see VoxelBodyCollision); `shape_changed(lo, hi)`,
+bodies collide as one simple shape unless asked; see VoxelBodyCollision); `raycast_voxels(from,
+to)` and `VoxelRaycast.cast(space, from, to, mask, exclude)` (rays that see voxels, whatever a
+body collides as: use these for tools, never a plain physics ray against voxel bodies);
+`has_solid_near(point, radius)`; `shape_changed(lo, hi)`,
 the box of cells any change to the solid voxels touched (removal, a
 piece broken or split off, `absorb`), for keeping something worked out from the grid up to date
 over just that part; `editing` just before an edit;
