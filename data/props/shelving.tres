@@ -32,5 +32,4 @@ display_name = "Shelving"
 source = SubResource("Source")
 weathering = ExtResource("7_weather")
 density = 900.0
-collision_cell = 2
 collision_pave = true

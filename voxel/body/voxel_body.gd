@@ -871,7 +871,14 @@ func _apply_removed(removed: PackedInt32Array) -> void:
 			_material_counts[mats[idx]] -= 1
 			_part_counts[parts[idx]] -= 1
 		if coarse != null:
-			_coarse_counts[coarse.index_of(p / collision_cell)] -= 1
+			var block := coarse.index_of(p / collision_cell)
+			_coarse_counts[block] -= 1
+			if _coarse_counts[block] == 0:
+				# A block emptied: its faces show in the collision of chunks it borders, not just
+				# where p is on a chunk's edge (below).
+				var corner := (p / collision_cell) * collision_cell
+				chunks.add_chunks_around(corner, _mesh_dirty)
+				chunks.add_chunks_around(corner + Vector3i.ONE * (collision_cell - 1), _mesh_dirty)
 		if paving:
 			_collision.note_changed(p)
 		# The chunk holding p needs a full rebuild; neighbours whose faces it exposes, a mesh.

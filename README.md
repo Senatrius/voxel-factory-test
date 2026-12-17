@@ -171,6 +171,13 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   in 80-90% of frames even uncut; on its simple shape it stays still (`cut_stability_test`).
   The torch's sphere sweep (for edges the ray just misses) checks `has_solid_near` before
   using a contact on a voxel body.
+- **Falling sections stay put** (`shelf_fall_test`): a shelving's top section cut free flipped
+  or slammed down 1-1.5 s later in about half the tries. Two causes: a container re-seated an
+  item lying on the falling section onto the shelf below, and seating is kinematic, so the item
+  glided down through the section (`ContainerContents._rests_on_us`: only what rests on the
+  container, its seated things or a loose pile is seated); and the section went to its simple
+  box over seated cans because the fit check read only 32 contacts, all used up by the post
+  stumps it rested on (`VoxelBodyCollision.FIT_MAX_RESULTS` 512).
 - **Player pushing.** The player pushes only what they try to move into (intended velocity
   before `move_and_slide`, `PUSH_INTENT_SPEED` 0.1 m/s): standing against or overlapping
   something reports a slide collision every frame, which pushed it along at 0.5 m/s.

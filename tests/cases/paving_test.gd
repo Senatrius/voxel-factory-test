@@ -15,7 +15,8 @@ const SPOT := Vector3(7.0, 0.0, -19.0)
 func run() -> void:
 	await load_level()
 	await lighter_collision()
-	await cuts_keep_paving_exact()
+	await cuts_keep_paving_exact(1)
+	await cuts_keep_paving_exact(2)
 	await catwalk_grating()
 
 
@@ -34,10 +35,11 @@ func lighter_collision() -> void:
 	await frames(2)
 
 
-func cuts_keep_paving_exact() -> void:
+## block: collision_cell. With blocks, paving works on the block grid (`coarse`).
+func cuts_keep_paving_exact(block: int) -> void:
 	await _clear()
-	var cut := _spawn_anchored(SHELVING, SPOT + Vector3(-1.0, 0.0, 0.0))
-	var other := _spawn_anchored(SHELVING, SPOT + Vector3(1.5, 0.0, 0.0))
+	var cut := _spawn_anchored(SHELVING, SPOT + Vector3(-1.0, 0.0, 0.0), true, block)
+	var other := _spawn_anchored(SHELVING, SPOT + Vector3(1.5, 0.0, 0.0), true, block)
 	await frames(5)
 	var pristine := other.get_paved_grid().count_solid()
 	var vs := cut.voxel_size
@@ -48,15 +50,21 @@ func cuts_keep_paving_exact() -> void:
 	cut.carve_sphere(cut.to_global(Vector3(16.0, SHELF_TOP, 16.0) * vs), 0.02)
 	cut.carve_sphere(cut.to_global(Vector3(31.5, SHELF_TOP, 5.0) * vs), 0.03)
 	await frames(10)
-	var fresh := VoxelGrid.new(cut.grid.size)
-	fresh.cells = VoxelPaver.pave_all(cut.grid)
+	var source := cut.grid
+	if block > 1:
+		cut.sync_coarse()
+		source = cut.coarse
+	var fresh := VoxelGrid.new(source.size)
+	fresh.cells = VoxelPaver.pave_all(source)
 	var mismatched := _mismatches(cut.get_paved_grid(), fresh)
-	check(mismatched == 0, "after cuts, the paved grid is exactly a fresh paving (%d cells differ)" % mismatched)
+	check(mismatched == 0, "after cuts, the paved grid (%d-voxel blocks) is exactly a fresh paving (%d cells differ)" % [block, mismatched])
 	check(other.get_paved_grid().count_solid() == pristine, "another copy's paving is untouched by the cuts")
 	# And the collision is rebuilt from it everywhere, the chunk beyond the edge nick included.
 	var expected := 0
 	for ci in cut.chunks.count:
-		var arrays := VoxelChunkMesher.build(fresh, cut.chunks.origin(ci), cut.chunks.extent(ci))
+		var lo := cut.chunks.origin(ci) / block
+		var hi := (cut.chunks.origin(ci) + cut.chunks.extent(ci) + Vector3i.ONE * (block - 1)) / block
+		var arrays := VoxelChunkMesher.build(fresh, lo, hi - lo)
 		if not arrays.is_empty():
 			@warning_ignore("integer_division")
 			expected += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -112,11 +120,13 @@ func _clear() -> void:
 	await frames(2)
 
 
-func _spawn_anchored(path: String, at: Vector3, pave := true) -> VoxelBody:
+## Paving on its own: single voxels (block 1) unless asked, whatever the preset sets.
+func _spawn_anchored(path: String, at: Vector3, pave := true, block := 1) -> VoxelBody:
 	var preset: VoxelBodyPreset = load(path)
 	var body := preset.create_body()
 	body.anchored = true
 	body.collision_pave = pave
+	body.collision_cell = block
 	return preset.place(body, level, Transform3D(Basis.IDENTITY, at))
 
 

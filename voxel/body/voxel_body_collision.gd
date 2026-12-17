@@ -41,6 +41,8 @@ const FIT_TOLERANCE := 0.01
 ## shape change resets the body's contacts and mass, and a body resting through dozens of them a
 ## second creeps across the floor. Removing voxels only shrinks the shape, so in between the
 ## simple shape is a little too big for a moment, never too small.
+## Contact results the fit check reads (see simple_fits).
+const FIT_MAX_RESULTS := 512
 const SIMPLE_REBUILD_INTERVAL := 0.5
 
 var _body: VoxelBody
@@ -223,7 +225,12 @@ func flush_paving() -> void:
 	var f := _body.collision_cell
 	var chunks: Dictionary[int, bool] = {}
 	for idx in changed:
-		chunks[_body.chunks.index_of_cell(_paved.position_of(idx) * f)] = true
+		# Its chunk, and those across a chunk edge it lies on: a trimesh shows the faces of
+		# cells on its edge by what lies beyond it.
+		var corner := _paved.position_of(idx) * f
+		_body.chunks.add_chunks_around(corner, chunks)
+		if f > 1:
+			_body.chunks.add_chunks_around(corner + Vector3i.ONE * (f - 1), chunks)
 	for ci: int in chunks:
 		_body.queue_collision(ci)
 
@@ -342,7 +349,9 @@ func simple_fits() -> bool:
 		if is_instance_valid(other) and other.is_inside_tree():
 			exclude.append(other.get_rid())
 	params.exclude = exclude
-	var points := _body.get_world_3d().direct_space_state.collide_shape(params, 32)
+	# Enough results to get past the shallow touching contacts: a shelf resting on four cut post
+	# stumps fills 32 with those alone, and the cans it was about to swallow went unseen.
+	var points := _body.get_world_3d().direct_space_state.collide_shape(params, FIT_MAX_RESULTS)
 	for i in range(0, points.size() - 1, 2):
 		if points[i].distance_to(points[i + 1]) > FIT_TOLERANCE:
 			return false

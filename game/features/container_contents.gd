@@ -67,6 +67,8 @@ const TAKE_OUT_SPEED := 0.6
 const TAKE_TOSS_SPEED := 0.8
 ## How far (m) past the container's bounds a thing slides before it is let go.
 const TAKE_CLEARANCE := 0.03
+## How far (m) above and below an item's bottom the check for what holds it up looks.
+const SUPPORT_PROBE := 0.03
 ## Voxels removed within this distance (m) of an item let it go.
 const RELEASE_REACH := 0.06
 ## How far (m) a thing may stick out of the container's bounds (other than over the top) and
@@ -527,11 +529,33 @@ func _seat_loose() -> void:
 		if not _slow.has(id):
 			continue
 		var still := item.linear_velocity.length() < STILL_SPEED and item.angular_velocity.length() < STILL_SPIN
+		if not _rests_on_us(item):
+			continue
 		if upright and _snap(item, still):
 			continue
 		if still and inside_box.encloses(_local_box(item, _relative(item))):
 			_seat(item)
 	_slow = slow
+
+
+## Whether what holds `item` up is this container, something seated in it, or a loose thing (a
+## pile): not another body, such as a shelf cut off the container that the item still lies on.
+## Seating is kinematic: an item glided down "through" that shelf to the one below rammed it.
+func _rests_on_us(item: VoxelBody) -> bool:
+	var box := _local_box(item, _relative(item))
+	var bottom := body.global_transform * (box.get_center() - Vector3(0.0, box.size.y * 0.5, 0.0))
+	var up := body.global_basis.y.normalized()
+	var query := PhysicsRayQueryParameters3D.create(bottom + up * SUPPORT_PROBE, bottom - up * SUPPORT_PROBE,
+			PhysicsLayers.WORLD, [item.get_rid()])
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		# Over a gap (a perforation, a tray's lane): judged by the container's own surfaces.
+		return true
+	var support := hit.collider as VoxelBody
+	if support == body or (support != null and _items.has(support.get_instance_id())):
+		return true
+	# A loose thing in a pile, but not a piece of the container itself (same preset).
+	return support != null and support.preset != body.preset and not _is_container(support)
 
 
 ## Glides `item` into the free slot nearest where it lies, on the surface it rests on (or, when
