@@ -31,6 +31,8 @@ enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER, ORIGIN }
 @export var heat_resistance := 1.0
 ## Collision block size in voxels (see VoxelBody.collision_cell): 2 or 4 for lattices and mesh.
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
+## How copies collide while they move (see VoxelBody.collision_detail).
+@export var collision_detail := VoxelBody.CollisionDetail.SIMPLE
 ## Copies ignore heat and carving (see VoxelBody.indestructible).
 @export var indestructible := false
 
@@ -55,6 +57,7 @@ func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBod
 	body.density = density
 	body.heat_resistance = heat_resistance
 	body.collision_cell = collision_cell
+	body.collision_detail = collision_detail
 	body.indestructible = indestructible
 	if source_override != null:
 		var grid := source_override.build_grid()

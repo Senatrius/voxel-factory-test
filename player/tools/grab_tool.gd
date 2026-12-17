@@ -136,6 +136,9 @@ func _physics_process(delta: float) -> void:
 		held = null
 		var hit := _cast()
 		looked_at = hit.get("collider") as VoxelBody
+		if looked_at != null:
+			# What the player looks at collides exactly (see VoxelBody.collision_detail).
+			looked_at.request_detailed_collision()
 		return
 	looked_at = null
 	_pull(delta)

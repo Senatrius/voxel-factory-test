@@ -31,6 +31,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	var hit := _aim()
 	focus = Interactable.find(hit.get("collider"), hit.get("position", Vector3.ZERO)) if not hit.is_empty() else null
+	var body := hit.get("collider") as VoxelBody
+	if body != null:
+		# What the player aims at collides exactly (see VoxelBody.collision_detail).
+		body.request_detailed_collision()
 
 
 ## What is under the crosshair: {collider, position}, or empty.

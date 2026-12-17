@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dgk80umai624"]
 
 [ext_resource type="Script" uid="uid://u21ps0m4ttuf" path="res://ui/terminal/workshop_terminal.gd" id="1_term"]
+[ext_resource type="FontFile" uid="uid://c3m6d81ki3jyq" path="res://assets/fonts/ShareTechMono.ttf" id="2_5dbgd"]
 [ext_resource type="Script" uid="uid://8rnqu1skempn" path="res://ui/terminal/money_label.gd" id="2_money"]
 [ext_resource type="PackedScene" uid="uid://0p4urvsy6tg1" path="res://ui/terminal/upgrade_panel.tscn" id="3_panel"]
 
@@ -31,18 +32,21 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TerminalTitle"
+theme_override_fonts/font = ExtResource("2_5dbgd")
 text = "WORKSHOP TERMINAL"
 
 [node name="Money" type="Label" parent="Margin/Column/Header" unique_id=1105259062]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TerminalMoney"
+theme_override_fonts/font = ExtResource("2_5dbgd")
 script = ExtResource("2_money")
 
 [node name="Stats" type="Label" parent="Margin/Column" unique_id=2034425873]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TerminalDim"
+theme_override_fonts/font = ExtResource("2_5dbgd")
 
 [node name="Separator" type="HSeparator" parent="Margin/Column" unique_id=1839890823]
 layout_mode = 2

@@ -145,6 +145,23 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   right and down so its shadows show). `physics/common/max_physics_steps_per_frame` is 4 (default
   8): below 15 FPS the game slows down instead of piling up physics steps, which made a heavy
   tick spiral into single-digit FPS on slower PCs.
+- **Simple collision for moving bodies.** A moving body collides as ONE simple shape (a box when
+  its voxels fill 80% of their bounds or reach all eight corners, else the convex hull of its
+  collision boxes' corners; a sheet keeps its 4 cm slab) instead of its exact boxes. In a pile,
+  contacts grow with the square of the box count: a 100-object drop has 100 shapes instead of
+  8,536 (benchmark below). Exact collision only on direct player action, kept for a moment
+  after (`VoxelBody.request_detailed_collision`, `DETAIL_HOLD` 1 s): what the grab, interact or
+  torch ray hits, what is held (`hand_driven`), an open container (its inside matters), a
+  container letting something go (the item is inside its simple shape), a body shedding a
+  piece and a new piece (1.5 s; a piece fits exactly where it came from). Going back to simple
+  only when the simple shape fits where the body is (`simple_fits`: nothing overlapped by more
+  than 1 cm), else it stays exact and tries again. The simple shape is rebuilt at most twice a
+  second while voxels keep going (each shape change resets contacts; a body burning on the
+  floor crept). `collision_detail = DETAILED` on a preset keeps a body exact; frozen/anchored
+  bodies keep their exact trimesh. Known trade-off: a hull fills concave space, so a stove on
+  feet over a bump rests on its hull's bottom (tilted) instead of straddling it.
+  Benchmark: `godot --headless --fixed-fps 60 --path . res://tests/benchmarks/pile_drop.tscn`
+  (env `BENCH_MODE=detailed` for the old way, `BENCH_COUNT`, `BENCH_RENDER`).
 - **Thin pieces and Jolt settings.** Jolt lets bodies sink up to its penetration slop (2 cm,
   the default; Project Settings > Physics > Jolt Physics 3D) before pushing them apart, more than
   a 1 cm sheet is thick: thin pieces sank into what they landed on and stuck. So moving sheets

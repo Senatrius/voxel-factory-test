@@ -204,6 +204,10 @@ transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 6.6, 0, 6.2)
 script = ExtResource("2_spawner")
 preset = ExtResource("25_chem")
 
+[node name="Marker3D" type="Marker3D" parent="Showcase" unique_id=1340244716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.69113, 0, -5.2915344)
+script = ExtResource("2_spawner")
+
 [node name="JunkField" type="Node3D" parent="." unique_id=35384986 node_paths=PackedStringArray("keep_clear")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
 script = ExtResource("13_junk")

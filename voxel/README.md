@@ -134,7 +134,9 @@ hand-over, and split checks inside it move with it. `VoxelBody.validate()` check
 bookkeeping against the grid (used by the tests).
 
 Also on `VoxelBody`: the `voxels_removed(cells)` signal after every removal (cut, melt, blast);
-`shape_changed(lo, hi)`, the box of cells any change to the solid voxels touched (removal, a
+`collision_detail` / `request_detailed_collision(seconds)` / `is_collision_detailed()` (moving
+bodies collide as one simple shape unless asked; see VoxelBodyCollision); `shape_changed(lo, hi)`,
+the box of cells any change to the solid voxels touched (removal, a
 piece broken or split off, `absorb`), for keeping something worked out from the grid up to date
 over just that part; `editing` just before an edit;
 `apply_heat_sphere(point, radius, amount)` for blasts and fires; `split_off(cells)` moves cells into a new body at once even though they are

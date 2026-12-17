@@ -35,6 +35,9 @@ signal editing
 ## worked out from the grid (a container's room for things) and wants to redo only that part.
 signal shape_changed(lo: Vector3i, hi: Vector3i)
 
+## See collision_detail.
+enum CollisionDetail { SIMPLE, DETAILED }
+
 ## Every VoxelBody in the tree is in this group.
 const GROUP := &"voxel_bodies"
 ## Loose pieces smaller than this are deleted (they become "slag") instead of simulated.
@@ -72,6 +75,11 @@ static var min_sheet_width := 0.1
 ## pylons): far fewer triangles and boxes, at the price of collision up to a block coarser than
 ## what is drawn. Rendering and cutting stay exact. Pieces keep their source's setting.
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
+## How the body collides while it moves (frozen bodies always use their exact trimesh):
+## SIMPLE = one simple shape, a box or the convex hull of its voxels, except while something
+## asks for the exact boxes (request_detailed_collision: the player aiming at it, holding it);
+## DETAILED = always the exact boxes (bodies whose shape matters as it moves).
+@export var collision_detail := CollisionDetail.SIMPLE
 ## Indestructible bodies ignore heat and carving: torches, blasts and baths leave them whole.
 ## For fixtures the game can't do without (a terminal, the starting generator).
 @export var indestructible := false
@@ -84,14 +92,21 @@ static var min_sheet_width := 0.1
 
 ## Bodies whose smallest side is shorter than this (m) use continuous collision detection.
 static var continuous_cd_below := 0.25
+## Off: every moving body collides with its exact boxes (for comparison and tests).
+static var simple_collision_enabled := true
+## Seconds of exact collision one request_detailed_collision gives, unless asked for longer.
+const DETAIL_HOLD := 1.0
+## Seconds a new piece collides exactly before it may go simple.
+const PIECE_DETAIL_HOLD := 1.5
 
 ## Set while something moves the body by hand, such as the player's grab: turns off continuous
-## collision detection for small bodies (see _update_continuous_cd).
+## collision detection for small bodies (see _update_continuous_cd), and collides it exactly.
 var hand_driven := false:
 	set(value):
 		hand_driven = value
 		if grid != null:
 			_update_continuous_cd()
+			_update_collision_detail()
 
 ## What this body was spawned from (shared with every piece cut from it). Games keep their own
 ## data on it (name, value). May be null for bodies built by hand.
@@ -169,6 +184,8 @@ var _preparing: Array[VoxelPieceBuild] = []
 var _removed_log := PackedInt32Array()
 
 var _heat_expire_timer := 0.0
+## Until when (Time.get_ticks_msec()) exact collision was asked for.
+var _detail_until := 0
 ## True during the first build of a body spawned from a template (its grid is still the
 ## template's), so chunk meshes and boxes come from the template.
 var _building_from_template := false
@@ -230,8 +247,13 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _detail_until > 0 and Time.get_ticks_msec() >= _detail_until:
+		_detail_until = 0
+		_update_collision_detail()
 	if not _deferred.is_empty() or not _collision_queue.is_empty():
 		_rebuild_deferred()
+	if _collision.is_flush_pending():
+		_collision.flush()
 	if _has_split_work():
 		_process_split_work()
 
@@ -629,10 +651,14 @@ func create_piece_body() -> VoxelBody:
 	body.density = density
 	body.heat_resistance = heat_resistance
 	body.collision_cell = collision_cell
+	body.collision_detail = collision_detail
 	body.indestructible = indestructible
 	body.physics_material_override = physics_material_override
 	body.collision_layer = collision_layer
 	body.collision_mask = collision_mask
+	# A piece fits exactly where it came from: exact at first, simple once it fits (it may sit in
+	# a nook its simple shape would fill, like a cut shelf between posts).
+	body._detail_until = Time.get_ticks_msec() + int(PIECE_DETAIL_HOLD * 1000.0)
 	return body
 
 
@@ -704,6 +730,7 @@ func _init_tables() -> void:
 	_chunk_counts.resize(chunks.count)
 	_chunk_meshes.resize(chunks.count)
 	_collision.resize(chunks.count)
+	_collision.start_detailed(_wants_detailed_collision())
 	coarse = null
 	if collision_cell > 1:
 		coarse = VoxelGrid.new((grid.size + Vector3i.ONE * (collision_cell - 1)) / collision_cell)
@@ -858,6 +885,35 @@ func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
 				if cells[qi] != VoxelGrid.EMPTY:
 					seeds.append(qi)
 	return seeds
+
+
+## Asks for exact collision for `seconds` (from now; a longer earlier request stands), e.g. while
+## the player aims at the body. Takes effect at once.
+func request_detailed_collision(seconds := DETAIL_HOLD) -> void:
+	_detail_until = maxi(_detail_until, Time.get_ticks_msec() + int(seconds * 1000.0))
+	_update_collision_detail()
+
+
+## Whether the body collides with its exact boxes now (frozen bodies: always exact).
+func is_collision_detailed() -> bool:
+	return _collision == null or _collision.is_detailed() or anchored
+
+
+func _wants_detailed_collision() -> bool:
+	# Anchored bodies collide as their trimesh (exact) anyway.
+	return not simple_collision_enabled or collision_detail == CollisionDetail.DETAILED or anchored \
+			or hand_driven or _detail_until > 0
+
+
+func _update_collision_detail() -> void:
+	if _collision == null or grid == null:
+		return
+	var detailed := _wants_detailed_collision()
+	if not detailed and _collision.is_detailed() and not _collision.simple_fits():
+		# The simple shape would push into a neighbour (or out of a nook): stay exact, try later.
+		_detail_until = Time.get_ticks_msec() + int(DETAIL_HOLD * 500.0)
+		return
+	_collision.set_detailed(detailed)
 
 
 func _update_mass() -> void:
@@ -1168,6 +1224,9 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 		_announce_shape(removed)
 		return
 
+	# The piece leaves from inside this body's simple shape (a part from a hollow): collide
+	# exactly around it; it goes simple again once the piece is clear (see simple_fits).
+	request_detailed_collision(PIECE_DETAIL_HOLD)
 	var body := piece.body
 	var lo := piece.lo
 	# Cells removed after they were copied: remove them from the piece too. The removal already

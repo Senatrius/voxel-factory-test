@@ -76,6 +76,9 @@ func _physics_process(delta: float) -> void:
 		if hit == null:
 			hint = "Torch: nothing in range"
 		else:
+			if hit.collider is VoxelBody:
+				# Cut where the voxels are, not the simple shape (see VoxelBody.collision_detail).
+				(hit.collider as VoxelBody).request_detailed_collision()
 			power = power_falloff.sample_baked(clampf(hit.distance / _range, 0.0, 1.0))
 	else:
 		hint = ""

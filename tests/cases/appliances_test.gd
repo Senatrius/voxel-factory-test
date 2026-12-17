@@ -148,6 +148,10 @@ func implosion() -> void:
 func gas_flare() -> void:
 	var stove := await spawn_prop("gas_stove")
 	var hazard := Hazard.find_on(stove) as GasTankHazard
+	# Let it settle first: the implosion above cratered the floor here, and a stove on its simple
+	# shape rests on the crater's rim (its hull spans the gap between its feet), which is not
+	# what this checks.
+	await frames(60)
 	var start := stove.global_position
 	breach(stove, "Gas line", 0.02)
 	await frames(5)

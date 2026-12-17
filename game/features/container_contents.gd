@@ -315,6 +315,10 @@ func release(item: VoxelBody) -> void:
 		return
 	_forget(id)
 	_released_at[id] = Time.get_ticks_msec()
+	# The item collides with the container again: the container's exact inside, not its simple
+	# shape (the item is in it). It goes simple again only once nothing loose is inside.
+	if body.is_inside_tree() and not body.is_queued_for_deletion():
+		body.request_detailed_collision()
 	for other in state.ignored:
 		if is_instance_valid(other):
 			item.remove_collision_exception_with(other)
@@ -346,6 +350,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_timer = CHECK_INTERVAL
 	var still := body.freeze or (body.linear_velocity.length() < STILL_SPEED and body.angular_velocity.length() < STILL_SPIN)
+	if not is_closed():
+		# Open, its inside matters: things go in and out (a simple shape would fill it in).
+		body.request_detailed_collision(CHECK_INTERVAL * 2.5)
 	_update_awake()
 	if not _awake and still:
 		_sleep()
@@ -615,7 +622,14 @@ func _seat(item: VoxelBody) -> Item:
 			_ignore(state, hinge.door)
 	var id := item.get_instance_id()
 	state.on_editing = func() -> void: release(item)
-	state.on_exit = func() -> void: _forget(id)
+	# Leaving the tree (pocketed, melted): drop the exceptions both ways first, or the container
+	# keeps a dead body in its exception list.
+	state.on_exit = func() -> void:
+		for other in state.ignored:
+			if is_instance_valid(other):
+				item.remove_collision_exception_with(other)
+				other.remove_collision_exception_with(item)
+		_forget(id)
 	item.editing.connect(state.on_editing)
 	item.tree_exiting.connect(state.on_exit)
 	# Pocketed things (cash) have their own prompt.

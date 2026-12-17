@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://cm1fufmi1l7ud"]
+
+[ext_resource type="Script" path="res://ui/terminal/upgrade_manual.gd" id="1_manual"]
+[ext_resource type="Script" path="res://ui/terminal/upgrade_schematic.gd" id="2_schematic"]
+
+[node name="UpgradeManual" type="VBoxContainer" unique_id=1232607597]
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+script = ExtResource("1_manual")
+
+[node name="Tabs" type="HBoxContainer" parent="." unique_id=2094218111]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Body" type="HBoxContainer" parent="." unique_id=163788226]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="Schematic" type="Control" parent="Body" unique_id=1987347909]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2_schematic")
+
+[node name="Detail" type="VBoxContainer" parent="Body" unique_id=77847278]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Body/Detail" unique_id=907431229]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Body/Detail" unique_id=2027121350]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalDim"
+autowrap_mode = 3
+
+[node name="Stat" type="Label" parent="Body/Detail" unique_id=2038222048]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalDim"
+autowrap_mode = 3
+
+[node name="Value" type="Label" parent="Body/Detail" unique_id=1009562414]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+
+[node name="Spacer" type="Control" parent="Body/Detail" unique_id=334456123]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Cost" type="Label" parent="Body/Detail" unique_id=1480463734]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+
+[node name="Install" type="Button" parent="Body/Detail" unique_id=2143212268]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"TerminalButton"
+text = "Install"
