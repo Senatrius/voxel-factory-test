@@ -1,0 +1,5 @@
+# Build output (the libraries themselves go to voxel/native/bin and are committed).
+*.o
+*.os
+*.obj
+.sconsign.dblite

@@ -27,6 +27,17 @@ const FORMAT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 ## Returns Mesh.ARRAY_MAX-sized arrays (vertex, normal, custom0) ready for
 ## add_surface_from_arrays with FORMAT, or [] if nothing is visible.
 static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i) -> Array:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var parts: Array = native.mesh_chunk(grid.cells, grid.size, origin, extent, QUAD_OVERLAP)
+		if parts.is_empty():
+			return []
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = parts[0]
+		out[Mesh.ARRAY_NORMAL] = parts[1]
+		out[Mesh.ARRAY_CUSTOM0] = parts[2]
+		return out
 	var cells := grid.cells
 	var sx := grid.size.x
 	var sy := grid.size.y

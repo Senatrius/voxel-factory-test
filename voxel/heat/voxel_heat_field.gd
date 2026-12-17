@@ -75,6 +75,11 @@ func get_chunk_peak(ci: int) -> float:
 ## so the middle gets all of it. Hot voxels absorb more (PREHEAT_BONUS), materials resist.
 ## Returns grid indices of voxels that reached melting point.
 func add_heat_sphere(center: Vector3, radius: float, heat: float) -> PackedInt32Array:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var t_now := now()
+		return _apply_native(native.heat_sphere(_body.grid.cells, _body.grid.size, _body.get_chunk_counts(),
+				_body.grid.materials, _inverse_resistance(), _data, center, radius, heat, t_now, cooling_rate), t_now)
 	var melted := PackedInt32Array()
 	var grid := _body.grid
 	var cells := grid.cells
@@ -137,6 +142,11 @@ func add_heat_sphere(center: Vector3, radius: float, heat: float) -> PackedInt32
 ## gently with depth. gain is the heat added to a cold voxel on the axis at the start.
 ## Returns grid indices of voxels that reached melting point.
 func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, spread: float, gain: float) -> PackedInt32Array:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var t_now := now()
+		return _apply_native(native.heat_capsule(_body.grid.cells, _body.grid.size, _body.grid.materials,
+				_inverse_resistance(), _data, start, direction, depth, radius, spread, gain, t_now, cooling_rate), t_now)
 	var melted := PackedInt32Array()
 	var grid := _body.grid
 	var cells := grid.cells
@@ -201,6 +211,27 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 func add_bath_heat(ci: int, base_y: float, y_per_voxel: Vector3, bath: VoxelBath, dt: float,
 		result: VoxelBath.Result) -> void:
 	var grid := _body.grid
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var t_now := now()
+		var inv := _inverse_resistance()
+		var sub := PackedFloat32Array()
+		var rad := PackedFloat32Array()
+		for slot in inv.size():
+			sub.append(1.0 - exp(-bath.submerged_rate * dt * inv[slot] / _body.heat_resistance))
+			rad.append(1.0 - exp(-bath.radiant_rate * dt * inv[slot] / _body.heat_resistance))
+		var settings := PackedFloat64Array([bath.surface_y, -bath.wetted_height, bath.submerged_target,
+				bath.depth_target, bath.radiant_target, 1.0 / bath.radiant_falloff])
+		var out: Array = native.heat_bath(grid.cells, grid.size, grid.materials, _data, ci,
+				_body.chunks.origin(ci), _body.chunks.extent(ci), base_y, y_per_voxel, settings, sub, rad, t_now, cooling_rate)
+		result.melted.append_array(out[0])
+		result.submerged_count += out[1]
+		result.submerged_sum += Vector3(out[2])
+		if out[3]:
+			_needs_upload[ci] = true
+			_last_heated[ci] = t_now
+			_note_peak(ci, out[4], t_now)
+		return
 	var cells := grid.cells
 	var origin := _body.chunks.origin(ci)
 	var extent := _body.chunks.extent(ci)
@@ -298,6 +329,21 @@ func set_raw(p: Vector3i, h0: float, t0: float) -> void:
 ## Copies heat of voxels now belonging to `piece` (whose grid starts at lo in this grid).
 func transfer_to(piece: VoxelBody, lo: Vector3i) -> void:
 	var t := now()
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var out: Array = native.transfer_heat(_data, _body.grid.size, piece.grid.cells, piece.grid.size, lo, t, cooling_rate, COLD)
+		var data: Dictionary = out[0]
+		var touched: PackedInt32Array = out[1]
+		var peaks: PackedFloat32Array = out[2]
+		var last: PackedFloat32Array = out[3]
+		var into := piece.heat
+		for i in touched.size():
+			var ci := touched[i]
+			into._data[ci] = data[ci]
+			into._needs_upload[ci] = true
+			into._last_heated[ci] = maxf(into._last_heated.get(ci, 0.0), last[i])
+			into._note_peak(ci, peaks[i * 2], peaks[i * 2 + 1])
+		return
 	for ci: int in _data:
 		var data := _data[ci]
 		var origin := _body.chunks.origin(ci)
@@ -347,6 +393,18 @@ func expire() -> bool:
 		_materials.erase(ci)
 		_body.set_chunk_override(ci, null)
 	return is_hot()
+
+
+## Bookkeeping after a native heat call ([melted, touched chunks, peak per chunk]). Returns melted.
+func _apply_native(out: Array, t: float) -> PackedInt32Array:
+	var touched: PackedInt32Array = out[1]
+	var peaks: PackedFloat32Array = out[2]
+	for i in touched.size():
+		var ci := touched[i]
+		_needs_upload[ci] = true
+		_last_heated[ci] = t
+		_note_peak(ci, peaks[i], t)
+	return out[0]
 
 
 ## Records heat h written at time t in chunk ci, if it beats the chunk's current peak.

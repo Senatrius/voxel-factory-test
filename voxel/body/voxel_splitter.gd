@@ -61,6 +61,12 @@ func is_running() -> bool:
 ## fine). pins: in anchor mode, the anchor cells; empty for the bottom layer.
 func begin(grid: VoxelGrid, seeds: PackedInt32Array, anchor_mode := false,
 		pins: Dictionary[int, bool] = {}) -> void:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		# Fast enough to finish at once (a whole object's flood fill is about a millisecond).
+		_result.assign(native.split(grid.cells, grid.size, seeds, anchor_mode, PackedInt32Array(pins.keys())))
+		_phase = _Phase.DONE
+		return
 	var cells := grid.cells
 	if _marks.size() != cells.size():
 		_marks = PackedInt32Array()

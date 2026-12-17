@@ -18,6 +18,9 @@ const _PAVED_MASKS: Array[int] = [3, 5, 6, 7]
 ## Paves the whole grid. Returns the cells: 1 = solid or paved, 0 = empty.
 ## Paved cells are 1, the rest keep src's values (non-zero = solid, as the meshers read it).
 static func pave_all(src: VoxelGrid) -> PackedByteArray:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		return native.pave_all(src.cells, src.size, MAX_GAP)
 	var out := src.cells.duplicate()
 	var mask := _scan(src, Vector3i.ZERO, src.size)
 	# The region is the whole grid, so mask indices are grid indices. find() runs natively, so
@@ -30,9 +33,15 @@ static func pave_all(src: VoxelGrid) -> PackedByteArray:
 	return out
 
 
-## Re-paves the region [lo, hi) of out (src's paved cells, as pave_all made them) from src.
+## Re-paves the region [lo, hi) of `paved` (src's paved grid, as pave_all made it) from src.
 ## Returns the grid indices of the cells whose solidity changed.
-static func pave_region(src: VoxelGrid, out: PackedByteArray, lo: Vector3i, hi: Vector3i) -> PackedInt32Array:
+static func pave_region(src: VoxelGrid, paved: VoxelGrid, lo: Vector3i, hi: Vector3i) -> PackedInt32Array:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var result: Array = native.pave_region(src.cells, src.size, paved.cells, lo, hi, MAX_GAP)
+		paved.cells = result[0]
+		return result[1]
+	var out := paved.cells
 	var changed := PackedInt32Array()
 	lo = lo.max(Vector3i.ZERO)
 	hi = hi.min(src.size)

@@ -6,6 +6,11 @@ extends RefCounted
 
 ## Returns a flat array of boxes as [min_a, size_a, min_b, size_b, ...] in grid coordinates.
 static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i) -> Array[Vector3i]:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var out: Array[Vector3i] = []
+		out.assign(native.build_boxes(grid.cells, grid.size, origin, extent))
+		return out
 	var cells := grid.cells
 	var stride_y := grid.stride_y
 	var stride_z := grid.stride_z

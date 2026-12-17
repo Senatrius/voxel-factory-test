@@ -1,0 +1,5 @@
+# Linker by-products of the Windows build; only the .dll and .so files are needed.
+*.a
+*.lib
+*.exp
+*.pdb

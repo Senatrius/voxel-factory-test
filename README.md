@@ -26,7 +26,10 @@ addons/voxel_tools/    Project > Tools > Bake Voxel Weathering.
 baked/                 Baked weathering of every preset (generated; commit it).
 assets/voxels/         Raw art: props/ (junk, loot) and structures/ (container modules).
 voxel/                 The voxel engine: destructible bodies, heat, weathering. Game-agnostic;
-                       see voxel/README.md.
+                       see voxel/README.md. voxel/native/ holds the native module's libraries.
+native/                The voxel engine's native module (C++ GDExtension) source and build;
+                       see native/README.md. godot-cpp is a git submodule: after cloning,
+                       `git submodule update --init`.
 game/                  Game rules that are not tied to one scene:
   economy/               Wallet and Upgrades autoloads, upgrade definitions, UpgradeId.
   features/              PropFeature: what a prop gets when it spawns (contents, a hinged
@@ -162,6 +165,25 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   exact is one compound rebuild, not one per box, for a resting body (it steps out of the
   physics space while its boxes go on): a fridge's 190 boxes went from 3.5 ms to 0.9 ms. It
   stays asleep if it was.
+- **Native module.** The voxel engine's hot paths run in C++ (GDExtension, `native/`):
+  chunk meshing, collision boxes, paving, the split search, heat (flame, sphere, bath, heat
+  moving into cut-off pieces), piece copies, cell counting. `VoxelNativeBridge` picks it when
+  it is loaded; every function keeps its GDScript version as the reference and the fallback
+  (macOS has no library yet; `VOXEL_NATIVE=0` runs GDScript). `native_test` checks the two
+  agree. Libraries for Linux and Windows x86_64 are committed in `voxel/native/bin/`.
+- **Melt stress test** (`tests/benchmarks/melt_stress.tscn`): a dozen big things dropped in
+  stacks, then melted one by one with a boosted torch (heat 120/s, 7-voxel radius, 0.3 m deep,
+  10 m reach). 60 s, this sandbox (the developer's PC ~2.5-4x slower):
+  | | before | GDScript now | native |
+  |---|---|---|---|
+  | frame avg / p95 / worst | 9.7 / 21.1 / 172 ms | 5.9 / 14.8 / 99 ms | 3.9 / 7.5 / 21 ms |
+  | frames over 16.7 ms | 358 of 3600 | 132 | 2 |
+  | spawn of the 12 | 257 ms | 286 ms | 93 ms |
+  Besides C++: shape changes on moving bodies are batched (out of the physics space and back,
+  motion restored: a moving vending machine's 300 box changes cost 150 ms one by one), heat
+  moving into a cut-off piece reads only the chunks the piece overlaps (was every hot chunk,
+  up to 50 ms in GDScript), and the torch's sphere sweep stops at the ray's hit (sweeping a
+  10 m flame through a pile was 1 ms a frame). `VoxelProfile` times sections of voxel work.
 - **Tools trace voxels, not collision.** Torch, grab and interact rays use
   `VoxelRaycast.cast`: a physics ray, and where it hits a voxel body, a walk through the body's
   grid (Amanatides-Woo) to the first solid voxel; a ray that meets only a body's shape (an open
@@ -468,7 +490,9 @@ godot --headless --path . res://tests/run_tests.tscn -- part=1/2 # every other t
 tools/run_tests.sh [path to godot]                                # both parts, added up
 ```
 
-The whole suite takes about 7.5 minutes; each part about half (every test prints its time).
+The whole suite takes about 9 minutes; each part under 6 (every test prints its time). Run
+it once with `VOXEL_NATIVE=0` too when changing voxel code: the GDScript fallback must keep
+passing.
 
 Tests are scenes, so autoloads, physics and the real levels work. Each file in `tests/cases/`
 ending in `_test.gd` extends `TestCase` and overrides `run()`. `TestCase` has helpers for

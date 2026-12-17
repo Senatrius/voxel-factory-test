@@ -97,6 +97,12 @@ func spawn(origin: Vector3, normal: Vector3, count: int, value_each: float) -> v
 
 
 func _physics_process(delta: float) -> void:
+	var pt := VoxelProfile.begin()
+	_step(delta)
+	VoxelProfile.end(&"slag", pt)
+
+
+func _step(delta: float) -> void:
 	if _pos.is_empty():
 		_multimesh.visible_instance_count = 0
 		return

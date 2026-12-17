@@ -74,6 +74,8 @@ static var min_sheet_width := 0.1
 ## many voxels (a block is solid if any voxel in it is). For lattices and mesh (chain-link,
 ## pylons): far fewer triangles and boxes, at the price of collision up to a block coarser than
 ## what is drawn. Rendering and cutting stay exact. Pieces keep their source's setting.
+## Known issue: a block cut through stays solid on both sides, so a piece and its source start
+## out overlapping by up to a block (loose shelving pieces were flung at up to 60 m/s).
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
 ## Collide with small holes filled: holes up to VoxelPaver.MAX_GAP cells across in grating,
 ## perforated sheet and mesh (see VoxelPaver). For things you stand on or set things on: a
@@ -262,7 +264,10 @@ func _process(delta: float) -> void:
 	_heat_expire_timer += delta
 	if _heat_expire_timer >= _HEAT_EXPIRE_INTERVAL:
 		_heat_expire_timer = 0.0
-		if not heat.expire():
+		var pt := VoxelProfile.begin()
+		var hot := heat.expire()
+		VoxelProfile.end(&"heat.expire", pt)
+		if not hot:
 			set_process(false)
 
 
@@ -270,12 +275,18 @@ func _physics_process(_delta: float) -> void:
 	if _detail_until > 0 and Time.get_ticks_msec() >= _detail_until:
 		_detail_until = 0
 		_update_collision_detail()
+	var pt := VoxelProfile.begin()
 	if not _deferred.is_empty() or not _collision_queue.is_empty():
 		_rebuild_deferred()
+		VoxelProfile.end(&"deferred", pt)
 	if _collision.is_flush_pending():
+		pt = VoxelProfile.begin()
 		_collision.flush()
+		VoxelProfile.end(&"collision.simple", pt)
 	if _has_split_work():
+		pt = VoxelProfile.begin()
 		_process_split_work()
+		VoxelProfile.end(&"split", pt)
 
 
 func _notification(what: int) -> void:
@@ -336,9 +347,13 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 	var t0 := Time.get_ticks_usec()
 	var start := to_local(world_point) / voxel_size
 	var direction := (global_basis.inverse() * world_direction).normalized()
+	var pt := VoxelProfile.begin()
 	var melted := heat.add_heat(start, direction, depth / voxel_size, radius, spread,
 			gain_per_second * delta / heat_resistance)
+	VoxelProfile.end(&"heat.add", pt)
+	pt = VoxelProfile.begin()
 	heat.flush()
+	VoxelProfile.end(&"heat.flush", pt)
 	set_process(true)
 	if not melted.is_empty():
 		_remove_cells(melted, t0, true)
@@ -353,9 +368,13 @@ func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> P
 		return PackedInt32Array()
 	editing.emit()
 	var t0 := Time.get_ticks_usec()
+	var pt := VoxelProfile.begin()
 	var melted := heat.add_heat_sphere(to_local(world_center) / voxel_size, radius / voxel_size,
 			amount / heat_resistance)
+	VoxelProfile.end(&"heat.add", pt)
+	pt = VoxelProfile.begin()
 	heat.flush()
+	VoxelProfile.end(&"heat.flush", pt)
 	set_process(true)
 	if not melted.is_empty():
 		_remove_cells(melted, t0, true)
@@ -459,6 +478,11 @@ func get_solid_chunks() -> PackedInt32Array:
 
 
 ## Count of solid cells in chunk ci.
+## Solid voxels per chunk (shared: read only).
+func get_chunk_counts() -> PackedInt32Array:
+	return _chunk_counts
+
+
 func get_chunk_count(ci: int) -> int:
 	return _chunk_counts[ci]
 
@@ -777,6 +801,22 @@ func _init_tables() -> void:
 
 
 func _count_cells() -> void:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var tagged_native := tags != null
+		var counts: Dictionary = native.count_cells(grid.cells, grid.size, grid.materials, grid.parts,
+				_material_counts.size() if tagged_native else 0, _part_counts.size() if tagged_native else 0,
+				collision_cell if coarse != null else 1)
+		_chunk_counts = counts.chunk_counts
+		_sum = counts.sum
+		solid_count = counts.solid
+		if tagged_native:
+			_material_counts = counts.material_counts
+			_part_counts = counts.part_counts
+		if coarse != null:
+			_coarse_counts = counts.coarse_counts
+			sync_coarse()
+		return
 	var cells := grid.cells
 	var tagged := tags != null
 	for i in cells.size():
@@ -811,6 +851,11 @@ func _copy_counts() -> void:
 
 ## Clears the given cells in the grid, then runs the shared removal tail.
 func _remove_cells(indices: PackedInt32Array, t0: int, immediate: bool) -> void:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		grid.cells = native.cleared(grid.cells, indices)
+		_finish_removal(indices, t0, immediate)
+		return
 	var cells := grid.cells
 	for idx in indices:
 		cells[idx] = VoxelGrid.EMPTY
@@ -818,11 +863,18 @@ func _remove_cells(indices: PackedInt32Array, t0: int, immediate: bool) -> void:
 	_finish_removal(indices, t0, immediate)
 
 
+## Counts every voxel of the grid (bookkeeping starts from zero). For pieces filled in bulk.
+func count_all() -> void:
+	_count_cells()
+
+
 ## Shared tail of every removal: bookkeeping, chunk rebuilds, split work.
 ## immediate: rebuild the touched chunks and run split work now (player edits, so the cut is
 ## visible the same frame). Otherwise the chunks join the budgeted queue.
 func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> void:
+	var pt := VoxelProfile.begin()
 	_apply_removed(removed)
+	VoxelProfile.end(&"remove.bookkeeping", pt)
 	# Whatever held the body up may be gone; a sleeping body would hang in the air.
 	if not freeze:
 		sleeping = false
@@ -833,8 +885,11 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 		var t1 := Time.get_ticks_usec()
 		var timings := _rebuild_dirty_chunks(true)
 		var t2 := Time.get_ticks_usec()
+		VoxelProfile.end(&"remove.rebuild", t1 if VoxelProfile.enabled else 0)
 		# Small splits usually finish here, so a little offcut drops on the same frame as the cut.
+		pt = VoxelProfile.begin()
 		_process_split_work()
+		VoxelProfile.end(&"split", pt)
 		VoxelStats.record_edit(t1 - t0, Time.get_ticks_usec() - t2, timings.x, timings.y, timings.z, removed.size())
 	else:
 		for ci: int in _dirty:
@@ -843,9 +898,11 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 			_deferred[ci] = true
 		_dirty.clear()
 		_mesh_dirty.clear()
+	pt = VoxelProfile.begin()
 	carved.emit(removed.size())
 	voxels_removed.emit(removed)
 	_announce_shape(removed)
+	VoxelProfile.end(&"remove.signals", pt)
 	_after_shrink()
 
 
@@ -1117,8 +1174,12 @@ func _rebuild_chunk(ci: int) -> Vector2i:
 func _mesh_chunk(ci: int) -> Array:
 	var arrays: Array = []
 	if _chunk_counts[ci] > 0:
+		var pt := VoxelProfile.begin()
 		arrays = build_chunk_arrays(grid, ci)
+		VoxelProfile.end(&"mesh.build", pt)
+	var pa := VoxelProfile.begin()
 	_apply_chunk_mesh(ci, arrays)
+	VoxelProfile.end(&"mesh.apply", pa)
 	return arrays
 
 
@@ -1271,26 +1332,38 @@ func _process_split_work() -> void:
 	while Time.get_ticks_usec() < deadline:
 		if not _preparing.is_empty():
 			var piece := _preparing[0]
-			if not piece.step(self, deadline):
+			var ps := VoxelProfile.begin()
+			var ready_now := piece.step(self, deadline)
+			VoxelProfile.end(&"split.piece_build", ps)
+			if not ready_now:
 				break
+			ps = VoxelProfile.begin()
 			_commit_piece(piece)
+			VoxelProfile.end(&"split.commit", ps)
 			_preparing.remove_at(0)
 			committed = true
 			if _preparing.is_empty():
 				_removed_log.clear()
 			continue
 		if _splitter.is_running():
-			if not _splitter.step(grid, deadline):
+			var ss := VoxelProfile.begin()
+			var done := _splitter.step(grid, deadline)
+			VoxelProfile.end(&"split.search", ss)
+			if not done:
 				break
 			for piece_cells in _splitter.take_result():
 				_preparing.append(VoxelPieceBuild.new(piece_cells))
 			continue
 		if not _pending_seeds.is_empty():
 			# Frozen bodies keep everything that still touches their pins or bottom layer.
+			var sb := VoxelProfile.begin()
 			_splitter.begin(grid, _pending_seeds, freeze, _pin_set())
+			VoxelProfile.end(&"split.search", sb)
 			_pending_seeds = PackedInt32Array()
 			if not _splitter.is_running():
-				_splitter.take_result()
+				# Finished at once: nothing to split off, or the native search found it all.
+				for piece_cells in _splitter.take_result():
+					_preparing.append(VoxelPieceBuild.new(piece_cells))
 			continue
 		break
 
@@ -1321,7 +1394,10 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 
 	# The piece leaves from inside this body's simple shape (a part from a hollow): collide
 	# exactly around it; it goes simple again once the piece is clear (see simple_fits).
+	var pd := VoxelProfile.begin()
 	request_detailed_collision(PIECE_DETAIL_HOLD)
+	VoxelProfile.end(&"commit.source_exact", pd)
+	pd = VoxelProfile.begin()
 	var body := piece.body
 	var lo := piece.lo
 	# Cells removed after they were copied: remove them from the piece too. The removal already
@@ -1360,6 +1436,8 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 		_chunk_counts[ci] -= piece.source_chunk_delta[ci]
 		if stale.has(ci) or not piece.source_prebuilt.has(ci):
 			_dirty[ci] = true
+	VoxelProfile.end(&"commit.bookkeeping", pd)
+	pd = VoxelProfile.begin()
 	_collision.flush_paving()
 	var batch := _collision.begin_batch(piece.source_chunk_delta.size())
 	for ci: int in piece.source_chunk_delta:
@@ -1367,6 +1445,7 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 			_apply_chunk(ci, piece.source_prebuilt[ci])
 			_collision_queue.erase(ci)
 	_collision.end_batch(batch)
+	VoxelProfile.end(&"commit.source_chunks", pd)
 
 	# Split checks still waiting for cells that now belong to the piece move with it.
 	var keep := PackedInt32Array()
@@ -1382,8 +1461,12 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 	if body.solid_count <= 0 or get_parent() == null:
 		body.free()
 		return
+	pd = VoxelProfile.begin()
 	heat.transfer_to(body, lo)
+	VoxelProfile.end(&"commit.heat_transfer", pd)
+	pd = VoxelProfile.begin()
 	get_parent().add_child(body, true)
+	VoxelProfile.end(&"commit.add_child", pd)
 	body.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(lo) * voxel_size)
 	if not freeze:
 		var lever := body.global_transform * body.center_of_mass - global_transform * center_of_mass

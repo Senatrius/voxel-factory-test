@@ -23,9 +23,6 @@ extends RefCounted
 
 ## Rebuilds touching at least this many chunks on a frozen body batch their shape changes.
 const BATCH_MIN_CHUNKS := 6
-## Below this speed (m/s) a body switching collision steps out of the space for it (see
-## set_detailed): it has next to no velocity to lose.
-const BATCH_REST_SPEED := 0.05
 ## The simple shape is a box when the voxels fill at least this share of their bounds, or reach
 ## all eight corners of them (a crate, a locker: hollow, but their hull is the box anyway).
 const FILL_FOR_BOX := 0.8
@@ -60,6 +57,12 @@ var _trimesh_owner := PackedInt32Array()
 ## first re-pave copies them (packed arrays are shared by reference, not copied on write).
 var _paved: VoxelGrid
 var _paved_owned := false
+## Out of the physics space for a batch of shape changes (see begin_batch), and how to return.
+var _outside := false
+var _return_space := RID()
+var _return_sleeping := false
+var _return_linear := Vector3.ZERO
+var _return_angular := Vector3.ZERO
 ## Cells changed since the last re-pave, in collision-grid cells: the box [_pave_lo, _pave_hi].
 var _pave_lo := Vector3i.MAX
 var _pave_hi := Vector3i.MIN
@@ -79,18 +82,14 @@ func start_detailed(on: bool) -> void:
 	_detailed = on
 
 
-## Switches between the exact boxes and the simple shape. A resting body (nearly always what the
-## player looks at) leaves the physics space while its boxes go on, so the compound is rebuilt
-## once, not after every box: a fridge's 190 boxes took ~3.5 ms one by one.
+## Switches between the exact boxes and the simple shape. The body leaves the physics space while
+## its boxes go on (see begin_batch), so the compound is rebuilt once, not after every box: a
+## fridge's 190 boxes took ~3.5 ms one by one.
 func set_detailed(on: bool) -> void:
 	if on == _detailed:
 		return
 	_detailed = on
-	var space := RID()
-	var was_sleeping := _body.sleeping
-	if _body.is_inside_tree() and (_body.sleeping or _body.linear_velocity.length() < BATCH_REST_SPEED):
-		space = PhysicsServer3D.body_get_space(_body.get_rid())
-		PhysicsServer3D.body_set_space(_body.get_rid(), RID())
+	var stepped_out := _step_out()
 	for ci in _boxes.size():
 		var chunk: Dictionary = _boxes[ci]
 		for key: int in chunk.keys():
@@ -105,12 +104,10 @@ func set_detailed(on: bool) -> void:
 		_simple_dirty = true
 		_simple_built_at = -100000
 		flush()
-	if space.is_valid():
-		PhysicsServer3D.body_set_space(_body.get_rid(), space)
-		# Back in the space it would wake; let a resting body rest. Safe: the exact boxes lie
-		# inside the simple shape, and going simple waits until that fits (simple_fits).
-		if was_sleeping:
-			_body.sleeping = true
+	if stepped_out:
+		# Safe for a resting body to stay asleep: the exact boxes lie inside the simple shape, and
+		# going simple waits until that fits (simple_fits).
+		_step_in()
 
 
 ## Brings the simple shape up to date after box rebuilds (end_batch calls it), at most every
@@ -149,10 +146,14 @@ func resize(chunk_count: int) -> void:
 ## frozen bodies use as their trimesh. boxes: the chunk's boxes if known (from a template),
 ## else they are worked out. Returns the boxes used (dynamic bodies), for templates to keep.
 func rebuild_chunk(ci: int, mesh_arrays: Array, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
+	var pt := VoxelProfile.begin()
 	if _body.freeze:
 		rebuild_trimesh(ci, mesh_arrays)
+		VoxelProfile.end(&"collision.rebuild", pt)
 		return []
-	return rebuild_boxes(ci, boxes)
+	var built := rebuild_boxes(ci, boxes)
+	VoxelProfile.end(&"collision.rebuild", pt)
+	return built
 
 
 ## The grid collision is built from (paved, if the body paves), and the scale of its cells
@@ -221,7 +222,9 @@ func flush_paving() -> void:
 	if not _paved_owned:
 		_paved.cells = _paved.cells.duplicate()
 		_paved_owned = true
-	var changed := VoxelPaver.pave_region(_unpaved_grid(), _paved.cells, lo, hi)
+	var pt := VoxelProfile.begin()
+	var changed := VoxelPaver.pave_region(_unpaved_grid(), _paved, lo, hi)
+	VoxelProfile.end(&"collision.pave", pt)
 	var f := _body.collision_cell
 	var chunks: Dictionary[int, bool] = {}
 	for idx in changed:
@@ -266,7 +269,9 @@ func rebuild_trimesh(ci: int, mesh_arrays: Array,
 		if _has_own_grid() and _body.get_chunk_count(ci) > 0:
 			# Built from the blocks or the paved grid instead of the drawn mesh.
 			var region := _region(ci)
+			var pt := VoxelProfile.begin()
 			mesh_arrays = VoxelChunkMesher.build(_source_grid(), region[0], region[1])
+			VoxelProfile.end(&"collision.trimesh_mesh", pt)
 		elif _has_own_grid():
 			mesh_arrays = []
 		if not mesh_arrays.is_empty():
@@ -295,23 +300,35 @@ func rebuild_trimesh(ci: int, mesh_arrays: Array,
 func rebuild_boxes(ci: int, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
 	var old: Dictionary = _boxes[ci]
 	var fresh := {}
+	var stepped_out := false
 	if _body.get_chunk_count(ci) > 0:
 		if boxes.is_empty():
 			var region := _region(ci)
+			var pt := VoxelProfile.begin()
 			boxes = VoxelBoxBuilder.build(_source_grid(), region[0], region[1])
+			VoxelProfile.end(&"collision.boxes", pt)
+		var stepped_out_here := false
 		for i in range(0, boxes.size(), 2):
 			var key := _box_key(boxes[i], boxes[i + 1])
 			if old.has(key):
 				fresh[key] = old[key]
 				old.erase(key)
 				continue
+			if _detailed and not stepped_out_here and not _outside:
+				# Changing shapes in the space rebuilds the compound each time: several, step out.
+				stepped_out_here = _step_out()
 			fresh[key] = _add_box(key) if _detailed else -1
 			_simple_dirty = true
+		stepped_out = stepped_out_here
+	if _detailed and not stepped_out and not _outside and old.size() > 1:
+		stepped_out = _step_out()
 	for key: int in old:
 		_simple_dirty = true
 		if old[key] >= 0:
 			_body.remove_shape_owner(old[key])
 	_boxes[ci] = fresh
+	if stepped_out:
+		_step_in()
 	return boxes
 
 
@@ -471,25 +488,55 @@ static func _slab_outline(points: PackedVector3Array, lo: Vector3, hi: Vector3) 
 	return out
 
 
-## Jolt rebuilds the compound shape after every change while the body is in the physics space,
-## but defers it while the body is outside. For many changes on a frozen body, step outside the
-## space and back (end_batch). Only frozen bodies, or any body on its first build (force): they
-## have no velocity to lose, and this runs before the physics step, so contacts are unaffected.
-## Returns the space to restore, or an invalid RID when batching does not apply.
-func begin_batch(chunk_count: int, force := false) -> RID:
-	if not _body.is_inside_tree():
-		return RID()
-	if not force and (not _body.freeze or chunk_count < BATCH_MIN_CHUNKS):
-		return RID()
-	var space := PhysicsServer3D.body_get_space(_body.get_rid())
-	PhysicsServer3D.body_set_space(_body.get_rid(), RID())
-	return space
+## Jolt rebuilds the compound shape after every change while the body is in the physics space
+## (each change costs as much as all its shapes: a moving vending machine taking 300 boxes
+## spent 150 ms), but defers it while the body is outside. So for many changes the body steps
+## outside the space and back (end_batch): one rebuild. This runs before the physics step, and
+## the body's motion is put back on its return (_step_in). True when it stepped out.
+func begin_batch(chunk_count: int, force := false) -> bool:
+	if not force and chunk_count < (BATCH_MIN_CHUNKS if _body.freeze else 1):
+		return false
+	return _step_out()
 
 
-func end_batch(space: RID) -> void:
+func end_batch(stepped_out: bool) -> void:
 	flush()
-	if space.is_valid():
-		PhysicsServer3D.body_set_space(_body.get_rid(), space)
+	if stepped_out:
+		_step_in()
+
+
+## Takes the body out of the physics space, remembering how it moved. False if it already is
+## out (an outer batch) or not in a space.
+func _step_out() -> bool:
+	if _outside or not _body.is_inside_tree():
+		return false
+	var rid := _body.get_rid()
+	_return_space = PhysicsServer3D.body_get_space(rid)
+	if not _return_space.is_valid():
+		return false
+	_return_sleeping = _body.sleeping
+	_return_linear = _body.linear_velocity
+	_return_angular = _body.angular_velocity
+	PhysicsServer3D.body_set_space(rid, RID())
+	_outside = true
+	VoxelProfile.end(&"collision.step_out", VoxelProfile.begin())
+	return true
+
+
+## Puts the body back as it was: in its space, moving as before (or asleep).
+func _step_in() -> void:
+	if not _outside:
+		return
+	_outside = false
+	var rid := _body.get_rid()
+	PhysicsServer3D.body_set_space(rid, _return_space)
+	if _body.freeze:
+		return
+	if _return_sleeping:
+		_body.sleeping = true
+		return
+	PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, _return_linear)
+	PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, _return_angular)
 
 
 ## Packs a box into one int: 12 bits per min component, 5 bits per (size - 1).

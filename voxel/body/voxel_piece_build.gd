@@ -48,6 +48,10 @@ func _init(p_cells: PackedInt32Array) -> void:
 
 ## Works until the deadline. Returns true when the piece is READY.
 func step(source: VoxelBody, deadline_usec: int) -> bool:
+	if phase == Phase.BOUNDS and not is_slag and VoxelNativeBridge.is_available():
+		# Bounds, copy and counts in one native call: no need to spread them over frames.
+		_copy_native(source)
+		phase = Phase.BUILD
 	if phase == Phase.BOUNDS:
 		if not _find_bounds(source.grid, deadline_usec):
 			return false
@@ -72,7 +76,12 @@ func step(source: VoxelBody, deadline_usec: int) -> bool:
 		if not body.rebuild_dirty_step(deadline_usec):
 			return false
 		_cursor = 0
-		_preview_cells = source.grid.cells.duplicate()
+		var native := VoxelNativeBridge.get_native()
+		if native != null:
+			_preview_cells = native.cleared(source.grid.cells, cells)
+			_cursor = cells.size()
+		else:
+			_preview_cells = source.grid.cells.duplicate()
 		phase = Phase.PREVIEW
 	if phase == Phase.PREVIEW:
 		if not _clear_preview(deadline_usec):
@@ -138,6 +147,32 @@ func _find_bounds(grid: VoxelGrid, deadline_usec: int) -> bool:
 		hi = hi.max(p)
 	_cursor = 0
 	return true
+
+
+func _copy_native(source: VoxelBody) -> void:
+	var src := source.grid
+	var tagged := source.tags != null
+	var native := VoxelNativeBridge.get_native()
+	var out: Dictionary = native.copy_piece(src.cells, src.size, src.materials, src.parts, cells,
+			source.collision_cell if source.coarse != null else 1,
+			source.tags.materials.size() if tagged else 0, source.tags.parts.size() if tagged else 0)
+	lo = out.lo
+	hi = out.hi
+	var grid := VoxelGrid.new(hi - lo + Vector3i.ONE)
+	body = source.create_piece_body()
+	body.begin_offline_build(grid, source.palette, source.tags, source.colors, source.color_offset + lo)
+	body.grid.cells = out.cells
+	if tagged:
+		body.grid.materials = out.materials
+		body.grid.parts = out.parts
+		material_delta = out.material_delta
+		part_delta = out.part_delta
+	source_chunk_delta.assign(out.chunk_delta)
+	source_coarse_delta.assign(out.coarse_delta)
+	sum_delta = out.sum
+	count = out.count
+	body.count_all()
+	body.mark_all_dirty()
 
 
 func _create_body(source: VoxelBody) -> void:

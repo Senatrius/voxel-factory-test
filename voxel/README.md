@@ -137,6 +137,12 @@ pieces are being prepared: removals inside a piece in preparation are applied to
 hand-over, and split checks inside it move with it. `VoxelBody.validate()` checks the
 bookkeeping against the grid (used by the tests).
 
+Native module: `VoxelNativeBridge.get_native()` is the C++ `VoxelNative` object when
+`voxel/native/voxel_native.gdextension` loaded (source in `res://native`), else null. The
+mesher, box builder, paver, splitter, heat field, piece build and cell counting call it first
+and fall back to their GDScript, which stays the reference (`tests/cases/native_test.gd`).
+`VoxelProfile` (off by default) sums time per named section of voxel work, for benchmarks.
+
 Also on `VoxelBody`: the `voxels_removed(cells)` signal after every removal (cut, melt, blast);
 `collision_detail` / `request_detailed_collision(seconds)` / `is_collision_detailed()` (moving
 bodies collide as one simple shape unless asked; see VoxelBodyCollision); `raycast_voxels(from,

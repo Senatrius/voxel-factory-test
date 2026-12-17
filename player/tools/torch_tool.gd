@@ -72,7 +72,9 @@ func _physics_process(delta: float) -> void:
 	var hit: Hit = null
 	var pointing := screen_pointer != null and screen_pointer.is_pointing()
 	if Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered:
+		var pt := VoxelProfile.begin()
 		hit = _cast()
+		VoxelProfile.end(&"torch.cast", pt)
 		if hit == null:
 			hint = "Torch: nothing in range"
 		else:
@@ -98,9 +100,13 @@ func _physics_process(delta: float) -> void:
 	var normal := hit.normal
 	# Start the flame half a voxel inside the surface and follow the aim from there.
 	var entry := hit.position - normal * body.voxel_size * 0.5
+	var pt := VoxelProfile.begin()
 	var cells := body.apply_heat(entry, -global_basis.z, flame_depth, _heat_rate * power, delta, _radius, _spread)
+	VoxelProfile.end(&"torch.apply_heat", pt)
 	if not cells.is_empty():
+		pt = VoxelProfile.begin()
 		melted.emit(body, cells, hit.position, normal)
+		VoxelProfile.end(&"torch.melted_signal", pt)
 
 
 static func _default_falloff() -> Curve:
@@ -131,8 +137,14 @@ func _cast() -> Hit:
 	var exclude: Array[RID] = []
 	if ignore != null:
 		exclude.append(ignore.get_rid())
+	var pr := VoxelProfile.begin()
 	var ray := VoxelRaycast.cast(space, from, from + motion, collision_mask, exclude)
+	VoxelProfile.end(&"cast.voxel_ray", pr)
 
+	# The sweep only has to find what the ray just missed, nearer than what the ray hit: sweeping
+	# a long (upgraded) flame's whole reach through a pile cost about 1 ms a frame.
+	if not ray.is_empty():
+		motion = direction * minf(_range, from.distance_to(ray.position) + flame_radius * 2.0)
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _shape
 	params.collision_mask = collision_mask
@@ -140,14 +152,18 @@ func _cast() -> Hit:
 		params.transform = Transform3D(Basis.IDENTITY, from)
 		params.motion = motion
 		params.exclude = exclude
+		pr = VoxelProfile.begin()
 		var fractions := space.cast_motion(params)
+		VoxelProfile.end(&"cast.sweep", pr)
 		if fractions.is_empty() or fractions[1] >= 1.0:
 			break
 		var contact_center := from + motion * fractions[1]
 		var reach := from.distance_to(contact_center) + flame_radius * 2.0
 		params.transform.origin = contact_center + direction * flame_radius * 0.5
 		params.motion = Vector3.ZERO
+		pr = VoxelProfile.begin()
 		var info := space.get_rest_info(params)
+		VoxelProfile.end(&"cast.rest_info", pr)
 		if info.is_empty():
 			break
 		var collider := instance_from_id(info.collider_id)
@@ -157,7 +173,10 @@ func _cast() -> Hit:
 			break
 		var point: Vector3 = info.point
 		var body := collider as VoxelBody
-		if body != null and not body.has_solid_near(point, flame_radius * 1.5):
+		pr = VoxelProfile.begin()
+		var near := body == null or body.has_solid_near(point, flame_radius * 1.5)
+		VoxelProfile.end(&"cast.solid_near", pr)
+		if not near:
 			# Only the body's shape is here, not its voxels: look past it.
 			exclude.append(body.get_rid())
 			continue

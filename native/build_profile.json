@@ -1,0 +1,4 @@
+{
+	"_comment": "Only the engine classes the voxel module and godot-cpp's core use: keeps the bindings small and the build fast.",
+	"enabled_classes": ["Object", "RefCounted", "Time", "OS", "Engine", "ClassDBSingleton", "EditorPlugin", "FileAccess", "Image", "SceneTree", "WorkerThreadPool", "XMLParser"]
+}

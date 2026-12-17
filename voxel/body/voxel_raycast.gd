@@ -26,7 +26,9 @@ static func cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, m
 	for i in MAX_BODIES:
 		var query := PhysicsRayQueryParameters3D.create(from, end, mask, skip)
 		query.collide_with_areas = collide_with_areas
+		var pr := VoxelProfile.begin()
 		var hit := space.intersect_ray(query)
+		VoxelProfile.end(&"ray.physics", pr)
 		if hit.is_empty():
 			return best
 		var body := hit.collider as VoxelBody
@@ -34,7 +36,9 @@ static func cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, m
 			# Exact as it is, and nearer than any voxel hit so far (the ray ended there).
 			return hit
 		skip.append(body.get_rid())
+		pr = VoxelProfile.begin()
 		var voxel := body.raycast_voxels(from, end)
+		VoxelProfile.end(&"ray.grid_walk", pr)
 		if voxel.is_empty():
 			continue
 		# Something else may still lie between, inside this body's shape: look again up to here.
