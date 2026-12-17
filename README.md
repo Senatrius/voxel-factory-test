@@ -159,7 +159,23 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   second while voxels keep going (each shape change resets contacts; a body burning on the
   floor crept). `collision_detail = DETAILED` on a preset keeps a body exact; frozen/anchored
   bodies keep their exact trimesh. Known trade-off: a hull fills concave space, so a stove on
-  feet over a bump rests on its hull's bottom (tilted) instead of straddling it.
+  feet over a bump rests on its hull's bottom (tilted) instead of straddling it. Switching to
+  exact is one compound rebuild, not one per box, for a resting body (it steps out of the
+  physics space while its boxes go on): a fridge's 190 boxes went from 3.5 ms to 0.9 ms.
+- **Collision paving.** `collision_pave` (preset and body) collides with holes up to 2 voxels
+  across filled (`VoxelPaver`): an empty cell is paved when, along two axes, it sits in an
+  empty run of at most 2 with solid at both ends. Grating, perforations and notches close;
+  slots, outlines, inner corners and anything cut wider stay open. On for shelving, catwalk
+  tiles and stairs: shelving collision 5,680 triangles to 1,008 (472 boxes to 48 when it
+  moves), catwalk tiles about 3,600 to 400-770, stairs 6,800 to 2,700-3,100. Small things rest
+  on the grating instead of dropping through. The paved grid sits beside the voxels; an edit
+  re-paves only the cells within 2 of it (0.15 ms) and rebuilds the collision of chunks whose
+  paving changed, also across a chunk edge. Copies share the template's paving until edited,
+  and every weathered variant shares one paving (weathering only recolours). Paving a preset
+  costs 11-33 ms once per session (GDScript; a GDExtension candidate); yard load time is
+  unchanged, as frozen copies now also reuse the template's collision faces. A template's
+  collision caches are kept per collision setting (`VoxelSpawnTemplate.collision_key`), so a
+  copy set differently from its preset builds its own.
   Benchmark: `godot --headless --fixed-fps 60 --path . res://tests/benchmarks/pile_drop.tscn`
   (env `BENCH_MODE=detailed` for the old way, `BENCH_COUNT`, `BENCH_RENDER`).
 - **Thin pieces and Jolt settings.** Jolt lets bodies sink up to its penetration slop (2 cm,

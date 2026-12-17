@@ -17,9 +17,15 @@ extends RefCounted
 ##   square of the box count: one shape per body keeps a pile cheap. The boxes are still worked
 ##   out (templates keep them), only not added as shapes; asking for detail adds them from the
 ##   list and takes the simple shape away. A sheet's simple shape is a slab too.
+## - Paving (VoxelBody.collision_pave): grating and perforated sheet collide with their small
+##   holes filled (see VoxelPaver), so a shelf is a few flat faces or boxes, not hundreds. The
+##   paved grid is kept beside the voxels: an edit re-paves only the cells near it.
 
 ## Rebuilds touching at least this many chunks on a frozen body batch their shape changes.
 const BATCH_MIN_CHUNKS := 6
+## Below this speed (m/s) a body switching collision steps out of the space for it (see
+## set_detailed): it has next to no velocity to lose.
+const BATCH_REST_SPEED := 0.05
 ## The simple shape is a box when the voxels fill at least this share of their bounds, or reach
 ## all eight corners of them (a crate, a locker: hollow, but their hull is the box anyway).
 const FILL_FOR_BOX := 0.8
@@ -48,6 +54,13 @@ var _simple_built_at := -100000
 ## Frozen bodies: per chunk, the trimesh shape (null until the chunk has one) and its owner.
 var _trimesh: Array[ConcavePolygonShape3D] = []
 var _trimesh_owner := PackedInt32Array()
+## With paving: the paved collision grid (null without). Its cells are the template's until the
+## first re-pave copies them (packed arrays are shared by reference, not copied on write).
+var _paved: VoxelGrid
+var _paved_owned := false
+## Cells changed since the last re-pave, in collision-grid cells: the box [_pave_lo, _pave_hi].
+var _pave_lo := Vector3i.MAX
+var _pave_hi := Vector3i.MIN
 
 
 func _init(body: VoxelBody) -> void:
@@ -64,11 +77,17 @@ func start_detailed(on: bool) -> void:
 	_detailed = on
 
 
-## Switches between the exact boxes and the simple shape.
+## Switches between the exact boxes and the simple shape. A resting body (nearly always what the
+## player looks at) leaves the physics space while its boxes go on, so the compound is rebuilt
+## once, not after every box: a fridge's 190 boxes took ~3.5 ms one by one.
 func set_detailed(on: bool) -> void:
 	if on == _detailed:
 		return
 	_detailed = on
+	var space := RID()
+	if _body.is_inside_tree() and (_body.sleeping or _body.linear_velocity.length() < BATCH_REST_SPEED):
+		space = PhysicsServer3D.body_get_space(_body.get_rid())
+		PhysicsServer3D.body_set_space(_body.get_rid(), RID())
 	for ci in _boxes.size():
 		var chunk: Dictionary = _boxes[ci]
 		for key: int in chunk.keys():
@@ -81,7 +100,10 @@ func set_detailed(on: bool) -> void:
 		_remove_simple()
 	else:
 		_simple_dirty = true
+		_simple_built_at = -100000
 		flush()
+	if space.is_valid():
+		PhysicsServer3D.body_set_space(_body.get_rid(), space)
 
 
 ## Brings the simple shape up to date after box rebuilds (end_batch calls it), at most every
@@ -126,10 +148,89 @@ func rebuild_chunk(ci: int, mesh_arrays: Array, boxes: Array[Vector3i] = []) -> 
 	return rebuild_boxes(ci, boxes)
 
 
-## The grid collision is built from, and the scale of its cells (voxel_size, or the block size).
+## The grid collision is built from (paved, if the body paves), and the scale of its cells
+## (voxel_size, or the block size).
 func _source_grid() -> VoxelGrid:
+	if _paved != null:
+		flush_paving()
+		return _paved
+	return _unpaved_grid()
+
+
+func _unpaved_grid() -> VoxelGrid:
 	_body.sync_coarse()
 	return _body.coarse if _body.coarse != null else _body.grid
+
+
+## Whether collision comes from its own grid (blocks, paving), not the drawn mesh.
+func _has_own_grid() -> bool:
+	return _body.coarse != null or _paved != null
+
+
+#region Paving
+
+## Sets up the paved grid, before the body's first build. `cells`: the paved cells if already
+## known (a template's), else they are worked out here.
+func init_paving(cells: PackedByteArray = PackedByteArray()) -> PackedByteArray:
+	_pave_lo = Vector3i.MAX
+	_pave_hi = Vector3i.MIN
+	if not _body.collision_pave:
+		_paved = null
+		return PackedByteArray()
+	var src := _unpaved_grid()
+	_paved = VoxelGrid.new(src.size)
+	_paved_owned = false
+	_paved.cells = cells if cells.size() == src.get_volume() else VoxelPaver.pave_all(src)
+	return _paved.cells
+
+
+func is_paving() -> bool:
+	return _paved != null
+
+
+## The paved collision grid, re-paved up to date (null without paving). Read only.
+func get_paved_grid() -> VoxelGrid:
+	if _paved != null:
+		flush_paving()
+	return _paved
+
+
+## Notes a changed voxel (grid coordinates), to re-pave around it before collision is rebuilt.
+func note_changed(p: Vector3i) -> void:
+	var c := p / _body.collision_cell
+	_pave_lo = _pave_lo.min(c)
+	_pave_hi = _pave_hi.max(c)
+
+
+## Re-paves around the cells changed since the last call. Chunks whose paving changed outside
+## the ones being rebuilt anyway are queued for a collision rebuild (see VoxelBody).
+func flush_paving() -> void:
+	if _paved == null or _pave_lo.x > _pave_hi.x:
+		return
+	var lo := _pave_lo - Vector3i.ONE * VoxelPaver.MAX_GAP
+	var hi := _pave_hi + Vector3i.ONE * (VoxelPaver.MAX_GAP + 1)
+	_pave_lo = Vector3i.MAX
+	_pave_hi = Vector3i.MIN
+	if not _paved_owned:
+		_paved.cells = _paved.cells.duplicate()
+		_paved_owned = true
+	var changed := VoxelPaver.pave_region(_unpaved_grid(), _paved.cells, lo, hi)
+	var f := _body.collision_cell
+	var chunks: Dictionary[int, bool] = {}
+	for idx in changed:
+		chunks[_body.chunks.index_of_cell(_paved.position_of(idx) * f)] = true
+	for ci: int in chunks:
+		_body.queue_collision(ci)
+
+
+## Rebuilds chunk ci's collision alone (its mesh is current): after paving changed there.
+func rebuild_collision(ci: int) -> void:
+	if _body.freeze:
+		rebuild_trimesh(ci, [])
+	else:
+		rebuild_boxes(ci)
+
+#endregion
 
 
 func _cell_size() -> float:
@@ -144,25 +245,30 @@ func _region(ci: int) -> Array[Vector3i]:
 	return [origin, extent]
 
 
-func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
+## Rebuilds chunk ci's trimesh. mesh_arrays: its drawn mesh. faces: the trimesh if already
+## known (a template's). Returns the faces used, for templates to keep.
+func rebuild_trimesh(ci: int, mesh_arrays: Array,
+		faces := PackedVector3Array()) -> PackedVector3Array:
 	var shape := _trimesh[ci]
-	if _body.coarse != null and _body.get_chunk_count(ci) > 0:
-		# Built from the blocks instead of the drawn mesh.
-		var region := _region(ci)
-		mesh_arrays = VoxelChunkMesher.build(_source_grid(), region[0], region[1])
-	elif _body.coarse != null:
-		mesh_arrays = []
-	if mesh_arrays.is_empty():
+	if faces.is_empty():
+		if _has_own_grid() and _body.get_chunk_count(ci) > 0:
+			# Built from the blocks or the paved grid instead of the drawn mesh.
+			var region := _region(ci)
+			mesh_arrays = VoxelChunkMesher.build(_source_grid(), region[0], region[1])
+		elif _has_own_grid():
+			mesh_arrays = []
+		if not mesh_arrays.is_empty():
+			# The mesh is a triangle soup in voxel units: exactly what the shape takes, scaled below.
+			faces = mesh_arrays[Mesh.ARRAY_VERTEX]
+	if faces.is_empty():
 		if shape != null:
 			_body.remove_shape_owner(_trimesh_owner[ci])
 			_trimesh[ci] = null
-		return
-	# The mesh is a triangle soup in voxel units: exactly what the shape takes, scaled below.
-	var faces: PackedVector3Array = mesh_arrays[Mesh.ARRAY_VERTEX]
+		return faces
 	if shape != null:
 		# In place: no shape add or remove, so no compound rebuild.
 		shape.set_faces(faces)
-		return
+		return faces
 	shape = ConcavePolygonShape3D.new()
 	shape.set_faces(faces)
 	var owner_id := _body.create_shape_owner(_body)
@@ -170,6 +276,7 @@ func rebuild_trimesh(ci: int, mesh_arrays: Array) -> void:
 	_body.shape_owner_add_shape(owner_id, shape)
 	_trimesh[ci] = shape
 	_trimesh_owner[ci] = owner_id
+	return faces
 
 
 ## Rebuilds chunk ci's boxes (worked out unless given). Returns them.

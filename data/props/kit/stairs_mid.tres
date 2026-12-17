@@ -23,6 +23,7 @@ protected_indices = PackedInt32Array()
 script = ExtResource("s_preset")
 features = Array[ExtResource("f_base")]([SubResource("Ramp")])
 display_name = "Stairs"
+collision_pave = true
 source = SubResource("Source")
 weathering = ExtResource("weather")
 origin_voxels = Vector3(25, 0, 0)

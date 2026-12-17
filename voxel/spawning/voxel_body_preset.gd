@@ -31,6 +31,9 @@ enum Pivot { MIN_CORNER, BOTTOM_CENTER, CENTER, ORIGIN }
 @export var heat_resistance := 1.0
 ## Collision block size in voxels (see VoxelBody.collision_cell): 2 or 4 for lattices and mesh.
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
+## Copies collide with small holes filled (see VoxelBody.collision_pave): grating, perforated
+## shelves, stairs.
+@export var collision_pave := false
 ## How copies collide while they move (see VoxelBody.collision_detail).
 @export var collision_detail := VoxelBody.CollisionDetail.SIMPLE
 ## Copies ignore heat and carving (see VoxelBody.indestructible).
@@ -57,6 +60,7 @@ func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBod
 	body.density = density
 	body.heat_resistance = heat_resistance
 	body.collision_cell = collision_cell
+	body.collision_pave = collision_pave
 	body.collision_detail = collision_detail
 	body.indestructible = indestructible
 	if source_override != null:
@@ -101,7 +105,14 @@ func get_variant_count() -> int:
 func get_template(variant: int) -> VoxelSpawnTemplate:
 	if not _templates.has(variant):
 		var weathered := _weathered(variant)
-		_templates[variant] = VoxelSpawnTemplate.new(weathered.grid, weathered.palette, source)
+		var template := VoxelSpawnTemplate.new(weathered.grid, weathered.palette, source)
+		# Weathering only recolours, so every variant paves the same: pave once per preset.
+		if collision_pave and collision_cell == 1:
+			for other: VoxelSpawnTemplate in _templates.values():
+				if not other.paved_cells.is_empty():
+					template.paved_cells = other.paved_cells
+					break
+		_templates[variant] = template
 	return _templates[variant]
 
 

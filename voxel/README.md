@@ -106,6 +106,10 @@ operations per edit is what costs time, not the number of voxels (`VoxelBodyColl
   loose from 2430 boxes to 1170. Collision is then up to a block coarser than what is drawn;
   rendering and cutting stay exact, and pieces keep their source's setting. Block counts are
   kept per edit (`coarse` is the count per block) and per piece (counted while it is prepared).
+- `collision_pave` (preset and body): collide with holes up to `VoxelPaver.MAX_GAP` (2) cells
+  across filled, for grating, perforated sheet and anything stood or set on. Works on the
+  collision grid (the voxels, or the blocks with `collision_cell` > 1). Edits re-pave only near
+  the changed cells; `get_paved_grid()` returns the paved grid (read only).
 - A body's first build adds its shapes outside the physics space, so Jolt builds its compound
   shape once.
 - Mesh quads overlap their neighbours by 0.002 voxels (`VoxelChunkMesher.QUAD_OVERLAP`).

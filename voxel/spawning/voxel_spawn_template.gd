@@ -24,6 +24,14 @@ var coarse_counts := PackedByteArray()
 ## Chunk index -> mesh arrays / collision boxes, filled as copies build them.
 var chunk_arrays: Dictionary[int, Array] = {}
 var chunk_boxes: Dictionary[int, Array] = {}
+## Chunk index -> trimesh faces of frozen copies (with blocks or paving, not the drawn mesh).
+var chunk_faces: Dictionary[int, PackedVector3Array] = {}
+## The paved collision grid's cells (VoxelBody.collision_pave), shared by unedited copies.
+var paved_cells := PackedByteArray()
+## Which collision settings the collision caches above (boxes, faces, paving) were made with
+## (VoxelBody.collision_key()); -1 until a copy builds. A copy with other settings (set on the
+## body, not the preset) neither reads nor fills them.
+var collision_key := -1
 ## Finished meshes ("c<chunk>" or "g<group>"), shared by every unedited copy: bodies never
 ## change a mesh in place, an edit gives the body a new one.
 var meshes: Dictionary[String, Mesh] = {}

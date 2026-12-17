@@ -75,6 +75,12 @@ static var min_sheet_width := 0.1
 ## pylons): far fewer triangles and boxes, at the price of collision up to a block coarser than
 ## what is drawn. Rendering and cutting stay exact. Pieces keep their source's setting.
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
+## Collide with small holes filled: holes up to VoxelPaver.MAX_GAP cells across in grating,
+## perforated sheet and mesh (see VoxelPaver). For things you stand on or set things on: a
+## shelf, a catwalk, stairs collide as flat surfaces, far fewer triangles or boxes, and nothing
+## catches in the holes. A small chip then rests on the grating instead of dropping through;
+## holes cut wider than that stay open. Rendering and cutting are unaffected. Pieces inherit it.
+@export var collision_pave := false
 ## How the body collides while it moves (frozen bodies always use their exact trimesh):
 ## SIMPLE = one simple shape, a box or the convex hull of its voxels, except while something
 ## asks for the exact boxes (request_detailed_collision: the player aiming at it, holding it);
@@ -173,6 +179,9 @@ var _mesh_dirty: Dictionary[int, bool] = {}
 var _deferred: Dictionary[int, bool] = {}
 ## Chunks whose mesh is current but whose box collision still has to be rebuilt (budgeted).
 var _collision_queue: Dictionary[int, bool] = {}
+## Whether this body's first build reads and fills its template's collision caches (its
+## collision settings match theirs; see VoxelSpawnTemplate.collision_key).
+var _collision_cached := false
 
 # Fracture: finding loose pieces and handing them over.
 var _splitter := VoxelSplitter.new()
@@ -217,14 +226,23 @@ func _ready() -> void:
 	_ensure_visual()
 	if not _tables_ready:
 		_init_tables()
-		if template != null and template.counted:
+		# The block counts depend on collision_cell, which a copy may set differently.
+		var coarse_fits := coarse == null or template != null and template.coarse_counts.size() == coarse.get_volume()
+		if template != null and template.counted and coarse_fits:
 			_copy_counts()
 		else:
 			_count_cells()
-			if template != null:
+			if template != null and not template.counted:
 				_store_counts()
 		mark_all_dirty()
 		_building_from_template = template != null
+	if not _built_once:
+		_collision_cached = template != null and template.collision_key in [-1, collision_key()]
+		if _collision_cached:
+			template.collision_key = collision_key()
+		var paved := _collision.init_paving(template.paved_cells if _collision_cached else PackedByteArray())
+		if _collision_cached:
+			template.paved_cells = paved
 	_rebuild_dirty_chunks()
 	_building_from_template = false
 	_built_once = true
@@ -651,6 +669,7 @@ func create_piece_body() -> VoxelBody:
 	body.density = density
 	body.heat_resistance = heat_resistance
 	body.collision_cell = collision_cell
+	body.collision_pave = collision_pave
 	body.collision_detail = collision_detail
 	body.indestructible = indestructible
 	body.physics_material_override = physics_material_override
@@ -684,6 +703,7 @@ func count_cell(p: Vector3i, material_slot := 0, part_slot := 0) -> void:
 		_part_counts[part_slot] += 1
 	if coarse != null:
 		_coarse_counts[coarse.index_of(p / collision_cell)] += 1
+	_collision.note_changed(p)
 
 
 ## Marks every chunk for a rebuild, once the grid is complete (bookkeeping counted).
@@ -837,6 +857,7 @@ func _after_shrink() -> void:
 
 func _apply_removed(removed: PackedInt32Array) -> void:
 	var tagged := tags != null
+	var paving := _collision.is_paving()
 	var mats := grid.materials
 	var parts := grid.parts
 	for idx in removed:
@@ -849,6 +870,8 @@ func _apply_removed(removed: PackedInt32Array) -> void:
 			_part_counts[parts[idx]] -= 1
 		if coarse != null:
 			_coarse_counts[coarse.index_of(p / collision_cell)] -= 1
+		if paving:
+			_collision.note_changed(p)
 		# The chunk holding p needs a full rebuild; neighbours whose faces it exposes, a mesh.
 		chunks.add_chunks_around(p, _mesh_dirty)
 		_dirty[chunks.index_of_cell(p)] = true
@@ -942,6 +965,8 @@ func _update_continuous_cd() -> void:
 func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 	var mesh_time := 0
 	var collision_time := 0
+	# Re-pave first: chunks whose paving changed join the rebuild (see queue_collision).
+	_collision.flush_paving()
 	var count := _dirty.size()
 	# A body's first build adds all its shapes at once: batch them (see begin_batch).
 	var batch := _collision.begin_batch(count, _building_from_template or not _built_once)
@@ -981,21 +1006,40 @@ func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 func _rebuild_deferred() -> void:
 	var t0 := Time.get_ticks_usec()
 	var deadline := VoxelBudget.deadline()
+	_collision.flush_paving()
 	var batch := _collision.begin_batch(_deferred.size())
 	for ci: int in _collision_queue.keys():
 		if Time.get_ticks_usec() >= deadline:
 			break
 		_collision_queue.erase(ci)
-		_collision.rebuild_boxes(ci)
+		_collision.rebuild_collision(ci)
 	for ci: int in _deferred.keys():
 		if Time.get_ticks_usec() >= deadline:
 			break
+		_rebuild_chunk(ci)
 		_deferred.erase(ci)
 		_collision_queue.erase(ci)
-		_rebuild_chunk(ci)
 	_collision.end_batch(batch)
 	_flush_groups()
 	VoxelBudget.report_used(Time.get_ticks_usec() - t0)
+
+
+## The grid this body collides as, with its small holes filled (collision_pave), or null if it
+## does not pave. Read only; for tests and debug views.
+func get_paved_grid() -> VoxelGrid:
+	return _collision.get_paved_grid()
+
+
+## The collision settings a template's collision caches depend on, as one number.
+func collision_key() -> int:
+	return collision_cell * 2 + int(collision_pave)
+
+
+## Queues chunk ci's collision (alone) for a rebuild, unless a rebuild of it is pending anyway.
+## For paving that changed beyond the chunks an edit touched (see VoxelBodyCollision).
+func queue_collision(ci: int) -> void:
+	if not (_dirty.has(ci) or _mesh_dirty.has(ci) or _deferred.has(ci)):
+		_collision_queue[ci] = true
 
 
 ## Mesh and collision for one chunk. Returns (mesh usec, collision usec).
@@ -1010,7 +1054,10 @@ func _rebuild_chunk(ci: int) -> Vector2i:
 	else:
 		arrays = _mesh_chunk(ci)
 	var t1 := Time.get_ticks_usec()
-	if _building_from_template and not freeze:
+	if _building_from_template and _collision_cached and freeze:
+		var faces: PackedVector3Array = template.chunk_faces.get(ci, PackedVector3Array())
+		template.chunk_faces[ci] = _collision.rebuild_trimesh(ci, arrays, faces)
+	elif _building_from_template and _collision_cached:
 		var boxes: Array[Vector3i] = template.chunk_boxes.get(ci, [] as Array[Vector3i])
 		template.chunk_boxes[ci] = _collision.rebuild_chunk(ci, arrays, boxes)
 	else:
@@ -1238,8 +1285,11 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 			body.clear_cell(local)
 			piece.uncount(idx, p, chunks.index_of_cell(p), grid, coarse, collision_cell)
 
+	var paving := _collision.is_paving()
 	for idx in piece.cells:
 		cells[idx] = VoxelGrid.EMPTY
+		if paving:
+			_collision.note_changed(grid.position_of(idx))
 	grid.cells = cells
 	if coarse != null:
 		# Counted per block while the piece was prepared, so this is one step per block.
@@ -1258,13 +1308,16 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 	var stale: Dictionary[int, bool] = {}
 	for idx in _removed_log:
 		chunks.add_chunks_around(grid.position_of(idx), stale)
-	var batch := _collision.begin_batch(piece.source_chunk_delta.size())
 	for ci: int in piece.source_chunk_delta:
 		_chunk_counts[ci] -= piece.source_chunk_delta[ci]
 		if stale.has(ci) or not piece.source_prebuilt.has(ci):
 			_dirty[ci] = true
-		else:
+	_collision.flush_paving()
+	var batch := _collision.begin_batch(piece.source_chunk_delta.size())
+	for ci: int in piece.source_chunk_delta:
+		if not _dirty.has(ci):
 			_apply_chunk(ci, piece.source_prebuilt[ci])
+			_collision_queue.erase(ci)
 	_collision.end_batch(batch)
 
 	# Split checks still waiting for cells that now belong to the piece move with it.

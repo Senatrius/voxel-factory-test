@@ -67,19 +67,20 @@ func _shelving() -> void:
 			drifted += 1
 	check(drifted == 0, "everything rests where it was put (%d moved)" % drifted)
 
-	# A 2 cm cube dropped over a 4 cm hole falls through; one dropped over a bar stays.
+	# The shelves are perforated (4 cm holes), but collide paved (VoxelBody.collision_pave): a
+	# 2 cm cube dropped over a hole rests on the shelf like one dropped over a bar.
 	var vs := shelf.voxel_size
 	var top := 90
 	var over_hole := shelf.to_global(Vector3(11.0, top + 4, 11.0) * vs)        # hole cells 10-11
 	var over_bar := shelf.to_global(Vector3(9.5, top + 4, 9.5) * vs)          # bar row 9
-	var through := _drop_cube(over_hole)
-	var stays := _drop_cube(over_bar)
+	var on_hole := _drop_cube(over_hole)
+	var on_bar := _drop_cube(over_bar)
 	await frames(90)
-	note("cube over a hole at %.2f m, over a bar at %.2f m" % [through.global_position.y, stays.global_position.y])
-	check(through.global_position.y < shelf.to_global(Vector3(0, 63, 0) * vs).y + 0.05,
-			"a small thing falls through the holes (they line up, so all the way down)")
-	check(absf(stays.global_position.y - shelf.to_global(Vector3(0, top + 1, 0) * vs).y) < 0.03,
-			"and stays on the bars")
+	var surface := shelf.to_global(Vector3(0, top + 1, 0) * vs).y
+	note("cube over a hole at %.2f m, over a bar at %.2f m (shelf top %.2f m)" % [on_hole.global_position.y, on_bar.global_position.y, surface])
+	check(absf(on_hole.global_position.y - surface) < 0.03,
+			"a small thing over a hole rests on the shelf (it collides paved)")
+	check(absf(on_bar.global_position.y - surface) < 0.03, "and so does one over a bar")
 
 	# Cut the top shelf loose along both ends; it falls onto the one below with its load.
 	var before := bodies().size()
