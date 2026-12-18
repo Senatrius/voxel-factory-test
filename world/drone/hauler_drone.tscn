@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://bnio786gfo854"]
+
+[ext_resource type="Script" uid="uid://d4mhu1ivltw5a" path="res://world/drone/hauler_drone.gd" id="1_drone"]
+[ext_resource type="Shader" uid="uid://ca11hkap3le37" path="res://world/fabricator/fabricated_voxel.gdshader" id="2_voxel"]
+
+[sub_resource type="ShaderMaterial" id="VoxelMaterial"]
+render_priority = 0
+shader = ExtResource("2_voxel")
+shader_parameter/metallic_amount = null
+shader_parameter/roughness_amount = null
+shader_parameter/glow_strength = null
+
+[sub_resource type="StandardMaterial3D" id="BeamMaterial"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.25, 0.75, 1, 0.35)
+
+[sub_resource type="CylinderMesh" id="BeamMesh"]
+material = SubResource("BeamMaterial")
+top_radius = 0.025
+bottom_radius = 0.09
+height = 1.0
+radial_segments = 12
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="HaulerDrone" type="Node3D" unique_id=1416390237]
+script = ExtResource("1_drone")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1838411015]
+
+[node name="Body" type="MultiMeshInstance3D" parent="Visual" unique_id=1210964033]
+material_override = SubResource("VoxelMaterial")
+
+[node name="Emitter" type="Node3D" parent="Visual" unique_id=1640927716]
+
+[node name="FrontLight" type="OmniLight3D" parent="Visual" unique_id=877139540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.08)
+light_color = Color(1, 0.2, 0.1, 1)
+light_energy = 0.4
+omni_range = 0.6
+
+[node name="Beam" type="MeshInstance3D" parent="." unique_id=325014461]
+top_level = true
+cast_shadow = 0
+mesh = SubResource("BeamMesh")
+
+[node name="BeamLight" type="OmniLight3D" parent="." unique_id=1062716513]
+top_level = true
+light_color = Color(0.3, 0.75, 1, 1)
+light_energy = 0.0
+omni_range = 1.2

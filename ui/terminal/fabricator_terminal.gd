@@ -118,7 +118,7 @@ func _update_rows() -> void:
 		blueprints = fabricator.blueprints
 	var key := ""
 	for blueprint in blueprints:
-		key += "%d:%s;" % [blueprint.get_instance_id(), blueprint.is_available()]
+		key += "%d:%s;" % [blueprint.get_instance_id(), blueprint.get_unavailable_reason()]
 	var locked := fabricator == null or fabricator.state == Fabricator.State.BUILDING \
 			or fabricator.state == Fabricator.State.DONE
 	key += str(locked)
@@ -143,7 +143,8 @@ func _make_row(blueprint: Blueprint, locked: bool) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(0, 44)
-	var cost := "owned" if not blueprint.is_available() else "%s slag" % Slag.format(blueprint.get_slag_cost())
+	var reason := blueprint.get_unavailable_reason()
+	var cost := reason if reason != "" else "%s slag" % Slag.format(blueprint.get_slag_cost())
 	button.text = "%s   %s" % [blueprint.display_name, cost]
 	button.disabled = locked
 	button.set_meta(&"blueprint", blueprint)

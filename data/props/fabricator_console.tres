@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_feat"]
 [ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="2_attach"]
-[ext_resource type="PackedScene" path="res://world/terminals/fabricator_console_device.tscn" id="3_device"]
+[ext_resource type="PackedScene" uid="uid://bxcld2twrmtrj" path="res://world/terminals/fabricator_console_device.tscn" id="3_device"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_preset"]
 [ext_resource type="Resource" uid="uid://c5d2ic6jvt28w" path="res://assets/voxels/props/console_post.vox" id="5_vox"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_src"]

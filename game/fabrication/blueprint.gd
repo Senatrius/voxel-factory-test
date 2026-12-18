@@ -2,7 +2,8 @@
 class_name Blueprint
 extends Resource
 ## Something the fabricator can make: a voxel model built one voxel at a time for one slag each,
-## and what the player gets when they take the finished thing (an unlock, such as a torch tip).
+## and what the player gets when they take the finished thing: an unlock (a torch tip), or a
+## scene that takes over from the item on the plate (`deploys`: a drone that flies off).
 
 @export var display_name := ""
 @export_multiline var description := ""
@@ -14,6 +15,15 @@ extends Resource
 @export var grants: StringName
 ## Only one ever: once the player has `grants`, it can't be built again.
 @export var once := true
+## Scene that replaces the finished item when it is taken (placed where the item stood, then
+## `activate(blueprint)` is called on it if it has that method). Null: the item just goes.
+@export var deploys: PackedScene
+## Group the deployed things join, and how many may be active at once (0 = no limit): the
+## fabricator won't start another while that many exist. Raise it with an upgrade later.
+@export var active_group: StringName
+@export_range(0, 64) var max_active := 0
+## Verb of the E prompt on the finished item: "Take Wide nozzle", "Activate Hauler drone".
+@export var take_verb := "Take"
 
 var _grid: VoxelGrid
 var _order := PackedInt32Array()
@@ -64,6 +74,23 @@ func get_build_seconds(seconds_per_voxel: float) -> float:
 	return get_slag_cost() * seconds_per_voxel
 
 
-## Whether it can be built now (not a one-off the player already has).
+## Whether it can be built now: not a one-off the player already has, and under its limit.
 func is_available() -> bool:
-	return not (once and grants != &"" and Unlocks.has(grants))
+	return get_unavailable_reason() == ""
+
+
+## Why it can't be built now ("" if it can): "owned", "1 / 1 active".
+func get_unavailable_reason() -> String:
+	if once and grants != &"" and Unlocks.has(grants):
+		return "owned"
+	if max_active > 0 and get_active_count() >= max_active:
+		return "%d / %d active" % [get_active_count(), max_active]
+	return ""
+
+
+## How many of the deployed things exist right now (members of active_group).
+func get_active_count() -> int:
+	if active_group == &"":
+		return 0
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.get_node_count_in_group(active_group) if tree != null else 0

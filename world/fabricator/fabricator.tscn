@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="5_socket"]
 [ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="6_interact"]
 [ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="7_bp_script"]
+[ext_resource type="Resource" uid="uid://cvepg31wy5rpf" path="res://data/blueprints/hauler_drone.tres" id="8_drone"]
 
 [sub_resource type="ShaderMaterial" id="GhostMaterial"]
 render_priority = 1
@@ -77,7 +78,7 @@ rings = 3
 
 [node name="Fabricator" type="Node3D" unique_id=1170453321]
 script = ExtResource("1_fab")
-blueprints = Array[ExtResource("7_bp_script")]([ExtResource("4_nozzle")])
+blueprints = Array[ExtResource("7_bp_script")]([ExtResource("4_nozzle"), ExtResource("8_drone")])
 
 [node name="Ghost" type="MultiMeshInstance3D" parent="." unique_id=1581903664]
 material_override = SubResource("GhostMaterial")

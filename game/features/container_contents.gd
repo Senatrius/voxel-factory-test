@@ -909,6 +909,11 @@ func _on_door_broken() -> void:
 	_door_lost = true
 
 
+## Whether node is a container (has ContainerContents).
+static func is_container(node: Node) -> bool:
+	return _is_container(node)
+
+
 static func _is_container(node: Node) -> bool:
 	return node.get_node_or_null("Contents") is ContainerContents
 

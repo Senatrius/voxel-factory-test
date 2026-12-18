@@ -22,7 +22,9 @@ print gantry beside the workshop terminal, its console to the right) builds thin
 pick a blueprint on its console to see its ghost on the plate, press Build, and it prints it
 voxel by voxel, one slag each; take the finished item with E. The first blueprint is the wide
 nozzle, a torch tip that peels a wide shallow strip (Q turns it vertical) and heats salvage
-parts less, though it is too wide to cut them free.
+parts less, though it is too wide to cut them free. The second is the hauler drone: press E on
+it on the plate and it lifts off and works on its own, carrying loose metal scrap within 25 m of
+the crucible into it with a tractor beam (one drone at a time for now).
 
 ## Project layout
 
@@ -109,6 +111,31 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   print head on a bridge riding the gantry rails. The finished item has no physics: only a
   box on `PhysicsLayers.PICKUPS` (layer 4, nothing collides with it; the InteractTool's mask
   includes it) with an Interactable "Take ...". `FabricatorTerminal` is its console screen.
+- **Blueprints that deploy**: `deploys` (a scene put where the finished item stood, then
+  `activate(blueprint)`), `active_group` + `max_active` (0 = no limit; the fabricator won't
+  start another while that many exist: `get_active_count()`, `get_unavailable_reason()`
+  "1 / 1 active"; raise it with an upgrade later), `take_verb` ("Activate").
+- **Hauler drone** (`world/drone/hauler_drone.gd/.tscn`, class HaulerDrone, group `drones`;
+  `data/blueprints/hauler_drone.tres`, model `hauler_drone.vox`, 2 cm, 284 voxels). No physics
+  of its own: it steers its position (`velocity`, acceleration-limited), cruising
+  `cruise_height` (1.8 m) above the highest thing under its footprint (centre and four corners,
+  the carried piece's width if wider) here, a little ahead and towards its goal; too low, it
+  climbs before moving on. States LIFTING_OFF, IDLE (drifts around a spot 2.2 m from the
+  crucible, towards where it was made; scans every 0.5 s), APPROACH (over the piece, then down
+  to `beam_height` above it), LOCKING, CARRYING, DROPPING (over the crucible, piece bottom
+  `drop_height` above the rim), back to IDLE. `is_haulable(body)`: loose (not frozen,
+  anchored, indestructible, held), resting, at most `max_lift_kg` (40), fits the crucible
+  end-first (two smaller sides <= `max_fit` 0.7 m, longest <= `max_length`), not hot or
+  fracturing, not seated or a container, no live Hazard, no Collectible, not a freed part
+  (`Appraisal.is_salvaged`), has metal (melt value), not in the crucible or a parts bin; the
+  nearest within `search_radius` of the crucible wins. Claims are shared (static), so drones
+  never chase one piece; give-ups are blacklisted 20 s. Carrying: the piece stays a rigid body
+  with layer and mask 0 and no gravity, steered by velocity to hang under the emitter with
+  its longest side upright (no collisions, so no contacts to pay for); released with its
+  layers, gravity and the drone's velocity. It lets go if the piece is grabbed or cut away, and
+  when the drone leaves the tree. Visuals: the blueprint's cubes (same shader as the plate, so
+  no pop), blades (palette index 8) as four rotors spinning in pairs; yaw towards travel, tilt
+  into acceleration, a hover bob, an additive beam cone and a light at the piece.
 - **Unlocks** (autoload): `has(id)`, `grant(id)`, `revoke(id)`, `reset()`, signal `granted`. Ids
   in `UnlockId`. The HUD announces a new torch tip.
 - **Torch tips** (`TorchTip`, `data/torch_tips/`, the torch's `tips` list): R switches to the
@@ -347,6 +374,11 @@ the `blueprints` list on `world/fabricator/fabricator.tscn`. Its cost is its vox
 the unlock do something, check `Unlocks.has(UnlockId.X)` where it matters (a TorchTip's
 `unlock`, for instance).
 
+**Something the fabricator deploys** (a drone, a machine): give its blueprint `deploys` (the
+scene) and, to cap how many exist, `active_group` + `max_active`. The scene gets
+`activate(blueprint)` where the item stood; the blueprint's voxels can draw it (see
+HaulerDrone._make_visuals). A scene can't refer back to its own blueprint (cyclic load).
+
 **A torch tip.** A `TorchTip` resource in `data/torch_tips/` added to the torch's `tips` on
 `player/tools/torch_tool.tscn`; `unlock` empty means always available.
 
@@ -563,7 +595,7 @@ godot --headless --path . res://tests/run_tests.tscn -- part=1/2 # every other t
 tools/run_tests.sh [path to godot]                                # both parts, added up
 ```
 
-The whole suite takes about 9.5 minutes; part 1 about 6, part 2 about 3.5 (every test prints its time). Run
+The whole suite takes about 10 minutes; part 1 about 6, part 2 about 4.5 (every test prints its time). Run
 it once with `VOXEL_NATIVE=0` too when changing voxel code: the GDScript fallback must keep
 passing.
 

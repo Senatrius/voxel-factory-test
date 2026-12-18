@@ -582,6 +582,30 @@ def wide_nozzle():
     return m
 
 
+def hauler_drone():
+    # The hauler drone (2 cm, 20 x 7 x 20, front +z): a yellow body in the middle with a dark top
+    # plate, a red light at the front, the blue tractor emitter underneath, skids, and four arms
+    # out to rotors at (3, 16) x (3, 16), each in an orange guard ring with a motor hub and a
+    # two-blade rotor on top (blade colour = palette index 8, spun by the HaulerDrone scene).
+    m = Model(20, 7, 20)
+    body, plate, light, emitter, arm, guard, hub, blade = (m.color(c) for c in [
+        (214, 168, 38), (44, 46, 50), (210, 40, 30), (70, 170, 230), (60, 62, 66), (220, 110, 30),
+        (30, 30, 32), (178, 182, 188)])
+    m.box(7, 1, 7, 12, 3, 12, body)
+    m.box(7, 4, 7, 12, 4, 12, plate)
+    m.box(9, 2, 13, 10, 3, 13, light)
+    m.box(9, 0, 9, 10, 0, 10, emitter)
+    for x in (7, 12): m.box(x, 0, 6, x, 0, 13, arm)                                    # skids
+    for hx, hz in ((3, 3), (16, 3), (3, 16), (16, 16)):
+        cx, cz = (7 if hx < 10 else 12), (7 if hz < 10 else 12)
+        m.line((cx, 3, cz), (hx, 3, hz), arm)                                          # arm
+        m.ring_y(hx + 0.5, hz + 0.5, 3, 3.6, 2.7, guard)                               # guard ring
+        m.box(hx, 3, hz, hx, 4, hz, hub)                                               # motor
+        for d in (-2, -1, 1, 2): m.set(hx + d, 5, hz, blade)                           # blades
+        m.set(hx, 5, hz, hub)
+    return m
+
+
 def pc_case():
     # A tower PC at 1 cm voxels. The left side panel (part, indices: panel colours) sits outside
     # the frame and slides off backwards. Inside: motherboard on the right wall with a CPU
@@ -1199,6 +1223,7 @@ microwave().save(os.path.join(out, "microwave.vox"))
 vending_machine().save(os.path.join(out, "vending_machine.vox"))
 fabricator_table().save(os.path.join(out, "fabricator_table.vox"))
 wide_nozzle().save(os.path.join(out, "wide_nozzle.vox"))
+hauler_drone().save(os.path.join(out, "hauler_drone.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

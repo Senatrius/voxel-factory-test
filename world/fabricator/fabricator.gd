@@ -45,6 +45,7 @@ var _timer := 0.0
 var _waiting := false
 var _positions := PackedVector3Array()
 var _park_timer := 0.0
+var _deployed: Node3D
 
 @onready var _ghost: MultiMeshInstance3D = $Ghost
 @onready var _voxels: MultiMeshInstance3D = $Voxels
@@ -111,8 +112,11 @@ func get_status() -> String:
 		State.IDLE:
 			return "Choose a blueprint."
 		State.PREVIEW:
-			if not _blueprint.is_available():
+			var reason := _blueprint.get_unavailable_reason()
+			if reason == "owned":
 				return "Already made."
+			if reason != "":
+				return "Limit reached: %s." % reason
 			return "Ready to build." if powered else "No power."
 		State.BUILDING:
 			if not powered:
@@ -168,7 +172,8 @@ func cancel() -> bool:
 	return true
 
 
-## The finished item is taken (E on it): grants the blueprint's unlock and clears the plate.
+## The finished item is taken (E on it): grants the blueprint's unlock, or puts its deployed
+## scene where the item stood and activates it, and clears the plate.
 func take(by: Node) -> bool:
 	if state != State.DONE:
 		return false
@@ -179,8 +184,30 @@ func take(by: Node) -> bool:
 	_set_state(State.IDLE)
 	if blueprint.grants != &"":
 		Unlocks.grant(blueprint.grants)
+	if blueprint.deploys != null:
+		_deploy(blueprint)
 	taken.emit(blueprint, by)
 	return true
+
+
+## The last thing deployed (for tests and the HUD), or null.
+func get_last_deployed() -> Node3D:
+	return _deployed if is_instance_valid(_deployed) else null
+
+
+func _deploy(blueprint: Blueprint) -> void:
+	var node := blueprint.deploys.instantiate() as Node3D
+	if node == null:
+		return
+	# Next to the machine in the level, not under it: it outlives the plate.
+	var level := body.get_parent() if body != null else get_parent()
+	level.add_child(node)
+	node.global_transform = global_transform
+	if blueprint.active_group != &"":
+		node.add_to_group(blueprint.active_group)
+	if node.has_method(&"activate"):
+		node.call(&"activate", blueprint)
+	_deployed = node
 
 
 ## Where the finished item sits (world), for the HUD and tests.
@@ -232,7 +259,7 @@ func _finish() -> void:
 	(_pickup_shape.shape as BoxShape3D).size = extent.max(Vector3.ONE * 0.04)
 	_pickup_shape.position = Vector3(0.0, extent.y * 0.5, 0.0)
 	_pickup_shape.disabled = false
-	(_pickup.get_node("Take") as Interactable).prompt = "Take %s" % _blueprint.display_name
+	(_pickup.get_node("Take") as Interactable).prompt = "%s %s" % [_blueprint.take_verb, _blueprint.display_name]
 	_set_state(State.DONE)
 	finished.emit(_blueprint)
 

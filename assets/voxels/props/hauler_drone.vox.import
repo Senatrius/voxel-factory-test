@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://df2j4de08kn84"
+path="res://.godot/imported/hauler_drone.vox-1a401cdde18847adab99febcd34e9276.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/hauler_drone.vox"
+dest_files=["res://.godot/imported/hauler_drone.vox-1a401cdde18847adab99febcd34e9276.res"]
+
+[params]
+

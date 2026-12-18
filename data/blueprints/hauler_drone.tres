@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Blueprint" format=3 uid="uid://cvepg31wy5rpf"]
+
+[ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="1_bp"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_src"]
+[ext_resource type="Resource" uid="uid://df2j4de08kn84" path="res://assets/voxels/props/hauler_drone.vox" id="3_vox"]
+[ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="3_xl0u7"]
+[ext_resource type="PackedScene" uid="uid://bnio786gfo854" path="res://world/drone/hauler_drone.tscn" id="4_drone"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="5_oth4v"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_src")
+model = ExtResource("3_vox")
+protected_indices = PackedInt32Array()
+
+[resource]
+script = ExtResource("1_bp")
+display_name = "Hauler drone"
+description = "Flies about the crucible looking for loose metal scrap it can lift, pulls it up with a tractor beam and drops it into the crucible. Leaves freed parts, hazards, cash and containers alone, and anything still hot. Press E on it to switch it on."
+source = SubResource("Source")
+voxel_size = 0.02
+once = false
+deploys = ExtResource("4_drone")
+active_group = &"drones"
+max_active = 1
+take_verb = "Activate"
