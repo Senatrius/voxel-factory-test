@@ -1,7 +1,7 @@
 extends TestCase
 ## Torch tips: R switches only between tips the player owns (and drives the scanner while that
-## is out); the wide nozzle cuts a wide, shallow strip and leaves salvage parts intact while the
-## standard flame melts them.
+## is out); the wide nozzle cuts a wide, shallow strip, turns vertical with Q, and heats salvage
+## parts less: exposed to it a compressor loses less than to the standard flame.
 
 const SPOT := Vector3(-6.0, 0.05, -14.0)
 
@@ -18,8 +18,9 @@ func run() -> void:
 	Unlocks.reset()
 	await frames(60)  # the head settles to standing height
 	await _switching()
+	await _turning()
 	await _strip_shape()
-	await _spares_parts()
+	await _parts_take_less()
 	Unlocks.reset()
 
 
@@ -47,8 +48,25 @@ func _switching() -> void:
 	Unlocks.grant(UnlockId.WIDE_NOZZLE)
 
 
+func _turning() -> void:
+	torch.use_tip(standard)
+	await tap(InputActions.ROTATE_TOOL)
+	check(not torch.is_strip_vertical(), "Q does nothing with the standard tip")
+	torch.use_tip(wide)
+	var axis := torch.get_strip_axis()
+	check(axis.dot(torch.global_basis.x) > 0.99, "the strip starts horizontal")
+	await tap(InputActions.ROTATE_TOOL)
+	check(torch.is_strip_vertical(), "Q turns it vertical")
+	await frames(15)
+	check(absf(torch.get_strip_axis().dot(torch.global_basis.y)) > 0.99, "it turns within a few frames")
+	await tap(InputActions.ROTATE_TOOL)
+	await frames(15)
+	check(not torch.is_strip_vertical() and torch.get_strip_axis().dot(torch.global_basis.x) > 0.99,
+			"and back to horizontal")
+
+
 ## Same time on a fixed steel block with each tip: the strip's cut is wide and shallow, the
-## flame's narrow and deep.
+## flame's narrow and deep; turned vertical, the strip's cut is tall and narrow.
 func _strip_shape() -> void:
 	var flame := await _cut_block(standard)
 	var strip := await _cut_block(wide)
@@ -58,6 +76,15 @@ func _strip_shape() -> void:
 	check(strip.width >= wide.strip_width * 0.8, "its cut is about as wide as the strip")
 	check(strip.width > flame.width * 1.5, "wider than the standard flame's")
 	check(strip.depth < flame.depth, "and shallower")
+	torch.use_tip(wide)
+	await tap(InputActions.ROTATE_TOOL)
+	await frames(15)
+	var upright := await _cut_block(wide)
+	await tap(InputActions.ROTATE_TOOL)
+	await frames(15)
+	note("vertical wide nozzle: %d voxels, %.3f m wide, %.3f m tall" % [upright.count, upright.width, upright.height])
+	check(upright.height >= wide.strip_width * 0.8 and upright.width < upright.height * 0.5,
+			"turned vertical it cuts a tall, narrow strip")
 
 
 ## Cuts a fresh fixed steel block in front of the player for 2 s; returns the removed voxels'
@@ -81,6 +108,7 @@ func _cut_block(tip: TorchTip) -> Dictionary:
 	press(InputActions.TORCH, false)
 	await frames(2)
 	var lateral := Vector2(INF, -INF)
+	var vertical := Vector2(INF, -INF)
 	var along := Vector2(INF, -INF)
 	var count := 0
 	for i in before.size():
@@ -90,20 +118,32 @@ func _cut_block(tip: TorchTip) -> Dictionary:
 		var p := block.to_global((Vector3(block.grid.position_of(i)) + Vector3.ONE * 0.5) * block.voxel_size)
 		var offset := p - cam.global_position
 		var x := offset.dot(cam.global_basis.x)
+		var y := offset.dot(cam.global_basis.y)
 		var z := offset.dot(-cam.global_basis.z)
 		lateral = Vector2(minf(lateral.x, x), maxf(lateral.y, x))
+		vertical = Vector2(minf(vertical.x, y), maxf(vertical.y, y))
 		along = Vector2(minf(along.x, z), maxf(along.y, z))
 	var size := block.voxel_size
 	block.queue_free()
 	await frames(2)
 	if count == 0:
-		return {"count": 0, "width": 0.0, "depth": 0.0}
-	return {"count": count, "width": lateral.y - lateral.x + size, "depth": along.y - along.x + size}
+		return {"count": 0, "width": 0.0, "height": 0.0, "depth": 0.0}
+	return {"count": count, "width": lateral.y - lateral.x + size, "height": vertical.y - vertical.x + size,
+			"depth": along.y - along.x + size}
 
 
-## An AC unit opened above and in front of its compressor (as in grab_test): the wide nozzle on
-## the compressor heats it to a glow without melting any of it; the standard flame melts it.
-func _spares_parts() -> void:
+## An AC unit opened above and in front of its compressor (as in grab_test), the same exposure
+## for each tip on a fresh unit: the wide nozzle scorches the compressor, the standard flame
+## melts into it deeper.
+func _parts_take_less() -> void:
+	var lost_wide := await _compressor_loss(wide)
+	var lost_flame := await _compressor_loss(standard)
+	note("compressor lost %.1f%% to the wide nozzle, %.1f%% to the standard flame" % [lost_wide * 100.0, lost_flame * 100.0])
+	check(lost_wide > 0.0, "the wide nozzle does damage parts")
+	check(lost_wide < lost_flame * 0.6, "but much less than the standard flame")
+
+
+func _compressor_loss(tip: TorchTip) -> float:
 	var compressor: VoxelPart = load("res://data/parts/compressor.tres")
 	player.global_position = SPOT
 	player.rotation.y = 0.0
@@ -121,36 +161,12 @@ func _spares_parts() -> void:
 	var slot := ac.tags.parts.find(compressor)
 	player.head.look_at(ac.to_global(Vector3(33.5, 16.5, 12.5) * ac.voxel_size))
 	await frames(1)
-	torch.use_tip(wide)
-	var melted := [0]
-	var count_melted := func(body: VoxelBody, cells: PackedInt32Array, _p: Vector3, _n: Vector3) -> void:
-		if body == ac:
-			melted[0] += cells.size()
-	torch.melted.connect(count_melted)
-	press(InputActions.TORCH, true)
-	await frames(150)
-	var peak := _part_peak_heat(ac, slot)
-	press(InputActions.TORCH, false)
-	await frames(2)
-	var after_strip := ac.get_part_integrity(slot)
-	note("wide nozzle on the compressor: integrity %.3f, peak heat %.2f, %d other voxels melted" % [
-			after_strip, peak, melted[0]])
-	check(after_strip == 1.0, "the wide nozzle leaves the compressor whole")
-	check(peak > 0.9, "though it heats it to a glow")
-	torch.use_tip(standard)
+	torch.use_tip(tip)
 	press(InputActions.TORCH, true)
 	await frames(150)
 	press(InputActions.TORCH, false)
 	await frames(2)
-	torch.melted.disconnect(count_melted)
-	note("standard flame on the compressor: integrity %.3f" % ac.get_part_integrity(slot))
-	check(ac.get_part_integrity(slot) < 1.0, "the standard flame melts into it")
+	var lost := 1.0 - ac.get_part_integrity(slot)
 	ac.queue_free()
-
-
-func _part_peak_heat(body: VoxelBody, slot: int) -> float:
-	var peak := 0.0
-	for i in body.grid.cells.size():
-		if body.grid.cells[i] != VoxelGrid.EMPTY and body.grid.parts[i] == slot:
-			peak = maxf(peak, body.heat.get_heat(body.grid.position_of(i)))
-	return peak
+	await frames(2)
+	return lost

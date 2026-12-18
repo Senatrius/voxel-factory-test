@@ -9,7 +9,8 @@ Godot 4.8, Forward+, Jolt Physics, GDScript.
 Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
 further), E to use things (switches, doors, the generator), Tab scanner, R next mode of the
-tool in hand (scanner modes, torch tips), F3 debug overlay, Esc quit. The
+tool in hand (scanner modes, torch tips), Q or middle mouse turns the torch's strip, F3 debug
+overlay, Esc quit. The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
 scrolls. The terminal runs on the generator (buried cable through a junction box); its own
@@ -20,7 +21,8 @@ shows what it is melting and offers the crucible's own upgrade. The fabricator (
 print gantry beside the workshop terminal, its console to the right) builds things from slag:
 pick a blueprint on its console to see its ghost on the plate, press Build, and it prints it
 voxel by voxel, one slag each; take the finished item with E. The first blueprint is the wide
-nozzle, a torch tip that peels a wide shallow strip and leaves salvage parts whole.
+nozzle, a torch tip that peels a wide shallow strip (Q turns it vertical) and heats salvage
+parts less, though it is too wide to cut them free.
 
 ## Project layout
 
@@ -111,13 +113,18 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   in `UnlockId`. The HUD announces a new torch tip.
 - **Torch tips** (`TorchTip`, `data/torch_tips/`, the torch's `tips` list): R switches to the
   next one the player owns (`unlock`). A strip tip (`strip_width` > 0) fires `strip_rays`
-  parallel voxel rays across the view; each heats a shallow spot where it lands
+  parallel voxel rays along the strip axis; each heats a shallow spot where it lands
   (`depth_voxels`, `heat_radius_voxels`, `heat_multiplier` x the torch's rate), so the strip
   follows curved surfaces; melted voxels are reported once per body per tick, and a line is
-  drawn where the beams land. `spare_parts`: salvage parts (`Appraisal.salvage_slots`) don't
-  melt, through the engine's `VoxelBody.apply_heat(..., spared_parts)`: spared voxels are held
-  at `SPARED_HEAT` (0.95), glowing. The wide nozzle: 16 cm, 9 beams, half a voxel deep, 0.5
-  heat: a layer a second on a fixed spot, about the standard flame's removal rate.
+  drawn where the beams land. `rotatable`: the rotate action (Q, middle mouse) turns the strip
+  between horizontal and vertical over `STRIP_TURN_TIME` 0.12 s (`turn_strip()`,
+  `is_strip_vertical()`, `get_strip_axis()`). `part_heat`: heat on salvage parts
+  (`Appraisal.salvage_slots`) relative to the rest, through the engine's
+  `VoxelBody.apply_heat(..., part_heat)`, a multiplier per part slot
+  (`VoxelBody.part_heat_scale(slots, scale)`; native `heat_capsule` takes parts + part_scale,
+  API 3). The wide nozzle: 16 cm, 9 beams, half a voxel deep, heat 0.5, parts 0.3: a layer a
+  second on a fixed spot; on an exposed compressor 2.5 s costs it 1.1% (standard flame 2.0%).
+  Part heat has a sharp threshold: at 0.2 or less cooling wins and parts never melt.
 - **Settings** go through `GameSettings.get_value(key)`/`set_value(key, value)`, with defaults
   and limits in the script and a `changed` signal. There is no settings screen yet. The only
   setting is `hud_counter_seconds`, an accessibility setting: how long HUD counters stay
@@ -556,7 +563,7 @@ godot --headless --path . res://tests/run_tests.tscn -- part=1/2 # every other t
 tools/run_tests.sh [path to godot]                                # both parts, added up
 ```
 
-The whole suite takes about 9 minutes; each part under 6 (every test prints its time). Run
+The whole suite takes about 9.5 minutes; part 1 about 6, part 2 about 3.5 (every test prints its time). Run
 it once with `VOXEL_NATIVE=0` too when changing voxel code: the GDScript fallback must keep
 passing.
 

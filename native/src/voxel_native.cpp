@@ -105,7 +105,7 @@ void VoxelNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pave_region", "cells", "size", "out", "lo", "hi", "max_gap"), &VoxelNative::pave_region);
 	ClassDB::bind_method(D_METHOD("split", "cells", "size", "seeds", "anchor_mode", "pins"), &VoxelNative::split);
 	ClassDB::bind_method(D_METHOD("heat_capsule", "cells", "size", "materials", "inv_resist", "data", "start",
-								 "direction", "depth", "radius", "spread", "gain", "t", "cool"),
+								 "direction", "depth", "radius", "spread", "gain", "t", "cool", "parts", "part_scale"),
 			&VoxelNative::heat_capsule);
 	ClassDB::bind_method(D_METHOD("heat_sphere", "cells", "size", "chunk_counts", "materials", "inv_resist", "data",
 								 "center", "radius", "heat", "t", "cool"),
@@ -616,13 +616,17 @@ Array VoxelNative::split(const PackedByteArray &p_cells, Vector3i size, const Pa
 
 Array VoxelNative::heat_capsule(const PackedByteArray &p_cells, Vector3i size, const PackedByteArray &p_materials,
 		const PackedFloat32Array &inv_resist, Dictionary data, Vector3 start, Vector3 direction, double depth,
-		double radius, double spread, double gain, double t, double cool) const {
+		double radius, double spread, double gain, double t, double cool, const PackedByteArray &p_parts,
+		const PackedFloat32Array &p_part_scale) const {
 	PackedInt32Array melted;
 	PackedInt32Array touched;
 	PackedFloat32Array peaks;
 	const uint8_t *cells = p_cells.ptr();
 	const bool tagged = !p_materials.is_empty();
 	const uint8_t *mats = tagged ? p_materials.ptr() : nullptr;
+	const bool scaled = tagged && p_part_scale.size() >= 256 && p_parts.size() == p_cells.size();
+	const uint8_t *part_of = scaled ? p_parts.ptr() : nullptr;
+	const float *part_scale = scaled ? p_part_scale.ptr() : nullptr;
 	const Vector3 end = start + direction * (real_t)depth;
 	const Vector3 lo_f = (start.min(end) - Vector3(1, 1, 1) * (real_t)radius).floor();
 	const Vector3 hi_f = (start.max(end) + Vector3(1, 1, 1) * (real_t)radius).ceil();
@@ -680,6 +684,9 @@ Array VoxelNative::heat_capsule(const PackedByteArray &p_cells, Vector3i size, c
 				double w = std::exp(-d2 * inv_spread2) * std::exp(-along * DEPTH_FADE);
 				if (tagged) {
 					w *= (double)inv_resist[mats[idx]];
+				}
+				if (scaled) {
+					w *= (double)part_scale[part_of[idx]];
 				}
 				h += gain * w * (1.0 + PREHEAT_BONUS * h);
 				if (h >= 1.0) {

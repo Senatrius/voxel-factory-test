@@ -26,7 +26,7 @@ class VoxelNative : public RefCounted {
 
 public:
 	// Version of the interface below; the bridge refuses a module with another one.
-	static constexpr int API_VERSION = 2;
+	static constexpr int API_VERSION = 3;
 
 	int get_api_version() const { return API_VERSION; }
 
@@ -47,9 +47,12 @@ public:
 	// VoxelHeatField.add_heat / add_heat_sphere / add_bath_heat. `data` (chunk -> heat array)
 	// is changed in place. Return [melted, touched chunks, peak per touched chunk]; the bath
 	// returns [melted, submerged count, submerged sum, touched, peak].
+	// parts + part_scale (one multiplier per part slot, empty = none): heat on a voxel of part
+	// slot s is scaled by part_scale[s] (a gentle tool heats salvage less).
 	Array heat_capsule(const PackedByteArray &cells, Vector3i size, const PackedByteArray &materials,
 			const PackedFloat32Array &inv_resist, Dictionary data, Vector3 start, Vector3 direction, double depth,
-			double radius, double spread, double gain, double t, double cool) const;
+			double radius, double spread, double gain, double t, double cool, const PackedByteArray &parts,
+			const PackedFloat32Array &part_scale) const;
 	Array heat_sphere(const PackedByteArray &cells, Vector3i size, const PackedInt32Array &chunk_counts,
 			const PackedByteArray &materials, const PackedFloat32Array &inv_resist, Dictionary data, Vector3 center,
 			double radius, double heat, double t, double cool) const;

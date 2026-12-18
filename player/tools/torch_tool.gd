@@ -11,12 +11,17 @@ extends Node3D
 ## to listeners of `melted` (SlagBeads).
 ##
 ## Tips (`tips`, TorchTip) change how it cuts; the tool mode action (R) switches to the next one
-## the player owns. A strip tip fires a row of shallow beams instead of the round flame.
+## the player owns. A strip tip fires a row of shallow beams instead of the round flame; the
+## rotate action (Q) turns the strip between horizontal and vertical.
 
 ## Voxels melted this tick. cells: grid indices in body (see VoxelBody.apply_heat); point and
 ## normal: where the flame hits the surface.
 signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: Vector3)
 signal tip_changed(tip: TorchTip)
+signal strip_turned(vertical: bool)
+
+## Seconds the strip takes to turn a quarter.
+const STRIP_TURN_TIME := 0.12
 
 ## Nothing is heated beyond this distance (meters).
 @export var max_range := 2.6
@@ -63,6 +68,11 @@ var _beam_mesh := ImmediateMesh.new()
 var _beam_material := StandardMaterial3D.new()
 # Strip hits this frame, for the beam line: Vector3 points on the surface.
 var _strip_points := PackedVector3Array()
+var _strip_vertical := false
+# Current angle of the strip around the aim (0 = horizontal), easing to the target.
+var _strip_angle := 0.0
+# Part heat arrays for apply_heat, per tags (bodies of one preset share them) and part_heat.
+var _part_heat_cache: Dictionary[Vector2i, PackedFloat32Array] = {}
 
 @onready var _light: OmniLight3D = $Light
 @onready var _sparks: CPUParticles3D = $Sparks
@@ -91,8 +101,32 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not holstered and event.is_action_pressed(InputActions.TOOL_MODE) and next_tip():
+	if holstered:
+		return
+	if event.is_action_pressed(InputActions.TOOL_MODE) and next_tip():
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(InputActions.ROTATE_TOOL) and turn_strip():
+		get_viewport().set_input_as_handled()
+
+
+## Turns a strip tip between horizontal and vertical. False if the tip has no strip to turn.
+func turn_strip() -> bool:
+	var tip := get_tip()
+	if not tip.is_strip() or not tip.rotatable:
+		return false
+	_strip_vertical = not _strip_vertical
+	strip_turned.emit(_strip_vertical)
+	return true
+
+
+## Whether the strip is vertical (or turning there).
+func is_strip_vertical() -> bool:
+	return _strip_vertical
+
+
+## The strip's direction across the view right now (world, unit), turning included.
+func get_strip_axis() -> Vector3:
+	return (global_basis.x * cos(_strip_angle) + global_basis.y * sin(_strip_angle)).normalized()
 
 
 ## The tip in use.
@@ -143,6 +177,8 @@ func _keep_tip_available() -> void:
 func _physics_process(delta: float) -> void:
 	power = 0.0
 	_strip_points.clear()
+	var target_angle := PI * 0.5 if _strip_vertical else 0.0
+	_strip_angle = move_toward(_strip_angle, target_angle, PI * 0.5 / STRIP_TURN_TIME * delta)
 	var hit: Hit = null
 	var pointing := screen_pointer != null and screen_pointer.is_pointing()
 	var firing := Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered
@@ -201,7 +237,7 @@ func _fire_strip(delta: float) -> void:
 	var tip := get_tip()
 	var space := get_world_3d().direct_space_state
 	var direction := -global_basis.z
-	var right := global_basis.x
+	var right := get_strip_axis()
 	var exclude: Array[RID] = []
 	if ignore != null:
 		exclude.append(ignore.get_rid())
@@ -237,12 +273,11 @@ func _fire_strip(delta: float) -> void:
 		cuttable = true
 		if beam_power <= 0.0:
 			continue
-		var spared := Appraisal.salvage_slots(body) if tip.spare_parts else PackedInt32Array()
 		var entry: Vector3 = ray.position - ray.normal * body.voxel_size * 0.5
 		var pt := VoxelProfile.begin()
 		var cells := body.apply_heat(entry, direction, body.voxel_size * tip.depth_voxels,
 				_heat_rate * tip.heat_multiplier * beam_power, delta, tip.heat_radius_voxels,
-				tip.heat_spread_voxels, spared)
+				tip.heat_spread_voxels, _part_heat_for(body, tip.part_heat))
 		VoxelProfile.end(&"torch.apply_heat", pt)
 		if not melted_by.has(body):
 			melted_by[body] = [PackedInt32Array(), Vector3.ZERO, Vector3.ZERO, 0]
@@ -255,7 +290,8 @@ func _fire_strip(delta: float) -> void:
 		hint = blocked
 		_update_strip_effects([])
 		return
-	hint = "Torch %d%%  ·  %s" % [roundi(power * 100.0), tip.display_name]
+	hint = "Torch %d%%  ·  %s, %s" % [roundi(power * 100.0), tip.display_name,
+			"vertical" if _strip_vertical else "horizontal"]
 	_update_strip_effects(hits)
 	for body: VoxelBody in melted_by:
 		var data: Array = melted_by[body]
@@ -265,6 +301,18 @@ func _fire_strip(delta: float) -> void:
 		var pt := VoxelProfile.begin()
 		melted.emit(body, cells, data[1] / data[3], (data[2] as Vector3).normalized())
 		VoxelProfile.end(&"torch.melted_signal", pt)
+
+
+## The per-part heat array for a body: part_heat on its salvage parts. Empty when 1.
+func _part_heat_for(body: VoxelBody, part_heat: float) -> PackedFloat32Array:
+	if part_heat >= 1.0 or body.tags == null:
+		return PackedFloat32Array()
+	var key := Vector2i(body.tags.get_instance_id(), roundi(part_heat * 1000.0))
+	if not _part_heat_cache.has(key):
+		if _part_heat_cache.size() > 64:
+			_part_heat_cache.clear()
+		_part_heat_cache[key] = VoxelBody.part_heat_scale(Appraisal.salvage_slots(body), part_heat)
+	return _part_heat_cache[key]
 
 
 func _update_strip_effects(hits: Array) -> void:

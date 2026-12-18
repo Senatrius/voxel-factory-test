@@ -152,6 +152,12 @@ func _heat_matches() -> void:
 		var start := Vector3(20.5, 30.25, 34.0)
 		for k in 3:
 			results[mode].append(heat.add_heat(start, Vector3(0.1, -0.2, -1.0).normalized(), 6.0, 4.0, 2.0, 0.7))
+		# Parts at a third of the heat (the wide nozzle on salvage), through the door and shelves.
+		var slots := PackedInt32Array(range(1, bodies[mode].tags.parts.size()))
+		var part_heat := VoxelBody.part_heat_scale(slots, 0.3)
+		for k in 3:
+			results[mode].append(heat.add_heat(Vector3(12.5, 20.25, 34.0), Vector3(0.0, 0.1, -1.0).normalized(),
+					8.0, 4.0, 2.0, 0.9, part_heat))
 		results[mode].append(heat.add_heat_sphere(Vector3(15.0, 50.0, 20.0), 9.0, 2.5))
 		var bath := VoxelBath.new()
 		bath.surface_y = 0.5

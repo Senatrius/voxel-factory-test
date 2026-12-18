@@ -10,5 +10,5 @@ strip_width = 0.16
 depth_voxels = 0.5
 heat_radius_voxels = 1.5
 heat_spread_voxels = 1.0
-heat_multiplier = 0.4
-spare_parts = true
+heat_multiplier = 0.5
+part_heat = 0.3

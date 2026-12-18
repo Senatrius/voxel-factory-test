@@ -140,13 +140,16 @@ func add_heat_sphere(center: Vector3, radius: float, heat: float) -> PackedInt32
 ## Adds heat along a short flame: a capsule from `start` along `direction` (unit vector) for
 ## `depth` voxels, all in grid units. Heat fades with distance from the flame axis (spread) and
 ## gently with depth. gain is the heat added to a cold voxel on the axis at the start.
-## Returns grid indices of voxels that reached melting point.
-func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, spread: float, gain: float) -> PackedInt32Array:
+## part_scale: a multiplier per part slot (256 entries; empty = none): voxels of slot s get
+## part_scale[s] of the heat. Returns grid indices of voxels that reached melting point.
+func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, spread: float, gain: float,
+		part_scale := PackedFloat32Array()) -> PackedInt32Array:
 	var native := VoxelNativeBridge.get_native()
 	if native != null:
 		var t_now := now()
 		return _apply_native(native.heat_capsule(_body.grid.cells, _body.grid.size, _body.grid.materials,
-				_inverse_resistance(), _data, start, direction, depth, radius, spread, gain, t_now, cooling_rate), t_now)
+				_inverse_resistance(), _data, start, direction, depth, radius, spread, gain, t_now, cooling_rate,
+				_body.grid.parts, part_scale), t_now)
 	var melted := PackedInt32Array()
 	var grid := _body.grid
 	var cells := grid.cells
@@ -164,6 +167,8 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 	var tagged := grid.has_tags()
 	var mats := grid.materials
 	var inv_resist := _inverse_resistance()
+	var scaled := tagged and part_scale.size() >= 256
+	var parts := grid.parts
 
 	for z in range(lo.z, hi.z + 1):
 		for y in range(lo.y, hi.y + 1):
@@ -192,6 +197,8 @@ func add_heat(start: Vector3, direction: Vector3, depth: float, radius: float, s
 				var w := exp(-d2 * inv_spread2) * exp(-along * DEPTH_FADE)
 				if tagged:
 					w *= inv_resist[mats[idx]]
+				if scaled:
+					w *= part_scale[parts[idx]]
 				h += gain * w * (1.0 + PREHEAT_BONUS * h)
 				if h >= 1.0:
 					melted.append(idx)

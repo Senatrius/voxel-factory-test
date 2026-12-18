@@ -25,6 +25,8 @@ const FLASHLIGHT := &"flashlight"
 const SCANNER := &"scanner"
 ## R: the next mode of the tool in hand (scanner modes, torch tips).
 const TOOL_MODE := &"tool_mode"
+## Q or middle mouse: turn the tool in hand (the torch's strip, horizontal or vertical).
+const ROTATE_TOOL := &"rotate_tool"
 ## F3: developer overlay.
 const DEBUG := &"debug"
 const CANCEL := &"ui_cancel"

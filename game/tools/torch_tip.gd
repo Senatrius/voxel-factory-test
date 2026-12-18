@@ -21,8 +21,11 @@ extends Resource
 @export_range(0.0, 8.0, 0.05) var heat_spread_voxels := 0.5
 ## Heat per beam relative to the torch's heat rate (Torch power upgrade included).
 @export_range(0.0, 4.0, 0.05) var heat_multiplier := 1.0
-## Salvageable parts (ScrapPart) don't melt: they glow while the casing around them comes off.
-@export var spare_parts := false
+## Heat on salvageable parts (ScrapPart) relative to everything else: below 1, a sweep strips
+## a casing and only scorches what is inside, but the strip is too wide to cut a part free.
+@export_range(0.0, 1.0, 0.01) var part_heat := 1.0
+## The strip can be turned between horizontal and vertical (ROTATE_TOOL).
+@export var rotatable := true
 @export var beam_color := Color(1.0, 0.35, 0.2)
 
 
