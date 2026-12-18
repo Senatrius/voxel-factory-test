@@ -1020,6 +1020,10 @@ Dictionary VoxelNative::copy_piece(const PackedByteArray &p_cells, Vector3i size
 		lo = lo.min(p);
 		hi = hi.max(p);
 	}
+	if (coarse_cell > 1 && n > 0) {
+		// On the source's block grid, so the piece's blocks line up with the source's.
+		lo = Vector3i(lo.x / coarse_cell, lo.y / coarse_cell, lo.z / coarse_cell) * coarse_cell;
+	}
 	Dictionary out;
 	out["lo"] = lo;
 	out["hi"] = hi;

@@ -167,7 +167,18 @@ func _source_grid() -> VoxelGrid:
 
 func _unpaved_grid() -> VoxelGrid:
 	_body.sync_coarse()
-	return _body.coarse if _body.coarse != null else _body.grid
+	if _body.coarse == null:
+		return _body.grid
+	var suppressed := _body.get_suppressed_blocks()
+	if suppressed.is_empty():
+		return _body.coarse
+	# Blocks given to the other side of a cut collide as empty (VoxelBody._share_blocks).
+	var grid := VoxelGrid.new(_body.coarse.size)
+	var cells := _body.coarse.cells.duplicate()
+	for k: int in suppressed:
+		cells[k] = 0
+	grid.cells = cells
+	return grid
 
 
 ## Whether collision comes from its own grid (blocks, paving), not the drawn mesh.

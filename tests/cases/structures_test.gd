@@ -159,7 +159,9 @@ func _fence() -> void:
 	check(post != fence and hinge.is_attached(), "the sawn-off post takes the gate's hinge with it")
 	if post == fence:
 		return
-	post.apply_impulse(Vector3(0.0, 0.0, post.mass * 2.0), post.global_basis * Vector3(0.06, 2.0, 0.06))
+	# Sawn through, the post stands flush on its stump (the cut blocks belong to one side, see
+	# VoxelBody._share_blocks); it used to start inside the stump's blocks and tip more easily.
+	post.apply_impulse(Vector3(0.0, 0.0, post.mass * 4.0), post.global_basis * Vector3(0.06, 2.0, 0.06))
 	await frames(240)
 	var follows := post.global_basis.y.dot(hinge.door.global_basis.y)
 	note("post fell to up %s; gate at %.0f deg, turned with the post %.3f, hinge error %.2f m" % [

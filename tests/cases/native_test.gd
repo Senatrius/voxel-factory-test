@@ -104,6 +104,7 @@ func run() -> void:
 		for idx in piece:
 			lo = lo.min(g.position_of(idx))
 			hi = hi.max(g.position_of(idx))
+		lo = (lo / 2) * 2   # on the block grid (coarse cell 2), as VoxelPieceBuild.align
 		var size := hi - lo + Vector3i.ONE
 		var cells := PackedByteArray()
 		cells.resize(size.x * size.y * size.z)

@@ -26,7 +26,7 @@ class VoxelNative : public RefCounted {
 
 public:
 	// Version of the interface below; the bridge refuses a module with another one.
-	static constexpr int API_VERSION = 1;
+	static constexpr int API_VERSION = 2;
 
 	int get_api_version() const { return API_VERSION; }
 
@@ -69,7 +69,8 @@ public:
 			const PackedByteArray &parts, int material_slots, int part_slots, int coarse_cell) const;
 
 	// VoxelPieceBuild bounds + copy: {lo, hi, cells, materials, parts, chunk_delta, coarse_delta,
-	// sum, count, material_delta, part_delta}.
+	// sum, count, material_delta, part_delta}. With coarse_cell > 1, lo is rounded down to the
+	// block grid (VoxelPieceBuild.align).
 	Dictionary copy_piece(const PackedByteArray &cells, Vector3i size, const PackedByteArray &materials,
 			const PackedByteArray &parts, const PackedInt32Array &piece, int coarse_cell, int material_slots,
 			int part_slots) const;

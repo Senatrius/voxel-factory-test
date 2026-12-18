@@ -184,6 +184,17 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   moving into a cut-off piece reads only the chunks the piece overlaps (was every hot chunk,
   up to 50 ms in GDScript), and the torch's sphere sweep stops at the ray's hit (sweeping a
   10 m flame through a pile was 1 ms a frame). `VoxelProfile` times sections of voxel work.
+- **Nothing flung by a cut** (`cut_blocks_test`, melt stress test): with collision blocks
+  (`collision_cell` > 1) a piece's grid is aligned to its source's block grid and a block cut
+  through belongs to the side with more of its voxels (both solid, they started overlapping:
+  pieces flew at up to 60 m/s, a sawn post stuck in its stump). A piece inherits at most
+  10 rad/s of its source's spin (`PIECE_MAX_SPIN`) and bodies under 200 voxels spin at most
+  20 rad/s (crumbs under the torch whirled to Jolt's 47 rad/s cap; pieces cut off them were
+  thrown at 15 m/s). A container lets go of seated items that touch an outside body while it
+  moves (`ContainerContents._release_pressing`): kinematic, they pushed what they touched,
+  which pushed the container, which carried them further in (a chest on a melting vending
+  machine reached 23 m/s). Left as designed: a fuel can set off by the torch throws small
+  pieces at up to 14 m/s (its blast's `max_speed_change`).
 - **Tools trace voxels, not collision.** Torch, grab and interact rays use
   `VoxelRaycast.cast`: a physics ray, and where it hits a voxel body, a walk through the body's
   grid (Amanatides-Woo) to the first solid voxel; a ray that meets only a body's shape (an open

@@ -58,6 +58,7 @@ func step(source: VoxelBody, deadline_usec: int) -> bool:
 		if is_slag:
 			phase = Phase.READY
 			return true
+		lo = align(lo, source)
 		_create_body(source)
 		phase = Phase.COPY
 	if phase == Phase.COPY:
@@ -147,6 +148,14 @@ func _find_bounds(grid: VoxelGrid, deadline_usec: int) -> bool:
 		hi = hi.max(p)
 	_cursor = 0
 	return true
+
+
+## A piece's grid corner on its source's block grid (collision_cell > 1), so their collision
+## blocks line up and a block cut through can be given to one side (VoxelBody._commit_piece).
+static func align(corner: Vector3i, source: VoxelBody) -> Vector3i:
+	if source.coarse == null:
+		return corner
+	return (corner / source.collision_cell) * source.collision_cell
 
 
 func _copy_native(source: VoxelBody) -> void:

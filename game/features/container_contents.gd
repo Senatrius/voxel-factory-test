@@ -42,6 +42,9 @@ extends Node
 enum Phase { SEATED, GLIDING, TAKING }
 
 ## Every container in the tree.
+## Shapes of a seated item checked against other bodies while its container moves (see
+## _release_pressing); seated items collide as one simple shape almost always.
+const PRESS_CHECK_SHAPES := 4
 const GROUP := &"containers"
 ## Seconds between looks for loose things to seat and open containers to empty.
 const CHECK_INTERVAL := 0.2
@@ -345,6 +348,8 @@ func _physics_process(delta: float) -> void:
 		_last_transform = body.global_transform
 	if moved or _animating > 0:
 		_move_items(delta, moved)
+	if moved and not _items.is_empty() and not body.freeze:
+		_release_pressing()
 	if _waking:
 		_wake_some(WAKE_PER_FRAME)
 	_timer -= delta
@@ -818,6 +823,55 @@ func _on_piece_detached(piece: VoxelBody) -> void:
 	for state: Item in _items.values():
 		if state.reach_box.intersects(box):
 			release(state.body)
+
+
+## Lets go of seated items touching a moving body that is not ours (not the container, a door,
+## another seated item, or a loose thing inside). A seated item is kinematic and carried along: pressed into, say, the
+## vending machine its chest rests on, it pushed it, which pushed the chest, which carried the
+## item further in: chest and machine sped up to 15 m/s. Only while the container moves (only
+## then are items carried into things), one shape query per item.
+func _release_pressing() -> void:
+	var exclude: Array[RID] = [body.get_rid()]
+	for hinge: HingedDoor in _doors():
+		if is_instance_valid(hinge.door):
+			exclude.append(hinge.door.get_rid())
+	for state: Item in _items.values():
+		if is_instance_valid(state.body):
+			exclude.append(state.body.get_rid())
+	var space := body.get_world_3d().direct_space_state
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.collision_mask = PhysicsLayers.WORLD
+	params.exclude = exclude
+	var pressing: Array[VoxelBody] = []
+	var inside := AABB(Vector3.ZERO, body.get_extent())
+	var to_local := body.global_transform.affine_inverse()
+	for state: Item in _items.values():
+		var item := state.body
+		if state.phase != Phase.SEATED or not is_instance_valid(item):
+			continue
+		var owners := item.get_shape_owners()
+		for i in mini(owners.size(), PRESS_CHECK_SHAPES):
+			if item.shape_owner_get_shape_count(owners[i]) == 0:
+				continue
+			params.shape = item.shape_owner_get_shape(owners[i], 0)
+			params.transform = item.global_transform * item.shape_owner_get_transform(owners[i])
+			var touches := false
+			for hit in space.intersect_shape(params, 4):
+				var other := hit.collider as RigidBody3D
+				if other == null or other.freeze:
+					continue
+				# Loose things inside are ours to seat (a radio dropped onto the others); not another
+				# container, though (a chest fallen into a melted-out vending machine).
+				var centre := other.global_transform * other.center_of_mass
+				if inside.has_point(to_local * centre) and other is VoxelBody and not _is_container(other as VoxelBody):
+					continue
+				touches = true
+				break
+			if touches:
+				pressing.append(item)
+				break
+	for item in pressing:
+		release(item)
 
 
 ## Seated items and the container (or a door hanging on it) must not touch: a kinematic item

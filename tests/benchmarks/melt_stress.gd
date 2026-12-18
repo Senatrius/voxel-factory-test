@@ -165,13 +165,13 @@ func _melt(player: Player) -> void:
 	Input.action_press(InputActions.TORCH)
 	while f < cap * 60:
 		# Aim at a random solid voxel of the current thing's biggest piece, from 4 m away.
-		if kind == "" or _kind_voxels(kind) <= CRUMBS:
+		if kind == "" or _kind_voxels(kind) <= CRUMBS or _biggest(kind) == null:
 			if kind != "":
 				item_times.append("%s %.1f" % [kind, f / 60.0 - kind_started])
 			kind = ""
 			while not queue.is_empty() and kind == "":
 				var next: String = queue.pop_front()
-				if _kind_voxels(next) > 0:
+				if _kind_voxels(next) > 0 and _biggest(next) != null:
 					kind = next
 			if kind == "":
 				break
@@ -179,8 +179,6 @@ func _melt(player: Player) -> void:
 			target = null
 		if target == null or not is_instance_valid(target) or target.solid_count == 0 or f % 6 == 0:
 			target = _biggest(kind)
-			if target == null:
-				continue
 			aim = _random_voxel(target)
 			_place_player(player, aim)
 		player.head.look_at(aim)
@@ -219,7 +217,7 @@ func _melt(player: Player) -> void:
 				spin_ups += 1
 			# Sped up (not stopped by landing), by more than gravity gives.
 			if kick > 3.0 and b.linear_velocity.length() > before.length() + 2.0:
-				print("MELT   kick: %s %d voxels, velocity changed by %.1f m/s in one frame (now %.1f, up %.1f), exact %s, frame %d" % [b.get_display_name(), b.solid_count, kick, b.linear_velocity.length(), b.linear_velocity.y, str(b.is_collision_detailed()), f])
+				print("MELT   kick: %s %d voxels, velocity changed by %.1f m/s in one frame (now %.1f, up %.1f), exact %s, frame %d; touching: %s" % [b.get_display_name(), b.solid_count, kick, b.linear_velocity.length(), b.linear_velocity.y, str(b.is_collision_detailed()), f, _touching(b)])
 			last_w[id] = b.angular_velocity
 			if b.linear_velocity.length() > 8.0 and not reported.has(b.get_instance_id()):
 				reported[b.get_instance_id()] = true
@@ -289,6 +287,19 @@ func _place_player(player: Player, aim: Vector3) -> void:
 				player.global_position = at
 				player.velocity = Vector3.ZERO
 				return
+
+
+## What overlaps b's box (grown 3 cm): name, and whether frozen (seated) or held.
+func _touching(b: VoxelBody) -> String:
+	var box := (b.global_transform * AABB(Vector3.ZERO, b.get_extent())).grow(0.03)
+	var out := []
+	for node in get_tree().get_nodes_in_group(VoxelBody.GROUP):
+		var o := node as VoxelBody
+		if o == b or not box.intersects(o.global_transform * AABB(Vector3.ZERO, o.get_extent())):
+			continue
+		var state := "frozen" if o.freeze else ("seated" if ContainerContents.is_attached(o) else "loose")
+		out.append("%s(%d, %s, %.1f m/s)" % [o.get_display_name(), o.solid_count, state, o.linear_velocity.length()])
+	return ", ".join(out.slice(0, 6))
 
 
 func _arena_bodies() -> Array[VoxelBody]:

@@ -74,8 +74,9 @@ static var min_sheet_width := 0.1
 ## many voxels (a block is solid if any voxel in it is). For lattices and mesh (chain-link,
 ## pylons): far fewer triangles and boxes, at the price of collision up to a block coarser than
 ## what is drawn. Rendering and cutting stay exact. Pieces keep their source's setting.
-## Known issue: a block cut through stays solid on both sides, so a piece and its source start
-## out overlapping by up to a block (loose shelving pieces were flung at up to 60 m/s).
+## A piece's blocks line up with its source's, and a block cut through belongs to the side
+## with more of its voxels (_share_blocks): both solid, they started out overlapping and were
+## shoved apart (loose shelving pieces were flung at up to 60 m/s).
 @export_enum("1:1", "2:2", "4:4") var collision_cell := 1
 ## Collide with small holes filled: holes up to VoxelPaver.MAX_GAP cells across in grating,
 ## perforated sheet and mesh (see VoxelPaver). For things you stand on or set things on: a
@@ -108,6 +109,13 @@ static var simple_collision_enabled := true
 const DETAIL_HOLD := 1.0
 ## Seconds a new piece collides exactly before it may go simple.
 const PIECE_DETAIL_HOLD := 1.5
+## Spin (rad/s) a new piece takes from its source at most.
+const PIECE_MAX_SPIN := 10.0
+## Bodies with fewer voxels than this spin at most SMALL_MAX_SPIN (rad/s): their tiny inertia
+## lets a contact correction (shape or mass change under the torch) whirl them up to Jolt's cap
+## in one frame.
+const SMALL_BODY_VOXELS := 200
+const SMALL_MAX_SPIN := 20.0
 
 ## Set while something moves the body by hand, such as the player's grab: turns off continuous
 ## collision detection for small bodies (see _update_continuous_cd), and collides it exactly.
@@ -162,6 +170,9 @@ var _chunk_counts := PackedInt32Array()
 ## Solid voxels per block of `coarse`, kept up to date in place (coarse.cells is synced from it:
 ## writing another object's packed array element by element would copy it every time).
 var _coarse_counts := PackedByteArray()
+## Blocks (coarse indices) left out of collision: a block cut through belongs to the side with
+## more of its voxels, so a piece and its source never start out overlapping.
+var _coarse_suppressed: Dictionary[int, bool] = {}
 ## Solid voxels per material slot and per part slot (see VoxelTags).
 var _material_counts := PackedInt32Array()
 var _part_counts := PackedInt32Array()
@@ -272,6 +283,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if solid_count < SMALL_BODY_VOXELS and not freeze and not sleeping \
+			and angular_velocity.length_squared() > SMALL_MAX_SPIN * SMALL_MAX_SPIN:
+		angular_velocity = angular_velocity.limit_length(SMALL_MAX_SPIN)
 	if _detail_until > 0 and Time.get_ticks_msec() >= _detail_until:
 		_detail_until = 0
 		_update_collision_detail()
@@ -957,6 +971,46 @@ func _announce_shape(cells: PackedInt32Array) -> void:
 
 
 ## Points coarse.cells at the current block counts (cheap: shares the array).
+## Blocks cut through (voxels on both sides) go to the side with more of them; the other leaves
+## the block out of its collision. The piece's blocks line up with ours (VoxelPieceBuild.align).
+## Both solid, piece and source started out overlapping by up to a block and were shoved
+## apart (loose shelving pieces flew off at 60 m/s), or a sawn-off post stuck in its stump.
+func _share_blocks(piece: VoxelPieceBuild) -> void:
+	var body := piece.body
+	if body == null or body.coarse == null or body.collision_cell != collision_cell:
+		return
+	var offset := piece.lo / collision_cell
+	for k: int in piece.source_coarse_delta:
+		var moved: int = piece.source_coarse_delta[k]
+		var left := _coarse_counts[k]
+		if moved <= 0 or left <= 0:
+			continue
+		var block := coarse.position_of(k)
+		if left >= moved:
+			var local := block - offset
+			if body.coarse.is_inside(local):
+				body.suppress_block(body.coarse.index_of(local))
+		else:
+			suppress_block(k)
+
+
+## Leaves block k out of collision (see _share_blocks) and rebuilds the collision there.
+func suppress_block(k: int) -> void:
+	if coarse == null or _coarse_suppressed.has(k):
+		return
+	_coarse_suppressed[k] = true
+	var ci := chunks.index_of_cell(coarse.position_of(k) * collision_cell)
+	if is_inside_tree() and _built_once:
+		queue_collision(ci)
+	else:
+		_dirty[ci] = true
+
+
+## Blocks left out of collision (read only).
+func get_suppressed_blocks() -> Dictionary[int, bool]:
+	return _coarse_suppressed
+
+
 func sync_coarse() -> void:
 	if coarse != null:
 		coarse.cells = _coarse_counts
@@ -1419,6 +1473,7 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 		# Counted per block while the piece was prepared, so this is one step per block.
 		for k: int in piece.source_coarse_delta:
 			_coarse_counts[k] -= piece.source_coarse_delta[k]
+		_share_blocks(piece)
 	_sum -= piece.sum_delta
 	solid_count -= piece.count
 	if tags != null:
@@ -1469,9 +1524,13 @@ func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 	VoxelProfile.end(&"commit.add_child", pd)
 	body.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(lo) * voxel_size)
 	if not freeze:
+		# A piece moves with its source, but not with a crumb's whirl: a small body being melted
+		# can spin up to Jolt's cap (47 rad/s) for a moment, and pieces cut off it were thrown
+		# at up to 15 m/s.
+		var spin := angular_velocity.limit_length(PIECE_MAX_SPIN)
 		var lever := body.global_transform * body.center_of_mass - global_transform * center_of_mass
-		body.linear_velocity = linear_velocity + angular_velocity.cross(lever)
-		body.angular_velocity = angular_velocity
+		body.linear_velocity = linear_velocity + spin.cross(lever)
+		body.angular_velocity = spin
 	if announce:
 		piece_detached.emit(body)
 
