@@ -1,7 +1,8 @@
 class_name SlagBeads
 extends Node3D
 ## Glowing beads of slag thrown off by the torch. They burst out of the cut, bounce and cool a
-## little, then fly to the collector (the player) and pay out when they reach it.
+## little, then fly to the collector (the player) and pay out when they reach it: money, and
+## slag (Slag autoload), one unit per metal voxel melted.
 ## All beads are simulated here and drawn with one MultiMesh.
 ##
 ## Listens to the torch's melted signal. With no torch or collector set, uses the player's.
@@ -32,6 +33,7 @@ var _pos := PackedVector3Array()
 var _vel := PackedVector3Array()
 var _age := PackedFloat32Array()
 var _value := PackedFloat32Array()
+var _units := PackedInt32Array()
 var _ground := PackedFloat32Array()
 var _multimesh: MultiMesh
 
@@ -76,16 +78,22 @@ func _connect_to_player() -> void:
 func _on_torch_melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: Vector3) -> void:
 	var value := Appraisal.cells_value(body, cells) * Upgrades.get_value(UpgradeId.SLAG_RECOVERY, slag_fraction)
 	var count := mini(cells.size(), max_beads_per_tick)
-	spawn(point, normal, count, value / count)
+	spawn(point, normal, count, value / count, Appraisal.slag_units(body, cells))
 
 
-## Throws `count` beads out of a surface at origin, worth value_each when collected.
-func spawn(origin: Vector3, normal: Vector3, count: int, value_each: float) -> void:
+## Throws `count` beads out of a surface at origin, worth value_each when collected and
+## carrying `units` of slag between them.
+func spawn(origin: Vector3, normal: Vector3, count: int, value_each: float, units := 0) -> void:
 	var ground_y := _find_ground(origin)
+	@warning_ignore("integer_division")
+	var units_each := units / maxi(count, 1)
+	var units_extra := units - units_each * maxi(count, 1)
 	for i in count:
+		var bead_units := units_each + (1 if i < units_extra else 0)
 		if _pos.size() >= max_beads:
-			# Too many in flight: pay out directly rather than lose the money.
+			# Too many in flight: pay out directly rather than lose anything.
 			Wallet.earn(value_each)
+			Slag.add(bead_units)
 			continue
 		var spray := Vector3(randf_range(-0.9, 0.9), randf_range(0.3, 1.4), randf_range(-0.9, 0.9))
 		var direction := (normal * 1.2 + spray).normalized()
@@ -93,6 +101,7 @@ func spawn(origin: Vector3, normal: Vector3, count: int, value_each: float) -> v
 		_vel.append(direction * randf_range(1.0, 3.2))
 		_age.append(randf_range(0.0, 0.1))
 		_value.append(value_each)
+		_units.append(bead_units)
 		_ground.append(ground_y)
 
 
@@ -109,6 +118,7 @@ func _step(delta: float) -> void:
 	var gravity := Vector3.DOWN * 9.8
 	var target := (collector.global_position if collector != null else Vector3.ZERO) + Vector3.UP * collect_height
 	var paid := 0.0
+	var units := 0
 	var i := 0
 	while i < _pos.size():
 		var age := _age[i] + delta
@@ -126,6 +136,7 @@ func _step(delta: float) -> void:
 			var distance := to_target.length()
 			if distance < collect_radius:
 				paid += _value[i]
+				units += _units[i]
 				_remove(i)
 				continue
 			# Steer towards the collector, harder the longer it has been flying.
@@ -139,6 +150,8 @@ func _step(delta: float) -> void:
 	if paid > 0.0:
 		Wallet.earn(paid)
 		collected.emit(paid)
+	if units > 0:
+		Slag.add(units)
 	_update_multimesh()
 
 
@@ -148,11 +161,13 @@ func _remove(i: int) -> void:
 	_vel[i] = _vel[last]
 	_age[i] = _age[last]
 	_value[i] = _value[last]
+	_units[i] = _units[last]
 	_ground[i] = _ground[last]
 	_pos.resize(last)
 	_vel.resize(last)
 	_age.resize(last)
 	_value.resize(last)
+	_units.resize(last)
 	_ground.resize(last)
 
 

@@ -104,11 +104,13 @@ func extraction(start: Vector3) -> void:
 	look(0.0, 0.0)
 	await frames(5)
 	# An AC unit on the floor ahead, its casing opened above and in front of the compressor.
+	# The compressor fills the unit's width, so the side wall next to it goes too (x 39):
+	# left in, a slight tilt on the way up wedged the compressor against it (about 1 run in 5).
 	var ac := spawn("res://data/props/ac_unit.tres", start + Vector3(-0.3, 0.0, -1.2))
 	await frames(20)
 	var opening := []
 	for y in range(17, 32):
-		for x in range(27, 38):
+		for x in range(27, 40):
 			for z in range(5, 21):
 				opening.append(Vector3i(x, y, z))
 	cut(ac, opening, 0.012)

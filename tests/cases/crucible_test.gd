@@ -8,11 +8,20 @@ func run() -> void:
 	await load_level()
 	var crucible := level.get_node("Crucible") as Crucible
 	await gone_while_queued(crucible)
+	# Let what is left of that melt away, so only the pieces below count.
+	for frame in 30 * 60:
+		if crucible.get_piece_count() == 0:
+			break
+		await frames(1)
+	await frames(40)
 	var top := crucible.global_position + Vector3(0, 1.2, 0)
-	spawn("res://data/props/steel_plate.tres", top + Vector3(-0.1, 0.3, 0), 0.5)
-	spawn("res://data/props/steel_block.tres", top)
+	var plate := spawn("res://data/props/steel_plate.tres", top + Vector3(-0.1, 0.3, 0), 0.5)
+	var block := spawn("res://data/props/steel_block.tres", top)
 	await frames(2)
+	var voxels := plate.solid_count + block.solid_count
 	var money := Wallet.money
+	var slag := Slag.amount
+	var crucible_slag := crucible.total_slag
 	# Seconds until each is gone (pieces cut off by melting share the preset, so count by preset).
 	var melted_at := {}
 	var worst := 0.0
@@ -31,6 +40,9 @@ func run() -> void:
 	check(melted_at.get("Steel block", 99.0) < 35.0, "steel block melts within 35 s")
 	await frames(40)
 	check(Wallet.money > money, "the crucible paid for what melted")
+	note("slag %d for %d voxels" % [Slag.amount - slag, voxels])
+	check(Slag.amount - slag == voxels, "one slag per steel voxel melted")
+	check(crucible.total_slag - crucible_slag == voxels, "the crucible counts the slag it made")
 
 
 ## True while any body of that name (or a piece of it) is left near the crucible.

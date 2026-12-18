@@ -1,6 +1,6 @@
 extends TestCase
 ## The real torch on a fixed steel block in front of the player: it cuts, throws slag beads,
-## and the beads pay out when they reach the player.
+## and the beads pay out (money and slag) when they reach the player.
 
 
 func run() -> void:
@@ -17,6 +17,7 @@ func run() -> void:
 	await frames(5)
 	var before := block.solid_count
 	var money := Wallet.money
+	var slag := Slag.amount
 	var most_beads := 0
 	Input.action_press(InputActions.TORCH)
 	for i in 120:
@@ -28,3 +29,5 @@ func run() -> void:
 	check(block.solid_count < before, "the torch melts voxels")
 	check(most_beads > 0, "cutting throws slag beads")
 	check(beads.get_count() == 0 and Wallet.money > money, "beads reach the player and pay")
+	note("slag %d for %d voxels" % [Slag.amount - slag, before - block.solid_count])
+	check(Slag.amount - slag == before - block.solid_count, "one slag per steel voxel the torch melted")

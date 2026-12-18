@@ -107,6 +107,18 @@ layout_mode = 2
 theme_type_variation = &"TerminalText"
 horizontal_alignment = 2
 
+[node name="SlagTitle" type="Label" parent="Margin/Column/Readings" unique_id=1781203466]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TerminalDim"
+text = "Slag made"
+
+[node name="SlagMade" type="Label" parent="Margin/Column/Readings" unique_id=1302874519]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalText"
+horizontal_alignment = 2
+
 [node name="UpgradeSeparator" type="HSeparator" parent="Margin/Column" unique_id=305216727]
 layout_mode = 2
 theme_type_variation = &"TerminalSeparator"

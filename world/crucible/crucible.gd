@@ -72,6 +72,9 @@ var _payout_timer := 0.0
 ## Everything melted here so far, and what it paid (after upgrades).
 var total_melted_kg := 0.0
 var total_earned := 0.0
+## Slag the crucible has made (units, one per metal voxel melted).
+var total_slag := 0
+var _pending_slag := 0
 ## Recent melting speed (kg/s), smoothed over a few seconds.
 var _melt_rate := 0.0
 var _melted_this_tick := 0.0
@@ -120,12 +123,17 @@ func _physics_process(delta: float) -> void:
 
 func _payout(delta: float) -> void:
 	_payout_timer += delta
-	if _payout_timer < PAYOUT_INTERVAL or _pending_value <= 0.0:
+	if _payout_timer < PAYOUT_INTERVAL or (_pending_value <= 0.0 and _pending_slag <= 0):
 		return
 	_payout_timer = 0.0
 	var spot := global_position + Vector3(randf_range(-0.2, 0.2), surface_height + 0.25, randf_range(-0.2, 0.2))
-	total_earned += Wallet.earn(_pending_value, spot)
+	if _pending_value > 0.0:
+		total_earned += Wallet.earn(_pending_value, spot)
+	if _pending_slag > 0:
+		total_slag += _pending_slag
+		Slag.add(_pending_slag, spot)
 	_pending_value = 0.0
+	_pending_slag = 0
 
 
 ## Loose voxel bodies inside the melt zone.
@@ -200,6 +208,7 @@ func _heat_some_chunks() -> void:
 		total_melted_kg += mass
 		_melted_this_tick += mass
 		_pending_value += Appraisal.cells_value(body, result.melted)
+		_pending_slag += Appraisal.slag_units(body, result.melted)
 		melted.emit(mass)
 		if body.solid_count == 0:
 			VoxelStats.melted_pieces += 1

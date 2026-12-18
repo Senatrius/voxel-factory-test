@@ -19,6 +19,8 @@ config/icon="res://icon.svg"
 
 Upgrades="*res://game/economy/upgrades.gd"
 Wallet="*res://game/economy/wallet.gd"
+Slag="*res://game/economy/slag.gd"
+GameSettings="*res://game/settings/game_settings.gd"
 PowerGrid="*res://game/power/power_grid.gd"
 
 [display]

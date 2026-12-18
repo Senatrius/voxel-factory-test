@@ -54,6 +54,22 @@ static func cells_value(body: VoxelBody, cells: PackedInt32Array) -> float:
 	return total * base
 
 
+## Slag the cells give when melted: one unit per metal voxel (a material worth something
+## melted). Plastic, glass, rubber, paper give none.
+static func slag_units(body: VoxelBody, cells: PackedInt32Array) -> int:
+	if value_per_kg(body) <= 0.0:
+		return 0
+	if not body.grid.has_tags():
+		return cells.size()
+	var multipliers := _material_multipliers(body)
+	var materials := body.grid.materials
+	var units := 0
+	for idx in cells:
+		if multipliers[materials[idx]] > 0.0:
+			units += 1
+	return units
+
+
 ## Every part the body holds a noticeable share of.
 static func parts(body: VoxelBody) -> Array[PartCondition]:
 	var out: Array[PartCondition] = []

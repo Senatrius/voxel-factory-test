@@ -31,7 +31,8 @@ native/                The voxel engine's native module (C++ GDExtension) source
                        see native/README.md. godot-cpp is a git submodule: after cloning,
                        `git submodule update --init`.
 game/                  Game rules that are not tied to one scene:
-  economy/               Wallet and Upgrades autoloads, upgrade definitions, UpgradeId.
+  economy/               Wallet, Slag and Upgrades autoloads, upgrade definitions, UpgradeId.
+  settings/              GameSettings autoload: player settings in user://settings.cfg.
   features/              PropFeature: what a prop gets when it spawns (contents, a hinged
                          door, an attached scene such as a device).
   hazards/               Hazard (heat builds pressure, then it goes off) and its kinds:
@@ -78,14 +79,26 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   part conditions, the "cut free" rule, what the parts bin pays, labels. Everything that pays
   calls `Wallet.earn(base_price)`, which applies the Scrap buyer upgrade; to show a price, use
   `Wallet.sale_price(base_price)`.
+- **Slag** (autoload `Slag`) is the build material: whole units, one per metal voxel melted
+  (`Appraisal.slag_units`: any material with a melt value; plastic, glass, rubber, wood and the
+  like give none). The torch's beads carry it to the player; the crucible adds it with each
+  payout. For now melting pays money too; that stops once slag can be spent on something.
+  `Slag.add(units)`, `spend(units)`, `collected`/`changed` signals. The HUD's `SlagCounter`
+  ticks up through every unit (any amount in about half a second), stays for the HUD counter
+  time and fades.
+- **Settings** go through `GameSettings.get_value(key)`/`set_value(key, value)`, with defaults
+  and limits in the script and a `changed` signal. There is no settings screen yet. The only
+  setting is `hud_counter_seconds`, an accessibility setting: how long HUD counters stay
+  readable (default 2.5 s).
 - **The parts bin** keeps loose things dropped in (it polls its zone each physics frame, so a
   body whose collision is rebuilt while cut in the bin isn't lost) and sells them on request:
   `sell(body)`, `sell_all()`, `contents_changed`. The crucible keeps running totals for its
-  screen (`total_melted_kg`, `total_earned`, `get_melt_rate()`, `get_piece_count()`).
+  screen (`total_melted_kg`, `total_earned`, `total_slag`, `get_melt_rate()`,
+  `get_piece_count()`).
 - **Upgrades** are data (`data/upgrades.tres`). Code reads an effect with
   `Upgrades.get_value(UpgradeId.SOMETHING, base)` and listens to `Upgrades.changed`.
 - **Signals between systems.** The torch only cuts and emits `melted(body, cells, point, normal)`;
-  `SlagBeads` turns that into money. Bodies emit `piece_detached`; the feedback layer shows the
+  `SlagBeads` turns that into money and slag. Bodies emit `piece_detached`; the feedback layer shows the
   piece's value. Systems in the gameplay layer find the player through `Player.GROUP`.
 - **Spawning.** `VoxelBodyPreset.spawn(parent, placement)` creates and places a body; a
   `ScrapPreset` then applies its `features` in order. `VoxelSpawner` (a scene marker),
