@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TorchTip" format=3 uid="uid://bt6ehjmn0du2v"]
+
+[ext_resource type="Script" uid="uid://dxito3w2yff7p" path="res://game/tools/torch_tip.gd" id="1_tip"]
+
+[resource]
+script = ExtResource("1_tip")
+display_name = "Wide nozzle"
+unlock = &"wide_nozzle"
+strip_width = 0.16
+depth_voxels = 0.5
+heat_radius_voxels = 1.5
+heat_spread_voxels = 1.0
+heat_multiplier = 0.4
+spare_parts = true

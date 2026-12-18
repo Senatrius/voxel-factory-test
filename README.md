@@ -8,15 +8,19 @@ Godot 4.8, Forward+, Jolt Physics, GDScript.
 
 Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
-further), E to use things (switches, doors, the generator), Tab scanner (R: next mode), F3
-debug overlay, Esc quit. The
+further), E to use things (switches, doors, the generator), Tab scanner, R next mode of the
+tool in hand (scanner modes, torch tips), F3 debug overlay, Esc quit. The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
 scrolls. The terminal runs on the generator (buried cable through a junction box); its own
 mains switch is behind its cabinet doors. The parts bin and the crucible each have a console
 beside them, built the same way: drop things in the bin and sell them from its screen (one at a
 time or all at once; take something back out and it drops off the list); the crucible's screen
-shows what it is melting and offers the crucible's own upgrade.
+shows what it is melting and offers the crucible's own upgrade. The fabricator (a bench with a
+print gantry beside the workshop terminal, its console to the right) builds things from slag:
+pick a blueprint on its console to see its ghost on the plate, press Build, and it prints it
+voxel by voxel, one slag each; take the finished item with E. The first blueprint is the wide
+nozzle, a torch tip that peels a wide shallow strip and leaves salvage parts whole.
 
 ## Project layout
 
@@ -32,6 +36,9 @@ native/                The voxel engine's native module (C++ GDExtension) source
                        `git submodule update --init`.
 game/                  Game rules that are not tied to one scene:
   economy/               Wallet, Slag and Upgrades autoloads, upgrade definitions, UpgradeId.
+  fabrication/           Blueprint: what the fabricator can build.
+  progression/           Unlocks autoload (things owned for good) and UnlockId.
+  tools/                 TorchTip: how the torch cuts (round flame or a strip).
   settings/              GameSettings autoload: player settings in user://settings.cfg.
   features/              PropFeature: what a prop gets when it spawns (contents, a hinged
                          door, an attached scene such as a device).
@@ -86,6 +93,31 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   `Slag.add(units)`, `spend(units)`, `collected`/`changed` signals. The HUD's `SlagCounter`
   ticks up through every unit (any amount in about half a second), stays for the HUD counter
   time and fades.
+- **Fabricator** (`world/fabricator/`, attached to `data/props/fabricator_table.tres`): a
+  PowerDevice on its table (the yard feeds it from the crucible console; its own console
+  chains off it). `Blueprint`s (`data/blueprints/`) are a voxel source + voxel size + what
+  taking the result grants (`grants`, an UnlockId; `once` = never twice). Cost = voxels, one
+  slag each, spent as each voxel goes down (`Slag.spend(1)`): no slag or no power pauses it.
+  `seconds_per_voxel` (0.2, exported on fabricator.tscn) sets the speed, so time grows with
+  size. States IDLE / PREVIEW (ghost) / BUILDING / DONE; `select(blueprint)`, `start()`,
+  `cancel()` (refunds what was spent), `take(by)`. Visuals are two MultiMeshes in build order
+  (bottom layer up, rows back and forth): the ghost (`fabricator_ghost.gdshader`, hides
+  instances below `built_count`) and the built voxels (`fabricated_voxel.gdshader`, instance
+  colour = palette colour, custom data = build time: white-hot, cooling to the colour), plus a
+  print head on a bridge riding the gantry rails. The finished item has no physics: only a
+  box on `PhysicsLayers.PICKUPS` (layer 4, nothing collides with it; the InteractTool's mask
+  includes it) with an Interactable "Take ...". `FabricatorTerminal` is its console screen.
+- **Unlocks** (autoload): `has(id)`, `grant(id)`, `revoke(id)`, `reset()`, signal `granted`. Ids
+  in `UnlockId`. The HUD announces a new torch tip.
+- **Torch tips** (`TorchTip`, `data/torch_tips/`, the torch's `tips` list): R switches to the
+  next one the player owns (`unlock`). A strip tip (`strip_width` > 0) fires `strip_rays`
+  parallel voxel rays across the view; each heats a shallow spot where it lands
+  (`depth_voxels`, `heat_radius_voxels`, `heat_multiplier` x the torch's rate), so the strip
+  follows curved surfaces; melted voxels are reported once per body per tick, and a line is
+  drawn where the beams land. `spare_parts`: salvage parts (`Appraisal.salvage_slots`) don't
+  melt, through the engine's `VoxelBody.apply_heat(..., spared_parts)`: spared voxels are held
+  at `SPARED_HEAT` (0.95), glowing. The wide nozzle: 16 cm, 9 beams, half a voxel deep, 0.5
+  heat: a layer a second on a fixed spot, about the standard flame's removal rate.
 - **Settings** go through `GameSettings.get_value(key)`/`set_value(key, value)`, with defaults
   and limits in the script and a `changed` signal. There is no settings screen yet. The only
   setting is `hud_counter_seconds`, an accessibility setting: how long HUD counters stay
@@ -300,6 +332,16 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   off) is dark glass and can't be pointed at.
 
 ## Adding things
+
+**A fabricator blueprint.** Model the item in MagicaVoxel (1 cm voxels suit small things), put
+the `.vox` in `assets/voxels/props/`, make a `Blueprint` in `data/blueprints/` (source,
+voxel_size, display_name, description, `grants` with a new `UnlockId` constant) and add it to
+the `blueprints` list on `world/fabricator/fabricator.tscn`. Its cost is its voxel count. To make
+the unlock do something, check `Unlocks.has(UnlockId.X)` where it matters (a TorchTip's
+`unlock`, for instance).
+
+**A torch tip.** A `TorchTip` resource in `data/torch_tips/` added to the torch's `tips` on
+`player/tools/torch_tool.tscn`; `unlock` empty means always available.
 
 **A new piece of junk.** Model it in MagicaVoxel with flat colours, drop the `.vox` into
 `assets/voxels/props/`, then make a `ScrapPreset` in `data/props/`: a `VoxelModelSource` with the

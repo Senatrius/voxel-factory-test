@@ -23,8 +23,8 @@ const HOLD_FURTHER := &"hold_further"
 const FLASHLIGHT := &"flashlight"
 ## Tab: take out or put away the scanner.
 const SCANNER := &"scanner"
-## R: the scanner's next mode.
-const SCANNER_MODE := &"scanner_mode"
+## R: the next mode of the tool in hand (scanner modes, torch tips).
+const TOOL_MODE := &"tool_mode"
 ## F3: developer overlay.
 const DEBUG := &"debug"
 const CANCEL := &"ui_cancel"

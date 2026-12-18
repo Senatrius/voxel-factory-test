@@ -62,6 +62,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputActions.SCANNER):
 		set_active(not active)
 		get_viewport().set_input_as_handled()
-	elif active and event.is_action_pressed(InputActions.SCANNER_MODE):
+	elif active and event.is_action_pressed(InputActions.TOOL_MODE):
 		next_mode()
 		get_viewport().set_input_as_handled()

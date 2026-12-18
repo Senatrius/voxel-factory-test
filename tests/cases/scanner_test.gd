@@ -51,7 +51,7 @@ func flow_of(name: String) -> float:
 func wires() -> void:
 	var mode := scanner.get_mode() as WireScanMode
 	var all_drawn := PowerGrid.get_wires().all(func(wire: Wire) -> bool: return mode.get_line(wire) != null)
-	check(all_drawn and PowerGrid.get_wires().size() == 7, "every cable is drawn, buried ones too")
+	check(all_drawn and PowerGrid.get_wires().size() == 9, "every cable is drawn, buried ones too (9 in the yard)")
 	await frames(20)
 	check(flow_of("CableGeneratorJunction") == 1.0 and flow_of("CableJunctionTerminal") == 1.0,
 			"power runs from the generator to the junction and on to the terminal")
@@ -78,7 +78,7 @@ func wires() -> void:
 
 
 func components() -> void:
-	await tap(InputActions.SCANNER_MODE)
+	await tap(InputActions.TOOL_MODE)
 	var mode := scanner.get_mode() as ComponentScanMode
 	check(mode != null, "R switches to Components mode")
 	if mode == null:

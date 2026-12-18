@@ -533,6 +533,55 @@ def console_post():
     return m
 
 
+def fabricator_table():
+    # The fabricator: a steel bench (top at 0.82 m) with a build plate in the middle (x 18-41,
+    # y 41, z 10-29; the Fabricator scene's origin is its top centre, voxel (30, 42, 20)), four
+    # corner posts carrying two rails along z at the top (y 70-72) for the print bridge (a scene
+    # node), a shelf low down and conduit stubs at socket height on both sides (power in left,
+    # out right).
+    m = Model(60, 74, 40)
+    frame, top, plate, grid, stripe, black, rail, conduit = (m.color(c) for c in [
+        (52, 56, 60), (96, 100, 104), (168, 172, 176), (128, 132, 136), (210, 170, 40), (24, 24, 26),
+        (200, 162, 38), (24, 24, 26)])
+    for x0 in (2, 55):
+        for z0 in (2, 35):
+            m.box(x0, 0, z0, x0 + 2, 37, z0 + 2, frame)                               # legs
+    m.box(2, 8, 2, 57, 9, 37, frame)                                                   # shelf
+    m.box(0, 38, 0, 59, 40, 39, top)                                                   # bench top
+    for x in range(0, 60):
+        m.set(x, 38, 39, stripe if (x // 3) % 2 == 0 else black)                       # front edge
+    m.box(18, 41, 10, 41, 41, 29, plate)                                               # build plate
+    for x in range(18, 42, 6): m.box(x, 41, 10, x, 41, 29, grid)
+    for z in range(10, 30, 5): m.box(18, 41, z, 41, 41, z, grid)
+    for x0 in (2, 55):
+        for z0 in (2, 35):
+            m.box(x0, 41, z0, x0 + 2, 69, z0 + 2, frame)                              # gantry posts
+        m.box(x0, 70, 2, x0 + 2, 72, 37, rail)                                         # rails
+    m.box(0, 3, 18, 1, 5, 21, conduit); m.box(58, 3, 18, 59, 5, 21, conduit)           # conduit stubs
+    return m
+
+
+def wide_nozzle():
+    # The torch's wide nozzle (1 cm), lying flat along x: brass coupling (x 0), round neck
+    # (x 1-5, hollow), then a flat fan widening from 5 to 13 across z, one voxel thick, with the
+    # dark slit along its tip (x 21).
+    m = Model(22, 7, 15)
+    steel, brass, slit = (m.color(c) for c in [(188, 190, 196), (176, 140, 60), (34, 34, 36)])
+    cy, cz = 3.5, 7.5
+    for x in range(0, 6):
+        r_out = 3.4 if x == 0 else 2.6
+        for y in range(7):
+            for z in range(15):
+                d = math.hypot(y + 0.5 - cy, z + 0.5 - cz)
+                if 1.3 <= d <= r_out: m.set(x, y, z, brass if x == 0 else steel)
+    for x in range(6, 22):
+        half = 2.5 + (x - 6) * 4.0 / 15.0
+        for z in range(15):
+            if abs(z + 0.5 - cz) <= half:
+                m.set(x, 3, z, slit if x == 21 else steel)
+    return m
+
+
 def pc_case():
     # A tower PC at 1 cm voxels. The left side panel (part, indices: panel colours) sits outside
     # the frame and slides off backwards. Inside: motherboard on the right wall with a CPU
@@ -1148,6 +1197,8 @@ fridge().save(os.path.join(out, "fridge.vox"))
 car_battery().save(os.path.join(out, "car_battery.vox"))
 microwave().save(os.path.join(out, "microwave.vox"))
 vending_machine().save(os.path.join(out, "vending_machine.vox"))
+fabricator_table().save(os.path.join(out, "fabricator_table.vox"))
+wide_nozzle().save(os.path.join(out, "wide_nozzle.vox"))
 structures = os.path.join(os.path.dirname(os.path.abspath(out)), "structures")
 pylon().save(os.path.join(structures, "pylon.vox"))
 fence_post().save(os.path.join(structures, "fence_post.vox"))

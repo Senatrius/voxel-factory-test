@@ -7,7 +7,7 @@ extends Node3D
 ## When the exact ray misses, a sphere of this radius is swept along it instead. Forgives aiming
 ## a hair off an edge, and rays slipping through seams in merged voxel collision meshes.
 @export var aim_radius := 0.03
-@export_flags_3d_physics var collision_mask := 1
+@export_flags_3d_physics var collision_mask := PhysicsLayers.WORLD | PhysicsLayers.PICKUPS
 ## Body ignored by the ray, usually the player.
 @export var ignore: CollisionObject3D
 

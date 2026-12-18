@@ -1,6 +1,9 @@
 [gd_scene format=3 uid="uid://un6ecaavipx3"]
 
 [ext_resource type="Script" uid="uid://b7lgtrs65fojg" path="res://player/tools/torch_tool.gd" id="1_kpcjf"]
+[ext_resource type="Resource" uid="uid://chbr7wiq1rhd8" path="res://data/torch_tips/standard.tres" id="2_standard"]
+[ext_resource type="Resource" uid="uid://bt6ehjmn0du2v" path="res://data/torch_tips/wide_nozzle.tres" id="3_wide"]
+[ext_resource type="Script" uid="uid://dxito3w2yff7p" path="res://game/tools/torch_tip.gd" id="4_tip_script"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5e83b"]
 shading_mode = 0
@@ -15,6 +18,7 @@ rings = 3
 
 [node name="TorchTool" type="Node3D" unique_id=1899156425]
 script = ExtResource("1_kpcjf")
+tips = Array[ExtResource("4_tip_script")]([ExtResource("2_standard"), ExtResource("3_wide")])
 
 [node name="Light" type="OmniLight3D" parent="." unique_id=1660191732]
 top_level = true
@@ -32,3 +36,6 @@ direction = Vector3(0, 1, 0)
 spread = 60.0
 initial_velocity_min = 0.8
 initial_velocity_max = 3.0
+
+[node name="Beam" type="MeshInstance3D" parent="." unique_id=640251877]
+top_level = true

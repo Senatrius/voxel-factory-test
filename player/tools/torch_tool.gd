@@ -9,10 +9,14 @@ extends Node3D
 ##
 ## The torch only cuts, and works while the GrabTool holds something. What melting is worth is up
 ## to listeners of `melted` (SlagBeads).
+##
+## Tips (`tips`, TorchTip) change how it cuts; the tool mode action (R) switches to the next one
+## the player owns. A strip tip fires a row of shallow beams instead of the round flame.
 
 ## Voxels melted this tick. cells: grid indices in body (see VoxelBody.apply_heat); point and
 ## normal: where the flame hits the surface.
 signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: Vector3)
+signal tip_changed(tip: TorchTip)
 
 ## Nothing is heated beyond this distance (meters).
 @export var max_range := 2.6
@@ -37,6 +41,8 @@ signal melted(body: VoxelBody, cells: PackedInt32Array, point: Vector3, normal: 
 ## While this points at a screen, the torch button clicks the screen instead and the torch stays
 ## off.
 @export var screen_pointer: ScreenPointer
+## Tips in switching order; the first is the default. Empty: a standard tip.
+@export var tips: Array[TorchTip] = []
 
 ## Put away (another tool is out): the torch doesn't fire.
 var holstered := false
@@ -52,14 +58,31 @@ var _range := 0.0
 var _radius := 0.0
 var _spread := 0.0
 var _shape := SphereShape3D.new()
+var _tip_index := 0
+var _beam_mesh := ImmediateMesh.new()
+var _beam_material := StandardMaterial3D.new()
+# Strip hits this frame, for the beam line: Vector3 points on the surface.
+var _strip_points := PackedVector3Array()
 
 @onready var _light: OmniLight3D = $Light
 @onready var _sparks: CPUParticles3D = $Sparks
+@onready var _beam: MeshInstance3D = $Beam
 
 
 func _ready() -> void:
+	if tips.is_empty():
+		tips.append(TorchTip.new())
 	if power_falloff == null:
 		power_falloff = _default_falloff()
+	_beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beam_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_beam_material.vertex_color_use_as_albedo = true
+	_beam_material.no_depth_test = false
+	_beam_material.disable_fog = true
+	_beam.mesh = _beam_mesh
+	_beam.material_override = _beam_material
+	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Unlocks.revoked.connect(func(_id: StringName) -> void: _keep_tip_available())
 	_shape.radius = flame_radius
 	_light.light_energy = 0.0
 	_sparks.emitting = false
@@ -67,11 +90,71 @@ func _ready() -> void:
 	Upgrades.changed.connect(_apply_upgrades)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not holstered and event.is_action_pressed(InputActions.TOOL_MODE) and next_tip():
+		get_viewport().set_input_as_handled()
+
+
+## The tip in use.
+func get_tip() -> TorchTip:
+	return tips[_tip_index]
+
+
+## Tips the player can switch to (owned or needing nothing), in order.
+func get_available_tips() -> Array[TorchTip]:
+	var out: Array[TorchTip] = []
+	for tip in tips:
+		if Unlocks.has(tip.unlock):
+			out.append(tip)
+	return out
+
+
+## Switches to the next available tip. False if there is no other.
+func next_tip() -> bool:
+	for step in range(1, tips.size()):
+		var index := (_tip_index + step) % tips.size()
+		if Unlocks.has(tips[index].unlock):
+			_set_tip(index)
+			return true
+	return false
+
+
+## Uses `tip` if it is in tips and available. False otherwise.
+func use_tip(tip: TorchTip) -> bool:
+	var index := tips.find(tip)
+	if index < 0 or not Unlocks.has(tip.unlock):
+		return false
+	_set_tip(index)
+	return true
+
+
+func _set_tip(index: int) -> void:
+	if index == _tip_index:
+		return
+	_tip_index = index
+	tip_changed.emit(get_tip())
+
+
+func _keep_tip_available() -> void:
+	if not Unlocks.has(get_tip().unlock):
+		_set_tip(0)
+
+
 func _physics_process(delta: float) -> void:
 	power = 0.0
+	_strip_points.clear()
 	var hit: Hit = null
 	var pointing := screen_pointer != null and screen_pointer.is_pointing()
-	if Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered:
+	var firing := Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered
+	if get_tip().is_strip():
+		if firing:
+			_fire_strip(delta)
+		else:
+			hint = ""
+			_update_strip_effects([])
+		return
+	_update_beam()
+	if firing:
 		var pt := VoxelProfile.begin()
 		hit = _cast()
 		VoxelProfile.end(&"torch.cast", pt)
@@ -95,6 +178,8 @@ func _physics_process(delta: float) -> void:
 		hint = "Torch: can't cut this"
 		return
 	hint = "Torch %d%%" % roundi(power * 100.0)
+	if get_available_tips().size() > 1:
+		hint += "  ·  %s" % get_tip().display_name
 	if power <= 0.0:
 		return
 	var normal := hit.normal
@@ -107,6 +192,109 @@ func _physics_process(delta: float) -> void:
 		pt = VoxelProfile.begin()
 		melted.emit(body, cells, hit.position, normal)
 		VoxelProfile.end(&"torch.melted_signal", pt)
+
+
+## A row of parallel beams across the view (TorchTip strip): each finds its own surface and
+## heats a shallow spot there, so the strip follows a curved or stepped surface. Melted voxels
+## are reported once per body per tick.
+func _fire_strip(delta: float) -> void:
+	var tip := get_tip()
+	var space := get_world_3d().direct_space_state
+	var direction := -global_basis.z
+	var right := global_basis.x
+	var exclude: Array[RID] = []
+	if ignore != null:
+		exclude.append(ignore.get_rid())
+	var count := maxi(tip.strip_rays, 2)
+	var hits: Array[Dictionary] = []
+	for i in count:
+		var from := global_position + right * ((float(i) / (count - 1) - 0.5) * tip.strip_width)
+		var pr := VoxelProfile.begin()
+		var ray := VoxelRaycast.cast(space, from, from + direction * _range, collision_mask, exclude)
+		VoxelProfile.end(&"cast.voxel_ray", pr)
+		if not ray.is_empty():
+			ray["distance"] = from.distance_to(ray.position)
+			hits.append(ray)
+	if hits.is_empty():
+		hint = "Torch: nothing in range"
+		_update_strip_effects([])
+		return
+	# Per body: melted cells, summed points and normals, beams.
+	var melted_by: Dictionary[VoxelBody, Array] = {}
+	var cuttable := false
+	var blocked := ""
+	for ray in hits:
+		var body := ray.collider as VoxelBody
+		if body == null:
+			blocked = "Torch: not cuttable"
+			continue
+		if body.indestructible:
+			blocked = "Torch: can't cut this"
+			continue
+		var beam_power := power_falloff.sample_baked(clampf(ray.distance / _range, 0.0, 1.0))
+		power = maxf(power, beam_power)
+		_strip_points.append(ray.position + ray.normal * 0.003)
+		cuttable = true
+		if beam_power <= 0.0:
+			continue
+		var spared := Appraisal.salvage_slots(body) if tip.spare_parts else PackedInt32Array()
+		var entry: Vector3 = ray.position - ray.normal * body.voxel_size * 0.5
+		var pt := VoxelProfile.begin()
+		var cells := body.apply_heat(entry, direction, body.voxel_size * tip.depth_voxels,
+				_heat_rate * tip.heat_multiplier * beam_power, delta, tip.heat_radius_voxels,
+				tip.heat_spread_voxels, spared)
+		VoxelProfile.end(&"torch.apply_heat", pt)
+		if not melted_by.has(body):
+			melted_by[body] = [PackedInt32Array(), Vector3.ZERO, Vector3.ZERO, 0]
+		var entry_data: Array = melted_by[body]
+		entry_data[0].append_array(cells)
+		entry_data[1] += ray.position
+		entry_data[2] += ray.normal
+		entry_data[3] += 1
+	if not cuttable:
+		hint = blocked
+		_update_strip_effects([])
+		return
+	hint = "Torch %d%%  ·  %s" % [roundi(power * 100.0), tip.display_name]
+	_update_strip_effects(hits)
+	for body: VoxelBody in melted_by:
+		var data: Array = melted_by[body]
+		var cells: PackedInt32Array = data[0]
+		if cells.is_empty() or not is_instance_valid(body):
+			continue
+		var pt := VoxelProfile.begin()
+		melted.emit(body, cells, data[1] / data[3], (data[2] as Vector3).normalized())
+		VoxelProfile.end(&"torch.melted_signal", pt)
+
+
+func _update_strip_effects(hits: Array) -> void:
+	var active := power > 0.0 and not _strip_points.is_empty()
+	_sparks.emitting = active
+	_update_beam()
+	if not active:
+		_light.light_energy = 0.0
+		return
+	@warning_ignore("integer_division")
+	var middle: Dictionary = hits[hits.size() / 2]
+	var normal: Vector3 = middle.normal
+	_sparks.global_position = middle.position + normal * 0.01
+	_sparks.direction = normal
+	_sparks.initial_velocity_max = lerpf(1.0, 3.0, power)
+	_light.global_position = middle.position + normal * 0.08
+	_light.light_energy = randf_range(1.2, 2.0) * power
+
+
+## The strip's bright line along the surface where its beams land (nothing for the round flame).
+func _update_beam() -> void:
+	_beam_mesh.clear_surfaces()
+	if _strip_points.size() < 2:
+		return
+	var color := get_tip().beam_color * (0.6 + 0.6 * power)
+	_beam_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for p in _strip_points:
+		_beam_mesh.surface_set_color(color)
+		_beam_mesh.surface_add_vertex(p)
+	_beam_mesh.surface_end()
 
 
 static func _default_falloff() -> Curve:

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cjooxsljdnplq"
+path="res://.godot/imported/wide_nozzle.vox-4d2030d116cd990a76d6ded92b5f2bdb.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/wide_nozzle.vox"
+dest_files=["res://.godot/imported/wide_nozzle.vox-4d2030d116cd990a76d6ded92b5f2bdb.res"]
+
+[params]
+

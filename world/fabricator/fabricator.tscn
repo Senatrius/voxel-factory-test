@@ -1,0 +1,138 @@
+[gd_scene format=3 uid="uid://ce8ckec17cvdo"]
+
+[ext_resource type="Script" uid="uid://ecuxqyphxl12" path="res://world/fabricator/fabricator.gd" id="1_fab"]
+[ext_resource type="Shader" uid="uid://dpeiuwmjy3r6t" path="res://world/fabricator/fabricator_ghost.gdshader" id="2_ghost"]
+[ext_resource type="Shader" uid="uid://ca11hkap3le37" path="res://world/fabricator/fabricated_voxel.gdshader" id="3_voxel"]
+[ext_resource type="Resource" uid="uid://bxtoxbev2hhk0" path="res://data/blueprints/wide_nozzle.tres" id="4_nozzle"]
+[ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="5_socket"]
+[ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="6_interact"]
+[ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="7_bp_script"]
+
+[sub_resource type="ShaderMaterial" id="GhostMaterial"]
+render_priority = 1
+shader = ExtResource("2_ghost")
+shader_parameter/tint = null
+shader_parameter/strength = null
+shader_parameter/edge_boost = null
+shader_parameter/scan_speed = null
+
+[sub_resource type="ShaderMaterial" id="VoxelMaterial"]
+render_priority = 0
+shader = ExtResource("3_voxel")
+shader_parameter/metallic_amount = null
+shader_parameter/roughness_amount = null
+shader_parameter/glow_strength = null
+
+[sub_resource type="StandardMaterial3D" id="BridgeMaterial"]
+albedo_color = Color(0.78, 0.62, 0.15, 1)
+metallic = 0.4
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BridgeMesh"]
+material = SubResource("BridgeMaterial")
+size = Vector3(1.14, 0.04, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="HeadMaterial"]
+albedo_color = Color(0.2, 0.21, 0.22, 1)
+metallic = 0.7
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="CarriageMesh"]
+material = SubResource("HeadMaterial")
+size = Vector3(0.09, 0.06, 0.09)
+
+[sub_resource type="CylinderMesh" id="RodMesh"]
+material = SubResource("HeadMaterial")
+top_radius = 0.008
+bottom_radius = 0.008
+height = 1.0
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="NozzleMaterial"]
+albedo_color = Color(0.72, 0.56, 0.24, 1)
+metallic = 0.8
+roughness = 0.35
+
+[sub_resource type="CylinderMesh" id="NozzleMesh"]
+material = SubResource("NozzleMaterial")
+top_radius = 0.02
+bottom_radius = 0.006
+height = 0.05
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="SparkMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.45, 1)
+
+[sub_resource type="SphereMesh" id="SparkMesh"]
+material = SubResource("SparkMaterial")
+radius = 0.003
+height = 0.006
+radial_segments = 6
+rings = 3
+
+[sub_resource type="BoxShape3D" id="PickupShape"]
+
+[node name="Fabricator" type="Node3D" unique_id=1170453321]
+script = ExtResource("1_fab")
+blueprints = Array[ExtResource("7_bp_script")]([ExtResource("4_nozzle")])
+
+[node name="Ghost" type="MultiMeshInstance3D" parent="." unique_id=1581903664]
+material_override = SubResource("GhostMaterial")
+cast_shadow = 0
+
+[node name="Voxels" type="MultiMeshInstance3D" parent="." unique_id=290541780]
+material_override = SubResource("VoxelMaterial")
+
+[node name="Bridge" type="MeshInstance3D" parent="." unique_id=1902655184]
+mesh = SubResource("BridgeMesh")
+
+[node name="Head" type="Node3D" parent="Bridge" unique_id=1310557093]
+
+[node name="Carriage" type="MeshInstance3D" parent="Bridge/Head" unique_id=1764002313]
+mesh = SubResource("CarriageMesh")
+
+[node name="Rod" type="MeshInstance3D" parent="Bridge/Head" unique_id=1007118874]
+mesh = SubResource("RodMesh")
+
+[node name="Nozzle" type="MeshInstance3D" parent="Bridge/Head" unique_id=372140998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+mesh = SubResource("NozzleMesh")
+
+[node name="Sparks" type="CPUParticles3D" parent="Bridge/Head" unique_id=1393102507]
+emitting = false
+amount = 24
+lifetime = 0.35
+mesh = SubResource("SparkMesh")
+direction = Vector3(0, 1, 0)
+spread = 80.0
+gravity = Vector3(0, -6, 0)
+initial_velocity_min = 0.3
+initial_velocity_max = 1.2
+
+[node name="Light" type="OmniLight3D" parent="Bridge/Head" unique_id=1946215108]
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 0.0
+omni_range = 0.8
+
+[node name="Pickup" type="StaticBody3D" parent="." unique_id=1457780036]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Pickup" unique_id=1218305913]
+shape = SubResource("PickupShape")
+disabled = true
+
+[node name="Take" type="Node3D" parent="Pickup" unique_id=607283311]
+script = ExtResource("6_interact")
+prompt = "Take"
+
+[node name="SocketIn" type="Marker3D" parent="." unique_id=1823407157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -0.75, 0)
+script = ExtResource("5_socket")
+
+[node name="SocketOut" type="Marker3D" parent="." unique_id=1003550982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -0.75, 0)
+script = ExtResource("5_socket")

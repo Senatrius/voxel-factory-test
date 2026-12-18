@@ -8,26 +8,34 @@ extends CanvasLayer
 ## Seconds the "+$" line stays after the last income, and how long it fades.
 const GAIN_HOLD := 1.6
 const GAIN_FADE := 0.5
+## Seconds a notice (a new torch tip) stays, and how long it fades.
+const NOTICE_HOLD := 5.0
+const NOTICE_FADE := 0.6
 
 var _player: Player
 var _recent := 0.0
 var _recent_timer := 0.0
+var _notice_timer := 0.0
 
 @onready var _gain: Label = %Gain
 @onready var _crosshair: Label = %Crosshair
 @onready var _target: Label = %Target
 @onready var _hint: Label = %Hint
 @onready var _scanner: Label = %Scanner
+@onready var _notice: Label = %Notice
 
 
 func _ready() -> void:
 	Wallet.earned.connect(_on_earned)
+	Unlocks.granted.connect(_on_unlocked)
+	_notice.text = ""
 
 
 func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	_update_gain(delta)
+	_update_notice(delta)
 	var pointing := _player != null and _player.pointer.is_pointing()
 	_crosshair.visible = not pointing
 	_target.text = "" if pointing else _describe_target()
@@ -46,6 +54,35 @@ func _update_scanner() -> void:
 func _on_earned(amount: float, _world_position: Vector3) -> void:
 	_recent += amount
 	_recent_timer = GAIN_HOLD
+
+
+## A line at the top for a moment: "New torch tip: Wide nozzle  ·  R switches tips".
+func show_notice(text: String) -> void:
+	_notice.text = text
+	_notice_timer = NOTICE_HOLD
+	_notice.modulate.a = 1.0
+
+
+func get_notice() -> String:
+	return _notice.text if _notice_timer > 0.0 else ""
+
+
+func _on_unlocked(id: StringName) -> void:
+	if _player == null:
+		return
+	for tip in _player.torch.tips:
+		if tip.unlock == id:
+			show_notice("New torch tip: %s  ·  R switches tips" % tip.display_name)
+			return
+
+
+func _update_notice(delta: float) -> void:
+	if _notice_timer <= 0.0:
+		return
+	_notice_timer -= delta
+	_notice.modulate.a = clampf(_notice_timer / NOTICE_FADE, 0.0, 1.0)
+	if _notice_timer <= 0.0:
+		_notice.text = ""
 
 
 func _update_gain(delta: float) -> void:

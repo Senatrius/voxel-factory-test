@@ -70,6 +70,17 @@ static func slag_units(body: VoxelBody, cells: PackedInt32Array) -> int:
 	return units
 
 
+## Part slots of the body that are salvage (ScrapPart): what careful tools leave intact.
+static func salvage_slots(body: VoxelBody) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if body.tags == null:
+		return out
+	for slot in range(1, body.tags.parts.size()):
+		if body.tags.parts[slot] is ScrapPart:
+			out.append(slot)
+	return out
+
+
 ## Every part the body holds a noticeable share of.
 static func parts(body: VoxelBody) -> Array[PartCondition]:
 	var out: Array[PartCondition] = []

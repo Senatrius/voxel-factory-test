@@ -116,6 +116,8 @@ const PIECE_MAX_SPIN := 10.0
 ## in one frame.
 const SMALL_BODY_VOXELS := 200
 const SMALL_MAX_SPIN := 20.0
+## Heat a spared voxel is held at instead of melting (see apply_heat): glowing, not gone.
+const SPARED_HEAT := 0.95
 
 ## Set while something moves the body by hand, such as the player's grab: turns off continuous
 ## collision detection for small bodies (see _update_continuous_cd), and collides it exactly.
@@ -353,8 +355,10 @@ func carve_sphere(world_center: Vector3, radius: float) -> int:
 ## second (1 = melting); heat_resistance divides it. radius and spread are in voxels.
 ## Voxels that reach melting point are removed. Returns their grid indices; grid.materials and
 ## grid.parts still describe them.
+## spared_parts: part slots (grid.parts values) that never melt here: they heat up and glow but
+## stay just below melting point (SPARED_HEAT), so a gentle tool can strip what surrounds them.
 func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, gain_per_second: float,
-		delta: float, radius := 2.0, spread := 1.0) -> PackedInt32Array:
+		delta: float, radius := 2.0, spread := 1.0, spared_parts := PackedInt32Array()) -> PackedInt32Array:
 	if grid == null or indestructible or gain_per_second <= 0.0:
 		return PackedInt32Array()
 	editing.emit()
@@ -365,6 +369,8 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 	var melted := heat.add_heat(start, direction, depth / voxel_size, radius, spread,
 			gain_per_second * delta / heat_resistance)
 	VoxelProfile.end(&"heat.add", pt)
+	if not spared_parts.is_empty() and not melted.is_empty():
+		melted = _spare(melted, spared_parts)
 	pt = VoxelProfile.begin()
 	heat.flush()
 	VoxelProfile.end(&"heat.flush", pt)
@@ -372,6 +378,26 @@ func apply_heat(world_point: Vector3, world_direction: Vector3, depth: float, ga
 	if not melted.is_empty():
 		_remove_cells(melted, t0, true)
 	return melted
+
+
+## Keeps the voxels of the spared part slots out of `melted`: they stay at SPARED_HEAT.
+func _spare(melted: PackedInt32Array, spared_parts: PackedInt32Array) -> PackedInt32Array:
+	if not grid.has_tags():
+		return melted
+	var spared := PackedByteArray()
+	spared.resize(256)
+	for slot in spared_parts:
+		if slot >= 0 and slot < 256:
+			spared[slot] = 1
+	var parts := grid.parts
+	var kept := PackedInt32Array()
+	var now := VoxelHeatField.now()
+	for idx in melted:
+		if spared[parts[idx]] == 1:
+			heat.set_raw(grid.position_of(idx), SPARED_HEAT, now)
+		else:
+			kept.append(idx)
+	return kept
 
 
 ## Heats every voxel within radius (meters) of a world point: `amount` at the center, fading to
