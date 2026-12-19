@@ -22,6 +22,8 @@ signal strip_turned(vertical: bool)
 
 ## Seconds the strip takes to turn a quarter.
 const STRIP_TURN_TIME := 0.12
+## Longest stretch of heating done in one go (seconds; see _physics_process).
+const MAX_HEAT_STEP := 0.1
 
 ## Nothing is heated beyond this distance (meters).
 @export var max_range := 2.6
@@ -73,6 +75,10 @@ var _strip_vertical := false
 var _strip_angle := 0.0
 # Part heat arrays for apply_heat, per tags (bodies of one preset share them) and part_heat.
 var _part_heat_cache: Dictionary[Vector2i, PackedFloat32Array] = {}
+# Heating is done once per rendered frame: physics steps the engine runs to catch up after a
+# slow frame add their time here, for the next frame's heating.
+var _heated_frame := -1
+var _owed_delta := 0.0
 
 @onready var _light: OmniLight3D = $Light
 @onready var _sparks: CPUParticles3D = $Sparks
@@ -175,6 +181,16 @@ func _keep_tip_available() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# After a slow frame the engine runs several physics steps in a row to catch up; heating (and
+	# the rebuilds it causes) in each would make that frame slower still. So heat once per
+	# rendered frame, with the time of the steps in between: the same heat, a fraction of the work.
+	var frame := Engine.get_process_frames()
+	if frame == _heated_frame:
+		_owed_delta += delta
+		return
+	_heated_frame = frame
+	delta = minf(delta + _owed_delta, MAX_HEAT_STEP)
+	_owed_delta = 0.0
 	power = 0.0
 	_strip_points.clear()
 	var target_angle := PI * 0.5 if _strip_vertical else 0.0
@@ -255,24 +271,37 @@ func _fire_strip(delta: float) -> void:
 		hint = "Torch: nothing in range"
 		_update_strip_effects([])
 		return
-	# Per body: melted cells, summed points and normals, beams.
+	# Per body: melted cells, summed points and normals, beams. Each body's beams are one group of
+	# edits, so the body is rebuilt once a tick, not once a beam.
 	var melted_by: Dictionary[VoxelBody, Array] = {}
 	var cuttable := false
 	var blocked := ""
+	# The beam line goes through the hits in strip order; heating goes body by body.
 	for ray in hits:
 		var body := ray.collider as VoxelBody
 		if body == null:
 			blocked = "Torch: not cuttable"
-			continue
-		if body.indestructible:
+		elif body.indestructible:
 			blocked = "Torch: can't cut this"
+		else:
+			_strip_points.append(ray.position + ray.normal * 0.003)
+			cuttable = true
+	var by_body := hits.duplicate()
+	by_body.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.collider.get_instance_id() < b.collider.get_instance_id())
+	var editing: VoxelBody = null
+	for ray: Dictionary in by_body:
+		var body := ray.collider as VoxelBody
+		if body == null or body.indestructible:
 			continue
 		var beam_power := power_falloff.sample_baked(clampf(ray.distance / _range, 0.0, 1.0))
 		power = maxf(power, beam_power)
-		_strip_points.append(ray.position + ray.normal * 0.003)
-		cuttable = true
 		if beam_power <= 0.0:
 			continue
+		if body != editing:
+			if editing != null and is_instance_valid(editing):
+				editing.end_edits()
+			editing = body
+			body.begin_edits()
 		var entry: Vector3 = ray.position - ray.normal * body.voxel_size * 0.5
 		var pt := VoxelProfile.begin()
 		var cells := body.apply_heat(entry, direction, body.voxel_size * tip.depth_voxels,
@@ -286,6 +315,8 @@ func _fire_strip(delta: float) -> void:
 		entry_data[1] += ray.position
 		entry_data[2] += ray.normal
 		entry_data[3] += 1
+	if editing != null and is_instance_valid(editing):
+		editing.end_edits()
 	if not cuttable:
 		hint = blocked
 		_update_strip_effects([])

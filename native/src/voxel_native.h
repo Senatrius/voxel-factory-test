@@ -26,7 +26,7 @@ class VoxelNative : public RefCounted {
 
 public:
 	// Version of the interface below; the bridge refuses a module with another one.
-	static constexpr int API_VERSION = 3;
+	static constexpr int API_VERSION = 4;
 
 	int get_api_version() const { return API_VERSION; }
 
@@ -49,6 +49,9 @@ public:
 	// returns [melted, submerged count, submerged sum, touched, peak].
 	// parts + part_scale (one multiplier per part slot, empty = none): heat on a voxel of part
 	// slot s is scaled by part_scale[s] (a gentle tool heats salvage less).
+	// First solid cell along the segment a -> b (grid units), as VoxelRaycast.trace_grid:
+	// [t (0..1), cell, normal], or empty.
+	Array trace_grid(const PackedByteArray &cells, Vector3i size, Vector3 a, Vector3 b) const;
 	Array heat_capsule(const PackedByteArray &cells, Vector3i size, const PackedByteArray &materials,
 			const PackedFloat32Array &inv_resist, Dictionary data, Vector3 start, Vector3 direction, double depth,
 			double radius, double spread, double gain, double t, double cool, const PackedByteArray &parts,

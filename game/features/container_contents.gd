@@ -48,6 +48,10 @@ const PRESS_CHECK_SHAPES := 4
 const GROUP := &"containers"
 ## Seconds between looks for loose things to seat and open containers to empty.
 const CHECK_INTERVAL := 0.2
+## Seconds after the container was last cut before loose things are seated again: seating
+## re-measures the shelves over everything the cuts changed (12 ms once, on a vending machine
+## torn up by the wide nozzle), and nothing should settle into something being torched anyway.
+const SEAT_AFTER_EDIT := 1.0
 ## A container counts as still below these speeds (m/s, rad/s); so does a thing that may be
 ## held where it rests.
 const STILL_SPEED := 0.15
@@ -125,6 +129,7 @@ var _surfaces: Array[ContainerSurface] = []
 var _changed_lo := Vector3i.MAX
 var _changed_hi := Vector3i.MIN
 var _timer := 0.0
+var _last_edit := -INF
 var _door_lost := false
 var _animating := 0
 var _last_transform := Transform3D.IDENTITY
@@ -346,10 +351,14 @@ func _physics_process(delta: float) -> void:
 	var moved := body.global_transform != _last_transform
 	if moved:
 		_last_transform = body.global_transform
+	var pt := VoxelProfile.begin()
 	if moved or _animating > 0:
 		_move_items(delta, moved)
+	VoxelProfile.end(&"contents.move", pt)
+	pt = VoxelProfile.begin()
 	if moved and not _items.is_empty() and not body.freeze:
 		_release_pressing()
+	VoxelProfile.end(&"contents.pressing", pt)
 	if _waking:
 		_wake_some(WAKE_PER_FRAME)
 	_timer -= delta
@@ -365,14 +374,19 @@ func _physics_process(delta: float) -> void:
 		_sleep()
 	if not is_closed() and not _records.is_empty() and get_tilt() > SPILL_TILT:
 		wake_all()
+	pt = VoxelProfile.begin()
 	if not _items.is_empty():
 		_ignore_doors()
 		if not is_closed():
 			_spill()
-	if _awake and still:
+	VoxelProfile.end(&"contents.spill", pt)
+	pt = VoxelProfile.begin()
+	var being_cut := Time.get_ticks_msec() / 1000.0 - _last_edit < SEAT_AFTER_EDIT
+	if _awake and still and not being_cut:
 		_seat_loose()
 	else:
 		_slow.clear()
+	VoxelProfile.end(&"contents.seat", pt)
 
 
 ## Wakes when the player comes near, sleeps when they are far (see WAKE_DISTANCE).
@@ -788,6 +802,12 @@ func _relative(item: Node3D) -> Transform3D:
 
 ## Voxels cut away near an item let it go (it may fall out of the hole).
 func _on_voxels_removed(cells: PackedInt32Array) -> void:
+	var pt := VoxelProfile.begin()
+	_release_near_removed(cells)
+	VoxelProfile.end(&"contents.removed", pt)
+
+
+func _release_near_removed(cells: PackedInt32Array) -> void:
 	if not _records.is_empty():
 		wake_all()
 	if _items.is_empty():
@@ -810,6 +830,7 @@ func _on_voxels_removed(cells: PackedInt32Array) -> void:
 
 
 func _on_shape_changed(lo: Vector3i, hi: Vector3i) -> void:
+	_last_edit = Time.get_ticks_msec() / 1000.0
 	if not _surfaces.is_empty():
 		_changed_lo = _changed_lo.min(lo)
 		_changed_hi = _changed_hi.max(hi)

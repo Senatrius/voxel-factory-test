@@ -104,6 +104,7 @@ void VoxelNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pave_all", "cells", "size", "max_gap"), &VoxelNative::pave_all);
 	ClassDB::bind_method(D_METHOD("pave_region", "cells", "size", "out", "lo", "hi", "max_gap"), &VoxelNative::pave_region);
 	ClassDB::bind_method(D_METHOD("split", "cells", "size", "seeds", "anchor_mode", "pins"), &VoxelNative::split);
+	ClassDB::bind_method(D_METHOD("trace_grid", "cells", "size", "a", "b"), &VoxelNative::trace_grid);
 	ClassDB::bind_method(D_METHOD("heat_capsule", "cells", "size", "materials", "inv_resist", "data", "start",
 								 "direction", "depth", "radius", "spread", "gain", "t", "cool", "parts", "part_scale"),
 			&VoxelNative::heat_capsule);
@@ -613,6 +614,93 @@ Array VoxelNative::split(const PackedByteArray &p_cells, Vector3i size, const Pa
 }
 
 // --- Heat ----------------------------------------------------------------------------------
+
+Array VoxelNative::trace_grid(const PackedByteArray &p_cells, Vector3i size, Vector3 a, Vector3 b) const {
+	Array out;
+	const uint8_t *cells = p_cells.ptr();
+	// Mirrors the GDScript version's precision: its Vector3s are 32-bit, its floats 64-bit.
+	const Vector3 dv = b - a;
+	const double d[3] = { (double)dv.x, (double)dv.y, (double)dv.z };
+	const double pa[3] = { (double)a.x, (double)a.y, (double)a.z };
+	const int sz[3] = { size.x, size.y, size.z };
+	double t_enter = 0.0, t_exit = 1.0;
+	int enter_axis = -1;
+	for (int axis = 0; axis < 3; axis++) {
+		if (std::abs(d[axis]) < 1e-12) {
+			if (pa[axis] < 0.0 || pa[axis] >= (double)sz[axis]) {
+				return out;
+			}
+			continue;
+		}
+		double t0 = (0.0 - pa[axis]) / d[axis];
+		double t1 = ((double)sz[axis] - pa[axis]) / d[axis];
+		if (t0 > t1) {
+			std::swap(t0, t1);
+		}
+		if (t0 > t_enter) {
+			t_enter = t0;
+			enter_axis = axis;
+		}
+		t_exit = std::min(t_exit, t1);
+		if (t_enter > t_exit) {
+			return out;
+		}
+	}
+	float p[3];
+	int cell[3], step[3];
+	float t_max[3], t_delta[3];
+	const Vector3 pv = a + dv * (real_t)t_enter;
+	for (int axis = 0; axis < 3; axis++) {
+		p[axis] = (float)pv[axis];
+		cell[axis] = std::clamp((int)std::floor(p[axis]), 0, sz[axis] - 1);
+		step[axis] = 0;
+		t_max[axis] = INFINITY;
+		t_delta[axis] = INFINITY;
+		if (d[axis] > 0.0) {
+			step[axis] = 1;
+			t_delta[axis] = (float)(1.0 / d[axis]);
+			t_max[axis] = (float)(t_enter + ((double)(cell[axis] + 1) - (double)p[axis]) / d[axis]);
+		} else if (d[axis] < 0.0) {
+			step[axis] = -1;
+			t_delta[axis] = (float)(-1.0 / d[axis]);
+			t_max[axis] = (float)(t_enter + ((double)cell[axis] - (double)p[axis]) / d[axis]);
+		}
+	}
+	const int stride_y = sz[0], stride_z = sz[0] * sz[1];
+	double t = t_enter;
+	int axis = enter_axis;
+	while (true) {
+		if (cells[cell[0] + cell[1] * stride_y + cell[2] * stride_z] != 0) {
+			Vector3 normal;
+			if (axis >= 0) {
+				normal[axis] = step[axis] != 0 ? -(real_t)step[axis] : -(real_t)(d[axis] > 0.0 ? 1.0 : (d[axis] < 0.0 ? -1.0 : 0.0));
+			} else {
+				normal = -Vector3((real_t)d[0], (real_t)d[1], (real_t)d[2]).normalized();
+			}
+			out.push_back(t);
+			out.push_back(Vector3i(cell[0], cell[1], cell[2]));
+			out.push_back(normal);
+			return out;
+		}
+		if (t_max[0] <= t_max[1] && t_max[0] <= t_max[2]) {
+			axis = 0;
+		} else if (t_max[1] <= t_max[2]) {
+			axis = 1;
+		} else {
+			axis = 2;
+		}
+		t = (double)t_max[axis];
+		if (t > t_exit) {
+			return out;
+		}
+		cell[axis] += step[axis];
+		if (cell[axis] < 0 || cell[axis] >= sz[axis]) {
+			return out;
+		}
+		t_max[axis] += t_delta[axis];
+	}
+}
+
 
 Array VoxelNative::heat_capsule(const PackedByteArray &p_cells, Vector3i size, const PackedByteArray &p_materials,
 		const PackedFloat32Array &inv_resist, Dictionary data, Vector3 start, Vector3 direction, double depth,

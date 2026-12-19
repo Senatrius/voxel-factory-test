@@ -124,8 +124,8 @@ operations per edit is what costs time, not the number of voxels (`VoxelBodyColl
 
 1. An edit removes voxels and rebuilds the touched chunks.
 2. The cells next to the removal are queued as seeds for a split check.
-3. Background work (search, then piece preparation) runs within `VoxelBudget` each physics
-   frame. Small offcuts usually finish inside the edit call; half a container takes a few
+3. Background work (search, then piece preparation) runs within `VoxelBudget` each rendered
+   frame (physics steps run to catch up after a slow frame share it). Small offcuts usually finish inside the edit call; half a container takes a few
    frames, during which it simply stays put.
 4. The hand-over moves the prepared piece into the tree and clears its cells from the source.
    Source chunks along the cut were meshed ahead of time, so this step is cheap.
@@ -139,9 +139,13 @@ bookkeeping against the grid (used by the tests).
 
 Native module: `VoxelNativeBridge.get_native()` is the C++ `VoxelNative` object when
 `voxel/native/voxel_native.gdextension` loaded (source in `res://native`), else null. The
-mesher, box builder, paver, splitter, heat field, piece build and cell counting call it first
+mesher, box builder, paver, splitter, heat field, piece build, cell counting and the voxel ray
+walk call it first
 and fall back to their GDScript, which stays the reference (`tests/cases/native_test.gd`).
 `VoxelProfile` (off by default) sums time per named section of voxel work, for benchmarks.
+
+Several edits on one body in a tick (a strip of flames): `begin_edits()` ... `end_edits()`
+around them, and the chunk rebuilds, split work and mass update run once for the lot.
 
 Also on `VoxelBody`: the `voxels_removed(cells)` signal after every removal (cut, melt, blast);
 `collision_detail` / `request_detailed_collision(seconds)` / `is_collision_detailed()` (moving

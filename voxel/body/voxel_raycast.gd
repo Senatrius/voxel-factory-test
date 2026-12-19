@@ -56,6 +56,12 @@ static func cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, m
 ## normal (the face entered, local)}. Empty when the segment meets no solid cell.
 ## Amanatides & Woo's traversal: one step per cell crossed.
 static func trace_grid(grid: VoxelGrid, a: Vector3, b: Vector3) -> Dictionary:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		var hit: Array = native.trace_grid(grid.cells, grid.size, a, b)
+		if hit.is_empty():
+			return {}
+		return {"t": hit[0], "cell": hit[1], "normal": hit[2]}
 	var d := b - a
 	var size := Vector3(grid.size)
 	# Clip to the grid's box (slab method), noting the axis the segment enters through.

@@ -202,6 +202,11 @@ var _collision_cached := false
 var _splitter := VoxelSplitter.new()
 ## Cells next to removals that still need a split check.
 var _pending_seeds := PackedInt32Array()
+# begin_edits()/end_edits(): nesting depth, whether a removal is waiting for the rebuild, and when
+# the first of them started (for VoxelStats).
+var _edit_depth := 0
+var _edits_pending := false
+var _edits_t0 := 0
 ## Pieces being prepared, handed over one at a time in order.
 var _preparing: Array[VoxelPieceBuild] = []
 ## Cells removed while pieces were being prepared; the hand-over uses it to fix up the copies.
@@ -908,6 +913,17 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 	if not _preparing.is_empty():
 		_removed_log.append_array(removed)
 	_pending_seeds.append_array(_solid_neighbours(removed))
+	if immediate and _edit_depth > 0:
+		# Inside begin_edits(): end_edits() rebuilds once for all of them.
+		_edits_pending = true
+		if _edits_t0 == 0:
+			_edits_t0 = t0
+		pt = VoxelProfile.begin()
+		carved.emit(removed.size())
+		voxels_removed.emit(removed)
+		_announce_shape(removed)
+		VoxelProfile.end(&"remove.signals", pt)
+		return
 	if immediate:
 		var t1 := Time.get_ticks_usec()
 		var timings := _rebuild_dirty_chunks(true)
@@ -930,6 +946,32 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 	voxels_removed.emit(removed)
 	_announce_shape(removed)
 	VoxelProfile.end(&"remove.signals", pt)
+	_after_shrink()
+
+
+## Starts a group of edits (several flames on one body in one tick): removals inside it do
+## their bookkeeping and signals at once, but the chunk rebuilds, split work and mass update
+## wait for end_edits(), so they run once for the lot. Calls nest.
+func begin_edits() -> void:
+	_edit_depth += 1
+
+
+## Ends a group of edits (see begin_edits): rebuilds what they changed, once.
+func end_edits() -> void:
+	_edit_depth = maxi(0, _edit_depth - 1)
+	if _edit_depth > 0 or not _edits_pending:
+		return
+	_edits_pending = false
+	var t0 := _edits_t0
+	_edits_t0 = 0
+	var t1 := Time.get_ticks_usec()
+	var timings := _rebuild_dirty_chunks(true)
+	var t2 := Time.get_ticks_usec()
+	VoxelProfile.end(&"remove.rebuild", t1 if VoxelProfile.enabled else 0)
+	var pt := VoxelProfile.begin()
+	_process_split_work()
+	VoxelProfile.end(&"split", pt)
+	VoxelStats.record_edit(t1 - t0, Time.get_ticks_usec() - t2, timings.x, timings.y, timings.z, 0)
 	_after_shrink()
 
 

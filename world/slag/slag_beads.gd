@@ -105,9 +105,11 @@ func spawn(origin: Vector3, normal: Vector3, count: int, value_each: float, unit
 		_ground.append(ground_y)
 
 
-func _physics_process(delta: float) -> void:
+# Beads are only drawn (no physics), so they move once per rendered frame: smooth on any refresh
+# rate, and not several times a frame when the physics catches up after a slow one.
+func _process(delta: float) -> void:
 	var pt := VoxelProfile.begin()
-	_step(delta)
+	_step(minf(delta, 0.05))
 	VoxelProfile.end(&"slag", pt)
 
 

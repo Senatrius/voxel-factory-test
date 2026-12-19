@@ -507,6 +507,11 @@ static func _slab_outline(points: PackedVector3Array, lo: Vector3, hi: Vector3) 
 func begin_batch(chunk_count: int, force := false) -> bool:
 	if not force and chunk_count < (BATCH_MIN_CHUNKS if _body.freeze else 1):
 		return false
+	# A moving body on its simple shape keeps its boxes out of the space: rebuilding them changes
+	# nothing there (the simple shape is updated in place), so stepping out would only cost a
+	# re-add.
+	if not force and not _body.freeze and not _detailed:
+		return false
 	return _step_out()
 
 
@@ -540,7 +545,9 @@ func _step_in() -> void:
 		return
 	_outside = false
 	var rid := _body.get_rid()
+	var pt := VoxelProfile.begin()
 	PhysicsServer3D.body_set_space(rid, _return_space)
+	VoxelProfile.end(&"collision.step_in", pt)
 	if _body.freeze:
 		return
 	if _return_sleeping:

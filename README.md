@@ -246,7 +246,8 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   stays asleep if it was.
 - **Native module.** The voxel engine's hot paths run in C++ (GDExtension, `native/`):
   chunk meshing, collision boxes, paving, the split search, heat (flame, sphere, bath, heat
-  moving into cut-off pieces), piece copies, cell counting. `VoxelNativeBridge` picks it when
+  moving into cut-off pieces), piece copies, cell counting, the voxel ray walk
+  (`VoxelRaycast.trace_grid`; API 4). `VoxelNativeBridge` picks it when
   it is loaded; every function keeps its GDScript version as the reference and the fallback
   (macOS has no library yet; `VOXEL_NATIVE=0` runs GDScript). `native_test` checks the two
   agree. Libraries for Linux and Windows x86_64 are committed in `voxel/native/bin/`.
@@ -263,6 +264,19 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   moving into a cut-off piece reads only the chunks the piece overlaps (was every hot chunk,
   up to 50 ms in GDScript), and the torch's sphere sweep stops at the ray's hit (sweeping a
   10 m flame through a pile was 1 ms a frame). `VoxelProfile` times sections of voxel work.
+- **Strip stress test** (`tests/benchmarks/strip_stress.tscn`): the fully upgraded wide nozzle
+  swept over a fully stocked vending machine for 10 s (glass, lanes, 30 cans woken and cut);
+  `CATCHUP=4` runs 4 physics steps per frame, as a slow PC does when it catches up. Native,
+  per frame with 4 steps: average 11.25 -> 4.87 ms, p95 20.5 -> 7.7, worst 27.4 -> 11.1,
+  frames over 16.7 ms 119 -> 0 of 600. From: (1) the strip's beams on one body are one group
+  of edits (`VoxelBody.begin_edits()` / `end_edits()`: bookkeeping and signals per removal,
+  rebuild, split and mass once); (2) the torch heats once per rendered frame, physics steps in
+  between add their time to the next heating (`MAX_HEAT_STEP` 0.1 s); (3) `VoxelBudget` is per
+  rendered frame, so catch-up steps share 4 ms instead of each taking 4; (4) a moving body on
+  its simple shape isn't taken out of the physics space for box rebuilds (they don't touch
+  it); (5) containers don't seat loose things until they haven't been cut for 1 s
+  (`SEAT_AFTER_EDIT`; the shelves were re-measured mid-cut, 12 ms once); (6) slag beads move
+  in `_process` (drawn only); (7) the ray walk in C++.
 - **Nothing flung by a cut** (`cut_blocks_test`, melt stress test): with collision blocks
   (`collision_cell` > 1) a piece's grid is aligned to its source's block grid and a block cut
   through belongs to the side with more of its voxels (both solid, they started overlapping:

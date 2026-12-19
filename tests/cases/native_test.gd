@@ -22,6 +22,24 @@ func run() -> void:
 	for i in 3:
 		grids.append(_random_grid(Vector3i(37, 21, 29), 0.35 + i * 0.2))
 
+	# Rays through the voxels (VoxelRaycast.trace_grid): from outside, from inside, grazing.
+	var traces_same := true
+	var traced_hits := 0
+	for g in grids:
+		var size := Vector3(g.size)
+		for k in 400:
+			var a := Vector3(randf_range(-0.3, 1.3) * size.x, randf_range(-0.3, 1.3) * size.y, randf_range(-0.3, 1.3) * size.z)
+			var b := Vector3(randf_range(-0.3, 1.3) * size.x, randf_range(-0.3, 1.3) * size.y, randf_range(-0.3, 1.3) * size.z)
+			if k % 7 == 0:
+				b.y = a.y
+			var r := _both(func() -> Variant: return VoxelRaycast.trace_grid(g, a, b))
+			if r[0] != r[1]:
+				traces_same = false
+			if not (r[0] as Dictionary).is_empty():
+				traced_hits += 1
+	note("%d of %d rays hit a voxel" % [traced_hits, grids.size() * 400])
+	check(traces_same and traced_hits > 100, "grid ray walks are the same")
+
 	var meshes_same := true
 	var boxes_same := true
 	for g in grids:
