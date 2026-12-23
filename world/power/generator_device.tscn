@@ -27,10 +27,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.25, 0.385)
 mesh = SubResource("BoxMesh_6a3q0")
 
 [node name="Light" type="OmniLight3D" parent="Indicator" unique_id=898325068]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0044053197, 0.050000012)
 light_color = Color(0.3, 1, 0.35, 1)
-light_energy = 0.5
-omni_range = 0.6
+light_energy = 0.2
+omni_range = 0.2
 
 [node name="Panel" type="Node3D" parent="." unique_id=1112446513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.2, 0.39)

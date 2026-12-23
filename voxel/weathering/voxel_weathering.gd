@@ -166,8 +166,13 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 				var source_strength := minf(crevice * crevice_bias * 1.6 + seam * seam_bias * 1.2 \
 						+ low * low * bottom_bias * 1.2 + edge * edge_bias, 1.0)
 				# Capped above, so noise can always break a source into patches.
-				var n := noise.get_noise_3d(x, y, z) * 0.5 + 0.5
-				var rust := source_strength * lerpf(1.0, n * 2.0, roughness)
+				# Macro zone (16-24 voxels): keeps large panels from looking striped
+				var macro := noise.get_noise_3d(x * 0.5, y * 0.5, z * 0.5) * 0.5 + 0.5
+				# Micro detail (6-8 voxels): gives small props irregular breakup
+				var micro := noise.get_noise_3d(x * 1.4 + 37.0, y * 1.4, z * 1.4 - 19.0) * 0.5 + 0.5
+				var combined := macro * 0.65 + micro * 0.35
+				var patch := smoothstep(0.44, 0.76, combined)
+				var rust := source_strength * patch
 				if hash_b < pitting * 0.015:
 					rust = maxf(rust, 1.0)
 

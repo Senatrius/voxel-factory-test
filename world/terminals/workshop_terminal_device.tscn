@@ -27,9 +27,10 @@ lever = NodePath("MainsSwitch/LeverPivot")
 indicator = NodePath("Indicator")
 
 [node name="Screen" parent="." unique_id=1568833120 instance=ExtResource("2_screen")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.4, 0.422)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.5, 0.415)
 content = ExtResource("3_content")
-screen_size = Vector2(0.64, 0.48)
+screen_size = Vector2(0.45, 0.58)
+resolution = Vector2i(600, 800)
 
 [node name="MainsSwitch" type="Node3D" parent="." unique_id=166607129]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.38, 0.14)

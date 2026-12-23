@@ -5,6 +5,19 @@
 [resource]
 resource_name = "Rusty metal"
 script = ExtResource("1_0hbqb")
-rust_amount = 0.45
-chip_amount = 0.25
+rust_amount = 0.535
+crevice_bias = 0.451
+seam_bias = 0.323
+bottom_bias = 0.365
+edge_bias = 0.15
+drip_length = 15.241
+streaks = 0.884
+roughness = 0.743
+rust_scale = 14.0
+pitting = 0.221
+feather = 0.184
+chip_amount = 0.144
+bare_metal = Color(0.26151955, 0.22803268, 0.18992779, 1)
+grime_amount = 0.642
+grime_height = 0.385
 protected_indices = PackedInt32Array()

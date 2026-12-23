@@ -24,14 +24,6 @@ hinge_voxels = Vector3(5, 0, 22)
 open_degrees = 95.0
 hinge_friction = 0.5
 
-[sub_resource type="Resource" id="DoorRight"]
-script = ExtResource("8_door")
-door_part = ExtResource("11_door_right")
-hinge_voxels = Vector3(35, 0, 22)
-hinge_axis = Vector3(0, 1, 0)
-open_degrees = 95.0
-hinge_friction = 0.5
-
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")
 model = ExtResource("5_vox")
@@ -47,7 +39,7 @@ parts = Dictionary[int, ExtResource("10_part")]({
 
 [resource]
 script = ExtResource("4_preset")
-features = Array[ExtResource("1_feat")]([SubResource("Device"), SubResource("DoorLeft"), SubResource("DoorRight")])
+features = Array[ExtResource("1_feat")]([SubResource("Device"), SubResource("DoorLeft")])
 display_name = "Workshop terminal"
 source = SubResource("Source")
 weathering = ExtResource("7_weather")

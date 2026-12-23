@@ -16,4 +16,5 @@ script = ExtResource("1_bp")
 display_name = "Wide nozzle"
 description = "A flat torch tip for stripping. A wide strip of beams peels the outer layer off whatever you sweep. Parts inside take less heat, so a sweep strips the casing and scorches them, but it is too wide to cut a part free: use the standard tip for that. R switches tips, Q turns the strip."
 source = SubResource("Source")
+voxel_size = 0.02
 grants = &"wide_nozzle"

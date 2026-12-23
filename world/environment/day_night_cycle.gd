@@ -15,8 +15,8 @@ extends Node
 
 ## Lamps set to dusk-to-dawn (PowerLamp) find the cycle in this group.
 const GROUP := &"day_night_cycle"
-const MAX_ELEVATION := 25.0
-const MIN_ELEVATION := -15.0
+const MAX_ELEVATION := 55.0
+const MIN_ELEVATION := -35.0
 ## It counts as dark (dusk-to-dawn lamps on) below this sun elevation (degrees): like a real
 ## light sensor, a little before the sun is down.
 const DARK_ELEVATION := 3.0
