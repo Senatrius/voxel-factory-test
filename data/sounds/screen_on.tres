@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://devrt0nbtwwm3"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_1fywb"]
+[ext_resource type="AudioStream" uid="uid://bln3pfb1swtt" path="res://assets/audio/placeholder/screen_on.wav" id="2_u6o1m"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_rb5xa"]
+random_pitch = 1.05
+streams_count = 1
+stream_0/stream = ExtResource("2_u6o1m")
+
+[resource]
+script = ExtResource("1_1fywb")
+stream = SubResource("AudioStreamRandomizer_rb5xa")
+volume_db = -13.0
+bus = "Machines"
+unit_size = 1.5
+max_distance = 15.0
+min_interval = 0.03

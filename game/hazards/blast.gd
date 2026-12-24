@@ -41,6 +41,8 @@ func _go() -> void:
 	effect.flash_color = def.flash_color
 	get_parent().add_child(effect)
 	effect.global_position = global_position
+	Sounds.play_at(def.sound, global_position, clampf(linear_to_db(def.visual_scale) * 0.6, -9.0, 3.0),
+			clampf(pow(def.visual_scale, -0.3), 0.7, 1.7))
 
 	var bodies := _bodies_in(def.radius)
 	for body in bodies:

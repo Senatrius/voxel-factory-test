@@ -4,6 +4,8 @@
 [ext_resource type="Resource" uid="uid://bernugc1li85d" path="res://data/parts/switch_box.tres" id="2_p5osl"]
 [ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="3_6s7yw"]
 [ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="4_b0t56"]
+[ext_resource type="Script" uid="uid://bgtw6non3w0sl" path="res://game/sound/signal_sound.gd" id="snd_signal"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="snd_click"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1pdby"]
 albedo_color = Color(0.7, 0.12, 0.08, 1)
@@ -35,3 +37,8 @@ script = ExtResource("4_b0t56")
 [node name="SocketOut" type="Marker3D" parent="." unique_id=2074423975]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.03, 0.13)
 script = ExtResource("4_b0t56")
+
+[node name="Click" type="Node3D" parent="Handle" unique_id=392186751]
+script = ExtResource("snd_signal")
+cue = ExtResource("snd_click")
+signal_name = &"interacted"

@@ -20,6 +20,8 @@ extends Resource
 @export var chain_pressure := 1.0
 ## Size of the fireball, smoke and sparks (1 = a gas can).
 @export var visual_scale := 1.0
+## Heard at the center. The bigger visual_scale is, the lower and louder it plays.
+@export var sound: SoundCue
 ## Fireball and smoke. Off: a pop with only sparks and a flash (a picture tube imploding, a
 ## capacitor discharging).
 @export var fire := true

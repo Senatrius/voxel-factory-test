@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" uid="uid://bng1wxyanahbu" path="res://world/crucible/crucible.gd" id="1_crucible"]
 [ext_resource type="Shader" uid="uid://gov4g6ivs80r" path="res://world/crucible/molten_metal.gdshader" id="2_molten"]
+[ext_resource type="Script" uid="uid://df7hxkm4mqne0" path="res://game/sound/machine_sound.gd" id="snd_machine"]
+[ext_resource type="Script" uid="uid://bv761mlb7eap2" path="res://world/crucible/crucible_sounds.gd" id="snd_crucible"]
+[ext_resource type="AudioStream" uid="uid://qq8fxd8kknd5" path="res://assets/audio/placeholder/crucible_loop.wav" id="snd_a"]
+[ext_resource type="AudioStream" uid="uid://de876ilte6rvu" path="res://assets/audio/placeholder/sizzle_loop.wav" id="snd_b"]
 
 [sub_resource type="BoxShape3D" id="Side_shape"]
 size = Vector3(0.1, 1, 1)
@@ -95,3 +99,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MeltZone" unique_id=1543559999]
 shape = SubResource("Zone_shape")
+
+[node name="Sounds" type="Node3D" parent="." unique_id=1549633700 node_paths=PackedStringArray("crucible", "bubbling", "sizzling")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+script = ExtResource("snd_crucible")
+crucible = NodePath("..")
+bubbling = NodePath("Bubbling")
+sizzling = NodePath("Sizzling")
+
+[node name="Bubbling" type="Node3D" parent="Sounds" unique_id=898752776]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_a")
+volume_db = -12.0
+unit_size = 2.0
+max_distance = 20.0
+
+[node name="Sizzling" type="Node3D" parent="Sounds" unique_id=260111731]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_b")
+fade_out = 0.6
+volume_db = -11.0
+unit_size = 2.0
+max_distance = 25.0

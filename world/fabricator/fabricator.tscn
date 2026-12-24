@@ -15,6 +15,17 @@
 [ext_resource type="Resource" uid="uid://bdhf5sw0blxx6" path="res://data/blueprints/scanner_wires.tres" id="bp_scanner_wires"]
 [ext_resource type="Resource" uid="uid://dho0h1ibds0xu" path="res://data/blueprints/gas_mix.tres" id="bp_gas_mix"]
 [ext_resource type="Resource" uid="uid://dibrjenb8kkjt" path="res://data/blueprints/large_gas_tank.tres" id="bp_large_gas_tank"]
+[ext_resource type="Script" uid="uid://df7hxkm4mqne0" path="res://game/sound/machine_sound.gd" id="snd_machine"]
+[ext_resource type="Script" uid="uid://ds2llyvoe5ctq" path="res://world/fabricator/fabricator_sounds.gd" id="snd_fab"]
+[ext_resource type="AudioStream" uid="uid://l5mqdudaket1" path="res://assets/audio/placeholder/fabricator_hum_loop.wav" id="snd_a"]
+[ext_resource type="AudioStream" uid="uid://dclhdp8nxixkm" path="res://assets/audio/placeholder/print_loop.wav" id="snd_b"]
+[ext_resource type="AudioStream" uid="uid://dxigcrrmn7ph1" path="res://assets/audio/placeholder/gantry_loop.wav" id="snd_c"]
+[ext_resource type="AudioStream" uid="uid://cf54spq4qfcw8" path="res://assets/audio/placeholder/cut_loop.wav" id="snd_d"]
+[ext_resource type="Resource" uid="uid://crn105xqcbrr4" path="res://data/sounds/section_done.tres" id="cue_section_done"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="cue_switch"]
+[ext_resource type="Resource" uid="uid://do1ahjglpg0ik" path="res://data/sounds/power_up.tres" id="cue_power_up"]
+[ext_resource type="Resource" uid="uid://q8smy23ktdyq" path="res://data/sounds/horn.tres" id="cue_horn"]
+[ext_resource type="Resource" uid="uid://b6uyshomkjfoi" path="res://data/sounds/print_done.tres" id="cue_print_done"]
 
 [sub_resource type="ShaderMaterial" id="GhostMaterial"]
 render_priority = 1
@@ -110,3 +121,47 @@ script = ExtResource("5_socket")
 [node name="SocketOut" type="Marker3D" parent="." unique_id=1003550982]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.41, -0.74, 0.01)
 script = ExtResource("5_socket")
+
+[node name="Sounds" type="Node3D" parent="." unique_id=221850777 node_paths=PackedStringArray("fabricator", "hum", "printing", "gantry", "welding")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+script = ExtResource("snd_fab")
+fabricator = NodePath("..")
+hum = NodePath("Hum")
+printing = NodePath("Printing")
+gantry = NodePath("Gantry")
+welding = NodePath("Welding")
+section_done = ExtResource("cue_section_done")
+lights = ExtResource("cue_switch")
+power_up = ExtResource("cue_power_up")
+horn = ExtResource("cue_horn")
+print_done = ExtResource("cue_print_done")
+
+[node name="Hum" type="Node3D" parent="Sounds" unique_id=212784104]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_a")
+fade_in = 1.5
+fade_out = 0.8
+volume_db = -24.0
+unit_size = 2.0
+max_distance = 18.0
+
+[node name="Printing" type="Node3D" parent="Sounds" unique_id=1223660099]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_b")
+volume_db = -15.0
+unit_size = 2.0
+max_distance = 25.0
+
+[node name="Gantry" type="Node3D" parent="Sounds" unique_id=1037579445]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_c")
+volume_db = -14.0
+unit_size = 2.0
+max_distance = 25.0
+
+[node name="Welding" type="Node3D" parent="Sounds" unique_id=1575889161]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_d")
+volume_db = -6.0
+unit_size = 2.5
+max_distance = 30.0

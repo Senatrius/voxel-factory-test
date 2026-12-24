@@ -4,6 +4,12 @@
 [ext_resource type="Resource" uid="uid://bxv6wqfitkda6" path="res://data/parts/generator_engine.tres" id="2_kcdtl"]
 [ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="3_yc63x"]
 [ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="4_3kp2a"]
+[ext_resource type="Script" uid="uid://df7hxkm4mqne0" path="res://game/sound/machine_sound.gd" id="snd_machine"]
+[ext_resource type="Script" uid="uid://bgtw6non3w0sl" path="res://game/sound/signal_sound.gd" id="snd_signal"]
+[ext_resource type="AudioStream" uid="uid://baqf0jtt1qy5x" path="res://assets/audio/generator_start.wav" id="snd_start"]
+[ext_resource type="AudioStream" uid="uid://bux1mm4pno6fj" path="res://assets/audio/generator_loop.wav" id="snd_loop"]
+[ext_resource type="AudioStream" uid="uid://pjcvydgeys3u" path="res://assets/audio/generator_end.wav" id="snd_end"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="snd_click"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gxxjq"]
 albedo_color = Color(0.3, 1, 0.35, 1)
@@ -15,9 +21,10 @@ emission_energy_multiplier = 5.0
 material = SubResource("StandardMaterial3D_gxxjq")
 size = Vector3(0.03, 0.03, 0.01)
 
-[node name="GeneratorDevice" type="Node3D" unique_id=1935638052 node_paths=PackedStringArray("running_indicator")]
+[node name="GeneratorDevice" type="Node3D" unique_id=1935638052 node_paths=PackedStringArray("running_indicator", "sound")]
 script = ExtResource("1_qcvce")
 running_indicator = NodePath("Indicator")
+sound = NodePath("Engine")
 required_part = ExtResource("2_kcdtl")
 
 [node name="Indicator" type="Node3D" parent="." unique_id=1273559751]
@@ -39,3 +46,22 @@ script = ExtResource("3_yc63x")
 [node name="Socket" type="Marker3D" parent="." unique_id=1374116206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.03, 0.41)
 script = ExtResource("4_3kp2a")
+
+[node name="Engine" type="Node3D" parent="." unique_id=1502374075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.3, 0.2)
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_loop")
+start_stream = ExtResource("snd_start")
+stop_stream = ExtResource("snd_end")
+loop_from = 2.6
+volume_db = -5.0
+start_db = -4.0
+loop_db = 1.0
+stop_db = 4.0
+unit_size = 2.5
+max_distance = 45.0
+
+[node name="Click" type="Node3D" parent="Panel" unique_id=908214680]
+script = ExtResource("snd_signal")
+cue = ExtResource("snd_click")
+signal_name = &"interacted"

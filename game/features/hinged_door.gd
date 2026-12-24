@@ -17,6 +17,10 @@ extends Node3D
 ## Cut along a closed door's seam and it comes off as a piece, like any other cut.
 
 signal broken
+## Someone set it moving, open or shut.
+signal swung(opening: bool)
+## It fell shut.
+signal latched
 ## The door became its own body (it was merged into the cabinet and is opening).
 signal woke(door: VoxelBody)
 
@@ -295,6 +299,7 @@ func _physics_process(delta: float) -> void:
 		_stop()
 	elif _moving < 0 and angle <= LATCH_ANGLE:
 		_latch()
+		latched.emit()
 	elif _moving != 0:
 		_stall_time += delta
 		if absf(angle - _stall_angle) >= STALL_ANGLE:
@@ -352,10 +357,12 @@ func open() -> void:
 	_joint.set_param(HingeJoint3D.PARAM_LIMIT_LOWER, -_limit_offset)
 	_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, open_angle - _limit_offset)
 	_drive(1)
+	swung.emit(true)
 
 
 func close() -> void:
 	_drive(-1)
+	swung.emit(false)
 
 
 func _drive(direction: int) -> void:

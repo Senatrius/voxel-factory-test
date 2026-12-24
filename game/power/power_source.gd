@@ -7,11 +7,14 @@ extends PowerDevice
 	set(value):
 		running = value
 		PowerGrid.mark_dirty()
-		_update()
+		_update(true)
 ## Shown while running (an indicator light, an exhaust flicker). Optional.
 @export var running_indicator: Node3D
+## The engine: starts, runs and stops with it. Optional.
+@export var sound: MachineSound
 
 var _interactable: Interactable
+var _loading := false
 
 
 func _ready() -> void:
@@ -20,16 +23,19 @@ func _ready() -> void:
 	_interactable = found.front() if not found.is_empty() else null
 	if _interactable != null:
 		_interactable.interacted.connect(func(_by: Node) -> void: running = not running)
-	_update()
+	_update(false)
 
 
 func is_source() -> bool:
 	return running and is_working()
 
 
-func _update() -> void:
+## animate: it was started or stopped just now, so it is heard doing so.
+func _update(animate: bool) -> void:
 	if not is_node_ready():
 		return
+	if sound != null:
+		sound.set_running(is_source(), animate and not _loading)
 	if running_indicator != null:
 		running_indicator.visible = is_source()
 	if _interactable != null:
@@ -41,4 +47,6 @@ func save_state(_context: SaveContext) -> Dictionary:
 
 
 func load_state(state: Dictionary, _context: SaveContext) -> void:
+	_loading = true
 	running = state.get("running", running)
+	_loading = false

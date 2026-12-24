@@ -13,13 +13,24 @@ const HUD_COUNTER_SECONDS := &"hud_counter_seconds"
 ## Minutes of play between automatic saves; 0 turns them off (it still saves on quitting).
 const AUTOSAVE_MINUTES := &"autosave_minutes"
 
+## Loudness, 0 (silent) to 1: of everything, of the world, and of menus and payoffs.
+const MASTER_VOLUME := &"master_volume"
+const EFFECTS_VOLUME := &"effects_volume"
+const INTERFACE_VOLUME := &"interface_volume"
+
 const DEFAULTS := {
 	HUD_COUNTER_SECONDS: 2.5,
 	AUTOSAVE_MINUTES: 3.0,
+	MASTER_VOLUME: 0.8,
+	EFFECTS_VOLUME: 1.0,
+	INTERFACE_VOLUME: 1.0,
 }
 const LIMITS := {
 	HUD_COUNTER_SECONDS: Vector2(0.0, 30.0),
 	AUTOSAVE_MINUTES: Vector2(0.0, 60.0),
+	MASTER_VOLUME: Vector2(0.0, 1.0),
+	EFFECTS_VOLUME: Vector2(0.0, 1.0),
+	INTERFACE_VOLUME: Vector2(0.0, 1.0),
 }
 
 var _values := {}

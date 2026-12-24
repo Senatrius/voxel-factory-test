@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b0u8ybi6v0djl"]
 
 [ext_resource type="Script" uid="uid://bfjuay1ko0wwc" path="res://ui/menu/pause_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" uid="uid://cegl6mxg7idjx" path="res://ui/menu/volume_slider.tscn" id="2_volume"]
 
 [node name="PauseMenu" type="CanvasLayer" unique_id=971477687]
 process_mode = 3
@@ -50,6 +51,21 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TerminalButton"
 text = "New game"
+
+[node name="Volume" parent="Center/Panel/Column" unique_id=504250945 instance=ExtResource("2_volume")]
+layout_mode = 2
+title = "Volume"
+setting = &"master_volume"
+
+[node name="Effects" parent="Center/Panel/Column" unique_id=498937627 instance=ExtResource("2_volume")]
+layout_mode = 2
+title = "World"
+setting = &"effects_volume"
+
+[node name="Interface" parent="Center/Panel/Column" unique_id=1673294768 instance=ExtResource("2_volume")]
+layout_mode = 2
+title = "Menus"
+setting = &"interface_volume"
 
 [node name="Quit" type="Button" parent="Center/Panel/Column" unique_id=1836196521]
 unique_name_in_owner = true

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://eppgtg28lwa" path="res://ui/world_screen/world_screen.gd" id="1_screen"]
 [ext_resource type="Script" uid="uid://7ybu774rdlxs" path="res://ui/world_screen/screen_cursor.gd" id="2_cursor"]
+[ext_resource type="Script" uid="uid://bgtw6non3w0sl" path="res://game/sound/signal_sound.gd" id="snd_signal"]
+[ext_resource type="Resource" uid="uid://devrt0nbtwwm3" path="res://data/sounds/screen_on.tres" id="snd_on"]
 
 [node name="WorldScreen" type="Node3D" unique_id=408637057]
 script = ExtResource("1_screen")
@@ -28,3 +30,8 @@ collision_mask = 0
 monitoring = false
 
 [node name="Shape" type="CollisionShape3D" parent="Hit" unique_id=1386580522]
+
+[node name="PowerOnSound" type="Node3D" parent="." unique_id=1017090309]
+script = ExtResource("snd_signal")
+cue = ExtResource("snd_on")
+signal_name = &"turned_on"

@@ -12,6 +12,9 @@ extends Node3D
 ## `powered` switches it on and off (a ScreenDevice does that from the power network): off, it is
 ## dark glass that can't be pointed at, and its content stops rendering.
 
+## It comes on, with the power-on effect.
+signal turned_on
+
 const GROUP := &"world_screen"
 const SHADER := preload("res://ui/world_screen/world_screen.gdshader")
 
@@ -209,6 +212,8 @@ func _apply_power(animate: bool) -> void:
 		_set_power_level(target)
 		return
 	var duration := (power_on_time if _powered else power_off_time) * absf(target - _power_level)
+	if _powered:
+		turned_on.emit()
 	_power_tween = create_tween()
 	_power_tween.tween_method(_set_power_level, _power_level, target, duration)
 

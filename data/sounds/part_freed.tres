@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://dyk0rtq64djv1"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_0aa7a"]
+[ext_resource type="AudioStream" uid="uid://ctjt6c1eitkiw" path="res://assets/audio/placeholder/part_free.wav" id="2_edrcq"]
+
+[resource]
+script = ExtResource("1_0aa7a")
+stream = ExtResource("2_edrcq")
+volume_db = -8.0
+bus = "Interface"
+unit_size = 4.0
+max_distance = 30.0
+max_voices = 2
+min_interval = 0.1

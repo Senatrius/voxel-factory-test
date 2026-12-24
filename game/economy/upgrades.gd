@@ -2,6 +2,8 @@ extends Node
 ## Autoload "Upgrades": owned upgrade levels. Systems call get_value() and listen to changed.
 
 signal changed(id: StringName)
+## The player bought a level (not when one is loaded).
+signal bought(id: StringName)
 
 const CATALOG_PATH := "res://data/upgrades.tres"
 
@@ -66,6 +68,7 @@ func buy(id: StringName) -> bool:
 		return false
 	_levels[id] = get_level(id) + 1
 	changed.emit(id)
+	bought.emit(id)
 	return true
 
 

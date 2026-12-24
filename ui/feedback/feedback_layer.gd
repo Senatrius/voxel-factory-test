@@ -3,6 +3,9 @@ extends Node3D
 ## World-space payoff feedback: floating money text where money is made, and the moment a
 ## piece is cut loose, what its part sells for or how much slag is in it. Listens to Wallet and to every VoxelBody in the tree.
 
+## A salvage part came off in one piece.
+signal part_freed(world_position: Vector3)
+
 @export var earned_color := Color(0.55, 1.0, 0.45)
 @export var part_color := Color(0.55, 0.9, 1.0)
 @export var slag_color := Color(1.0, 0.62, 0.25)
@@ -54,6 +57,7 @@ func _on_piece_detached(piece: VoxelBody) -> void:
 		# Freed a component in one piece: celebrate it, it's the bigger payday.
 		show_text(center + Vector3.UP * 0.15, "%s  %s" % [Appraisal.label(piece), Wallet.format(part_value)],
 				part_color, 1.4)
+		part_freed.emit(center)
 		return
 	var slag := Appraisal.slag_in(piece)
 	if slag < 0.1:

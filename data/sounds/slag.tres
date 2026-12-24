@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://dgrh3o5upvux"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_go6f7"]
+[ext_resource type="AudioStream" uid="uid://c3drrleslvxrn" path="res://assets/audio/placeholder/slag_tick.wav" id="2_0k8yn"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_2b7rp"]
+random_pitch = 1.12
+streams_count = 1
+stream_0/stream = ExtResource("2_0k8yn")
+
+[resource]
+script = ExtResource("1_go6f7")
+stream = SubResource("AudioStreamRandomizer_2b7rp")
+volume_db = -14.0
+bus = "Interface"
+max_distance = 15.0
+max_voices = 3
+min_interval = 0.06

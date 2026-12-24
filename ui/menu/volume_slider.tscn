@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://cegl6mxg7idjx"]
+
+[ext_resource type="Script" uid="uid://d0307eem2k7gw" path="res://ui/menu/volume_slider.gd" id="1_slider"]
+
+[node name="VolumeSlider" type="HBoxContainer" unique_id=100639436]
+theme_override_constants/separation = 12
+script = ExtResource("1_slider")
+
+[node name="Title" type="Label" parent="." unique_id=1818789411]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_type_variation = &"TerminalDim"
+text = "Volume"
+
+[node name="Slider" type="HSlider" parent="." unique_id=721599431]
+custom_minimum_size = Vector2(150, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"TerminalSlider"
+step = 5.0
+
+[node name="Value" type="Label" parent="." unique_id=1097102286]
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_type_variation = &"TerminalDim"
+text = "100%"
+horizontal_alignment = 2

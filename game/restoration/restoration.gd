@@ -40,6 +40,7 @@ var running := false:
 
 var body: VoxelBody
 
+var _building := false
 var _built := 0
 var _owed := 0.0
 var _batch_timer := 0.0
@@ -78,6 +79,11 @@ func _ready() -> void:
 
 func is_restored() -> bool:
 	return current >= sections.size()
+
+
+## Whether voxels are going down right now.
+func is_building() -> bool:
+	return _building
 
 
 func get_section() -> RestorationSection:
@@ -129,6 +135,7 @@ func _physics_process(delta: float) -> void:
 		_check_clearance(delta)
 		if _blocker == "":
 			working = _build(delta)
+	_building = working and not is_restored()
 	_light.light_energy = move_toward(_light.light_energy, randf_range(1.6, 2.6) if working else 0.0, delta * 20.0)
 
 

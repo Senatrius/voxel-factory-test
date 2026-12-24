@@ -4,6 +4,12 @@
 [ext_resource type="Resource" uid="uid://chbr7wiq1rhd8" path="res://data/torch_tips/standard.tres" id="2_standard"]
 [ext_resource type="Resource" uid="uid://bt6ehjmn0du2v" path="res://data/torch_tips/wide_nozzle.tres" id="3_wide"]
 [ext_resource type="Script" uid="uid://dxito3w2yff7p" path="res://game/tools/torch_tip.gd" id="4_tip_script"]
+[ext_resource type="Script" uid="uid://df7hxkm4mqne0" path="res://game/sound/machine_sound.gd" id="snd_machine"]
+[ext_resource type="Script" uid="uid://ox60w3tea7t5" path="res://player/tools/torch_sounds.gd" id="snd_torch"]
+[ext_resource type="AudioStream" uid="uid://cm37os7nj8a2g" path="res://assets/audio/placeholder/torch_start.wav" id="snd_a"]
+[ext_resource type="AudioStream" uid="uid://etffteqt4ovy" path="res://assets/audio/placeholder/torch_loop.wav" id="snd_b"]
+[ext_resource type="AudioStream" uid="uid://d0njfmmeknrt" path="res://assets/audio/placeholder/torch_stop.wav" id="snd_c"]
+[ext_resource type="AudioStream" uid="uid://cf54spq4qfcw8" path="res://assets/audio/placeholder/cut_loop.wav" id="snd_d"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5e83b"]
 shading_mode = 0
@@ -39,3 +45,30 @@ initial_velocity_max = 3.0
 
 [node name="Beam" type="MeshInstance3D" parent="." unique_id=640251877]
 top_level = true
+
+[node name="Sounds" type="Node" parent="." unique_id=1998537112 node_paths=PackedStringArray("torch", "flame", "cut")]
+script = ExtResource("snd_torch")
+torch = NodePath("..")
+flame = NodePath("../Flame")
+cut = NodePath("../Cut")
+
+[node name="Flame" type="Node3D" parent="." unique_id=1284255689]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_b")
+start_stream = ExtResource("snd_a")
+stop_stream = ExtResource("snd_c")
+loop_from = 0.08
+start_fade = 0.2
+stop_fade = 0.12
+volume_db = -12.0
+bus = "Tools"
+positional = false
+
+[node name="Cut" type="Node3D" parent="." unique_id=736001867]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_d")
+fade_in = 0.06
+fade_out = 0.18
+volume_db = -6.0
+bus = "Tools"
+positional = false

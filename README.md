@@ -33,6 +33,7 @@ addons/vox_importer/   Imports MagicaVoxel .vox files as VoxelModelData (editor 
 addons/voxel_tools/    Editor tools: the Voxel Prop panel, and in Project > Tools: bake the weathering,
                        convert models to the project palette, write the palette image.
 baked/                 Baked weathering of every preset (generated; commit it).
+assets/audio/          Recordings. placeholder/ holds synthesised stand-ins, to be replaced.
 assets/voxels/         Raw art: props/ (junk, loot) and structures/ (fence, pylon).
 voxel/                 The voxel engine: destructible bodies, heat, weathering. Game-agnostic;
                        see voxel/README.md. voxel/native/ holds the native module's libraries.
@@ -56,6 +57,8 @@ game/                  Game rules that are not tied to one scene:
   interaction/           Interactable: anything usable with E.
   power/                 PowerGrid autoload, devices (source, switch, lamp), sockets, wires.
   scrap/                 What scrap is worth: Appraisal, ScrapMaterial, ScrapPart, ScrapPreset.
+  sound/                 Sounds autoload (one-shots, volumes), SoundCue, MachineSound (start,
+                         loop, stop), SignalSound, WorldSounds, ImpactSounds.
   spawning/              SpawnTable: weighted random choice of presets.
   gameplay.tscn          The per-level gameplay layer (HUD, overlay, slag, feedback).
   input_actions.gd       Input action names.
@@ -65,6 +68,7 @@ data/                  Content, as resources. No code.
   spawn_tables/          What the junk field drops, what lockers and safes hold.
   blasts/                BlastDef per kind of bang (fuel can, ammo pop, gas cylinder).
   weathering/            Weathering styles.
+  sounds/                SoundCue per sound: which recording, how loud, how far it carries.
   upgrades.tres          The upgrade catalog (order on the terminals).
 player/                Player scene and controller; tools/ holds the torch, grab, interact
                        tool, screen pointer and scanner/ (the scanner and its modes).
@@ -379,6 +383,16 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   the network; everything reached gets `set_powered(true)`. A device only works while its body
   holds its `required_part` (a lamp needs its bulb). Wires are thin voxel bodies pinned at both
   ends: cut one with the torch and the power stops there.
+- **Sound.** One-shots are `SoundCue` resources played with `Sounds.play_at(cue, position)` (or
+  `play(cue)`, no position) from a pool; a cue says how many may sound at once and how soon
+  again. Things that go on are `MachineSound` nodes: set `running` and the start, the loop and
+  the stop fade into each other (equal power), the loop into itself at its end, whichever way it
+  is switched in between; `set_running(value, false)` skips the start (a level that loads).
+  Gameplay scripts don't play sounds: a small node next to them follows their state and signals
+  (`FabricatorSounds`, `TorchSounds`, `CrucibleSounds`), `SignalSound` plays a cue on any signal,
+  and `WorldSounds` in `gameplay.tscn` covers payoffs, doors and falling scrap. `ImpactSounds`
+  hears a hit as a sudden change of speed, for a few bodies at a time, so no body needs contact
+  reports. Buses: Master (with a limiter) > Effects > World, Machines, Tools; Master > Interface.
 - **UI** is built in scenes and styled by the project theme (`ui/theme/game_theme.tres`, set in
   Project Settings > GUI > Theme). Labels pick a style with a theme type variation (`HudHint`,
   `TerminalTitle`, ...), so colours and sizes are changed in one place.
@@ -542,6 +556,14 @@ at 90 degrees. See the yard's `Walkways` node.
   scripted move, if the player fits there); from a landing, E on the top rung climbs down; S at
   the bottom steps off; jump lets go (no walking back on for half a second); a knockback knocks
   the climber off. The torch and grab are put away while climbing, and what was held drops.
+
+**A sound.** To replace a placeholder: open its cue in `data/sounds/` and set `stream` to the new
+file (an `AudioStreamRandomizer` for several takes), or for a loop, the `loop_stream` of the
+MachineSound in the machine's scene; then delete the placeholder. A loop needs no loop point: it
+is cross-faded over itself (`seam_fade`), unless its import settings loop it. A new one-shot: a
+`SoundCue` in `data/sounds/`, and a `SignalSound` under the node whose signal should play it. A new
+machine: a `MachineSound` under it (`loop_from` is when, in seconds into the start recording, the
+loop comes in). A blast's sound is on its `BlastDef`.
 
 **A powered device.** Make a scene with a `PowerDevice` script at its root (`PowerSource`,
 `PowerSwitch`, `PowerLamp`, or your own subclass overriding `conducts()`, `is_source()` or

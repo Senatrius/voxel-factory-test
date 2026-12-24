@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="BlastDef" format=3 uid="uid://6mvpckqvskcm"]
 
 [ext_resource type="Script" uid="uid://ci1ma8bs367b5" path="res://game/hazards/blast_def.gd" id="1_phap3"]
+[ext_resource type="Resource" uid="uid://xhnbefq5aik8" path="res://data/sounds/blast.tres" id="snd_blast"]
 
 [resource]
 script = ExtResource("1_phap3")
@@ -11,3 +12,4 @@ heat = 0.5
 heat_radius = 0.7
 chain_pressure = 0.8
 shake = 0.45
+sound = ExtResource("snd_blast")

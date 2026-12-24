@@ -110,6 +110,7 @@ var _delivered_count := 0
 @onready var _beam: MeshInstance3D = $Beam
 @onready var _beam_light: OmniLight3D = $BeamLight
 @onready var _emitter: Node3D = $Visual/Emitter
+@onready var _rotor_sound: MachineSound = $Rotors
 
 
 func _ready() -> void:
@@ -537,6 +538,7 @@ func _set_state(value: State) -> void:
 		return
 	state = value
 	_state_timer = 0.0
+	_rotor_sound.running = value != State.INACTIVE
 	state_changed.emit(value)
 
 

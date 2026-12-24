@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://dgk80umai624" path="res://ui/terminal/workshop_terminal.tscn" id="3_content"]
 [ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="4_interact"]
 [ext_resource type="Script" uid="uid://c0hee8ofqlh5n" path="res://game/power/power_socket.gd" id="5_socket"]
+[ext_resource type="Script" uid="uid://bgtw6non3w0sl" path="res://game/sound/signal_sound.gd" id="snd_signal"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="snd_click"]
 
 [sub_resource type="BoxMesh" id="LeverBaseMesh"]
 size = Vector3(0.06, 0.05, 0.012)
@@ -63,3 +65,8 @@ omni_range = 0.45
 [node name="Socket" type="Marker3D" parent="." unique_id=1637811118]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 0.12, 0.31)
 script = ExtResource("5_socket")
+
+[node name="Click" type="Node3D" parent="MainsSwitch/Handle" unique_id=362963249]
+script = ExtResource("snd_signal")
+cue = ExtResource("snd_click")
+signal_name = &"interacted"

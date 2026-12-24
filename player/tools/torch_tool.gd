@@ -54,6 +54,8 @@ const MAX_HEAT_STEP := 0.1
 ## Put away (another tool is out): the torch doesn't fire.
 var holstered := false
 
+## Whether the flame burns.
+var firing := false
 ## Current power, 0..1 (0 when not firing or nothing in range).
 var power := 0.0
 ## Status line for the HUD.
@@ -197,7 +199,7 @@ func _physics_process(delta: float) -> void:
 	_strip_angle = move_toward(_strip_angle, target_angle, PI * 0.5 / STRIP_TURN_TIME * delta)
 	var hit: Hit = null
 	var pointing := screen_pointer != null and screen_pointer.is_pointing()
-	var firing := Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered
+	firing = Input.is_action_pressed(InputActions.TORCH) and not pointing and not holstered
 	if get_tip().is_strip():
 		if firing:
 			_fire_strip(delta)

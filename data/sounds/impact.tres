@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://cyjhjoujpn3i8"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_xipw0"]
+[ext_resource type="AudioStream" uid="uid://o8wy0gx32twg" path="res://assets/audio/placeholder/impact_1.wav" id="2_t671p"]
+[ext_resource type="AudioStream" uid="uid://cdtg5f8sf7xu3" path="res://assets/audio/placeholder/impact_2.wav" id="3_75f3x"]
+[ext_resource type="AudioStream" uid="uid://lbgheplexhdx" path="res://assets/audio/placeholder/impact_3.wav" id="4_bo4uj"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_g0t26"]
+random_pitch = 1.1
+streams_count = 3
+stream_0/stream = ExtResource("2_t671p")
+stream_1/stream = ExtResource("3_75f3x")
+stream_2/stream = ExtResource("4_bo4uj")
+
+[resource]
+script = ExtResource("1_xipw0")
+stream = SubResource("AudioStreamRandomizer_g0t26")
+volume_db = -4.0
+unit_size = 2.5
+max_distance = 30.0
+max_voices = 6
+min_interval = 0.04

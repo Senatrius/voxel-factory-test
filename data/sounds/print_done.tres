@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://b6uyshomkjfoi"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_b02op"]
+[ext_resource type="AudioStream" uid="uid://bukqmmig8lrle" path="res://assets/audio/placeholder/print_done.wav" id="2_qokwm"]
+
+[resource]
+script = ExtResource("1_b02op")
+stream = ExtResource("2_qokwm")
+volume_db = -9.0
+bus = "Machines"
+max_distance = 30.0
+max_voices = 1
+min_interval = 0.2

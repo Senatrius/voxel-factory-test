@@ -5,6 +5,8 @@
 [ext_resource type="Resource" uid="uid://gl6u220ghxvc" path="res://data/blasts/gas_cylinder.tres" id="3_tvdsx"]
 [ext_resource type="Resource" uid="uid://bvs5laoe23lvb" path="res://data/parts/gas_cylinder.tres" id="4_nyrb5"]
 [ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="5_r0ooo"]
+[ext_resource type="Script" uid="uid://df7hxkm4mqne0" path="res://game/sound/machine_sound.gd" id="snd_machine"]
+[ext_resource type="AudioStream" uid="uid://de876ilte6rvu" path="res://assets/audio/placeholder/sizzle_loop.wav" id="snd_a"]
 
 [sub_resource type="Gradient" id="Gradient_npfv6"]
 colors = PackedColorArray(1, 1, 1, 0.5, 1, 1, 1, 0)
@@ -63,3 +65,12 @@ lifetime = 0.8
 visibility_aabb = AABB(-1, -0.5, -1, 2, 3, 2)
 process_material = SubResource("ParticleProcessMaterial_r0ooo")
 draw_pass_1 = SubResource("QuadMesh_f52jj")
+
+[node name="Hiss" type="Node3D" parent="Vent" unique_id=1324410839]
+script = ExtResource("snd_machine")
+loop_stream = ExtResource("snd_a")
+volume_db = -6.0
+pitch = 1.25
+bus = "World"
+max_distance = 30.0
+follow_visibility = true

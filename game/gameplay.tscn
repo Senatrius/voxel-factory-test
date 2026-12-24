@@ -6,6 +6,19 @@
 [ext_resource type="PackedScene" uid="uid://blmoj8aveickh" path="res://ui/hud/game_hud.tscn" id="4_l3qh0"]
 [ext_resource type="PackedScene" uid="uid://ckd353j2kulep" path="res://ui/debug/debug_overlay.tscn" id="6_clu3b"]
 [ext_resource type="PackedScene" uid="uid://b0u8ybi6v0djl" path="res://ui/menu/pause_menu.tscn" id="7_menu"]
+[ext_resource type="Script" uid="uid://q86a8epjnvi2" path="res://game/sound/world_sounds.gd" id="snd_world"]
+[ext_resource type="Script" uid="uid://beo3bfpisat1m" path="res://game/sound/impact_sounds.gd" id="snd_impacts"]
+[ext_resource type="Resource" uid="uid://4dg5yre74rel" path="res://data/sounds/cash.tres" id="cue_cash"]
+[ext_resource type="Resource" uid="uid://dgrh3o5upvux" path="res://data/sounds/slag.tres" id="cue_slag"]
+[ext_resource type="Resource" uid="uid://blhlkm3us7clt" path="res://data/sounds/upgrade.tres" id="cue_upgrade"]
+[ext_resource type="Resource" uid="uid://br37a35dj84yg" path="res://data/sounds/ticket_found.tres" id="cue_ticket_found"]
+[ext_resource type="Resource" uid="uid://c0qsjsb7hh2q" path="res://data/sounds/ticket_inserted.tres" id="cue_ticket_inserted"]
+[ext_resource type="Resource" uid="uid://dyk0rtq64djv1" path="res://data/sounds/part_freed.tres" id="cue_part_freed"]
+[ext_resource type="Resource" uid="uid://c34d76dbgf7af" path="res://data/sounds/piece_cut.tres" id="cue_piece_cut"]
+[ext_resource type="Resource" uid="uid://b1irsuewqn4h0" path="res://data/sounds/door_open.tres" id="cue_door_open"]
+[ext_resource type="Resource" uid="uid://dlbr73qw385i3" path="res://data/sounds/door_shut.tres" id="cue_door_shut"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="cue_switch"]
+[ext_resource type="Resource" uid="uid://cyjhjoujpn3i8" path="res://data/sounds/impact.tres" id="cue_impact"]
 
 [node name="Gameplay" type="Node" unique_id=2112101781]
 script = ExtResource("1_tstrk")
@@ -21,3 +34,22 @@ script = ExtResource("3_o5wf0")
 [node name="DebugOverlay" parent="." unique_id=186404683 instance=ExtResource("6_clu3b")]
 
 [node name="PauseMenu" parent="." unique_id=407811517 instance=ExtResource("7_menu")]
+
+[node name="WorldSounds" type="Node" parent="." unique_id=1891166080 node_paths=PackedStringArray("feedback", "impacts")]
+script = ExtResource("snd_world")
+feedback = NodePath("../Feedback")
+impacts = NodePath("Impacts")
+cash = ExtResource("cue_cash")
+slag = ExtResource("cue_slag")
+upgrade = ExtResource("cue_upgrade")
+ticket_found = ExtResource("cue_ticket_found")
+ticket_inserted = ExtResource("cue_ticket_inserted")
+part_freed = ExtResource("cue_part_freed")
+piece_cut = ExtResource("cue_piece_cut")
+door_open = ExtResource("cue_door_open")
+door_shut = ExtResource("cue_door_shut")
+switch = ExtResource("cue_switch")
+
+[node name="Impacts" type="Node" parent="WorldSounds" unique_id=947312830]
+script = ExtResource("snd_impacts")
+cue = ExtResource("cue_impact")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://xhnbefq5aik8"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_swfi1"]
+[ext_resource type="AudioStream" uid="uid://j2l2xiltb0yg" path="res://assets/audio/placeholder/blast.wav" id="2_7ykbj"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_c6ltf"]
+random_pitch = 1.06
+streams_count = 1
+stream_0/stream = ExtResource("2_7ykbj")
+
+[resource]
+script = ExtResource("1_swfi1")
+stream = SubResource("AudioStreamRandomizer_c6ltf")
+volume_db = 3.0
+unit_size = 8.0
+max_distance = 120.0

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://dlbr73qw385i3"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_7f1wr"]
+[ext_resource type="AudioStream" uid="uid://bdxe1kthx4sm8" path="res://assets/audio/placeholder/door_shut.wav" id="2_im1fs"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_pxi6v"]
+random_pitch = 1.06
+streams_count = 1
+stream_0/stream = ExtResource("2_im1fs")
+
+[resource]
+script = ExtResource("1_7f1wr")
+stream = SubResource("AudioStreamRandomizer_pxi6v")
+volume_db = -4.0
+unit_size = 2.5
+max_distance = 25.0
+max_voices = 3
+min_interval = 0.1

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://dc716dekmn1s3"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_m75dk"]
+[ext_resource type="AudioStream" uid="uid://chccnmiikfqn1" path="res://assets/audio/placeholder/switch_1.wav" id="2_w1gr7"]
+[ext_resource type="AudioStream" uid="uid://byalmo85g3dgy" path="res://assets/audio/placeholder/switch_2.wav" id="3_nq31l"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_g70is"]
+random_pitch = 1.05
+streams_count = 2
+stream_0/stream = ExtResource("2_w1gr7")
+stream_1/stream = ExtResource("3_nq31l")
+
+[resource]
+script = ExtResource("1_m75dk")
+stream = SubResource("AudioStreamRandomizer_g70is")
+volume_db = -8.0
+unit_size = 2.0
+max_distance = 20.0
+min_interval = 0.03

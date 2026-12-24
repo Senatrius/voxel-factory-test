@@ -27,6 +27,10 @@ signal finished(blueprint: Blueprint)
 signal taken(blueprint: Blueprint, by: Node)
 ## Restored and powered up: it can be used from now on.
 signal became_operational
+## Restored and cooled down: the power comes on.
+signal waking
+## The lights go on while it powers up (they flicker).
+signal lights_flickered
 
 enum State { IDLE, PREVIEW, BUILDING, DONE }
 
@@ -78,6 +82,7 @@ var _lights_out := false
 ## Tip of the tool now, and places it still has to visit (power-up).
 var _tip := Vector3.ZERO
 var _tour: Array[Vector3] = []
+var _gantry_moving := false
 
 @onready var _ghost: MultiMeshInstance3D = $Ghost
 @onready var _voxels: MultiMeshInstance3D = $Voxels
@@ -146,6 +151,15 @@ func restore_now() -> void:
 	became_operational.emit()
 
 
+## Whether it is laying down voxels right now.
+func is_printing() -> bool:
+	return state == State.BUILDING and powered and not _waiting and _built < _positions.size()
+
+
+func is_gantry_moving() -> bool:
+	return _gantry_moving
+
+
 func is_lit() -> bool:
 	return super() and not _lights_out and (_restoration == null or _restoration.is_restored())
 
@@ -171,6 +185,7 @@ func _power_up() -> void:
 	var tween := create_tween()
 	tween.tween_interval(COOL_DOWN)
 	tween.tween_callback(_assemble)
+	tween.tween_callback(waking.emit)
 	for i in LIGHTS_ON.size():
 		tween.tween_callback(_set_lights_out.bind(i % 2 == 1))
 		tween.tween_interval(LIGHTS_ON[i])
@@ -181,6 +196,8 @@ func _power_up() -> void:
 func _set_lights_out(value: bool) -> void:
 	_lights_out = value
 	update_body_lights()
+	if is_lit():
+		lights_flickered.emit()
 
 
 func _start_round() -> void:
@@ -458,7 +475,7 @@ func _clear_visuals() -> void:
 ## The tool goes to just above the voxel being printed; the gantry parks once nothing is
 ## printing. When powering up it makes its round first.
 func _update_head(delta: float) -> void:
-	var printing := state == State.BUILDING and powered and not _waiting and _built < _positions.size()
+	var printing := is_printing()
 	if not printing:
 		_park_timer -= delta
 	var target := tool_rest
@@ -467,7 +484,8 @@ func _update_head(delta: float) -> void:
 	elif printing or (_park_timer > 0.0 and _built > 0 and _built <= _positions.size()):
 		var i := mini(_built, _positions.size() - 1)
 		target = _positions[i] + Vector3(0.0, _blueprint.voxel_size * 0.5 + 0.03, 0.0)
-	if _tip != target and powered:
+	_gantry_moving = _tip != target and powered
+	if _gantry_moving:
 		_tip = _tip.move_toward(target, head_speed * delta)
 		_pose_gantry()
 	if not _tour.is_empty() and _tip == target:

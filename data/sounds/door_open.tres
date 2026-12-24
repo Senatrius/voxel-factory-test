@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SoundCue" format=3 uid="uid://b1irsuewqn4h0"]
+
+[ext_resource type="Script" uid="uid://cl8y0mw1w4st6" path="res://game/sound/sound_cue.gd" id="1_28cd5"]
+[ext_resource type="AudioStream" uid="uid://k0tsigq0v5vj" path="res://assets/audio/placeholder/door_open.wav" id="2_x2634"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_vfaoy"]
+random_pitch = 1.08
+streams_count = 1
+stream_0/stream = ExtResource("2_x2634")
+
+[resource]
+script = ExtResource("1_28cd5")
+stream = SubResource("AudioStreamRandomizer_vfaoy")
+volume_db = -6.0
+unit_size = 2.0
+max_distance = 20.0
+max_voices = 3
+min_interval = 0.1
