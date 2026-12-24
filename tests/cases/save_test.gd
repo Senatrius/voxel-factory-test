@@ -3,7 +3,7 @@ extends TestCase
 ## was used up returns, and a damaged or newer save file is handled.
 
 const PATH := "user://test_saves/test.dat"
-const YARD := "res://levels/yard/yard.tscn"
+const YARD := "res://tests/levels/test_yard.tscn"
 const WASHING_MACHINE := "res://data/props/washing_machine.tres"
 
 

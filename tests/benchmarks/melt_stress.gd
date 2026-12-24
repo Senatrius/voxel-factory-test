@@ -41,7 +41,7 @@ func _ready() -> void:
 		marker.process_physics_priority = 100000 if marker.last else -100000
 		add_child(marker)
 	seed(4321)
-	level = load("res://levels/yard/yard.tscn").instantiate()
+	level = load("res://tests/levels/test_yard.tscn").instantiate()
 	add_child(level)
 	for i in 30:
 		await get_tree().physics_frame

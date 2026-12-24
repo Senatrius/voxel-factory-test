@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://dahjfy0dftvp8"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://ci5gg4akjvrqi" path="res://data/props/structures/shed_end.tres" id="2_preset"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(0.32, 5, 8)
+
+[node name="ShedEnd" type="Node3D" unique_id=180521324]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=284570285]
+transform = Transform3D(0.04, 0, 0, 0, 0.04, 0, 0, 0, 0.04, -0.32, 0, -4)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1031247021]
+
+[node name="Box0" type="CollisionShape3D" parent="Body" unique_id=561060838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 2.5, 0)
+shape = SubResource("Box0")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cbpxq8wq2r7v2"
+path="res://.godot/imported/pine_tall.vox-908b2be368876be869148a5db861f56b.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/pine_tall.vox"
+dest_files=["res://.godot/imported/pine_tall.vox-908b2be368876be869148a5db861f56b.res"]
+
+[params]
+

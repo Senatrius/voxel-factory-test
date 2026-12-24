@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://ctqt2rm8fw5fl"
+path="res://.godot/imported/weeds_a.vox-c886b2dc06f4f580c3743df235897e22.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/weeds_a.vox"
+dest_files=["res://.godot/imported/weeds_a.vox-c886b2dc06f4f580c3743df235897e22.res"]
+
+[params]
+

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://cam40c8i2qfif"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://bq5k8tmkdog1m" path="res://data/props/structures/gantry_far.tres" id="2_preset"]
+
+[node name="GantryFar" type="Node3D" unique_id=1018247487]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=1769086092]
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, 0)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")

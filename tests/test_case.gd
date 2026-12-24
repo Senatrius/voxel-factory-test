@@ -3,7 +3,9 @@ extends Node
 ## Base class for the tests in tests/cases. Override run(); call check() for every assertion.
 ## Tests are nodes in a running game, so autoloads, physics and the real levels work.
 
-const DEFAULT_LEVEL := "res://levels/yard/yard.tscn"
+## A small flat yard with one of everything, which the tests know their way around in. The game's
+## own yard can change without breaking them (yard_test looks after that one).
+const DEFAULT_LEVEL := "res://tests/levels/test_yard.tscn"
 
 var failures := 0
 var checks := 0

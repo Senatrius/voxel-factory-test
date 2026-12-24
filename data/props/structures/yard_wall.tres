@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://b1j4ff5aowujj"]
+
+[ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/spawning/voxel_body_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_src"]
+[ext_resource type="Resource" uid="uid://co5m8ag2lb6u3" path="res://assets/voxels/structures/yard_wall.vox" id="3_vox"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_src")
+model = ExtResource("3_vox")
+
+[resource]
+script = ExtResource("1_preset")
+source = SubResource("Source")
+voxel_size = 0.04
+indestructible = true

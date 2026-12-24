@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dwhibs6ma2kb"
+path="res://.godot/imported/shed_end_south.vox-689d24e6a79470d5e33a6bd94f9aa666.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/shed_end_south.vox"
+dest_files=["res://.godot/imported/shed_end_south.vox-689d24e6a79470d5e33a6bd94f9aa666.res"]
+
+[params]
+

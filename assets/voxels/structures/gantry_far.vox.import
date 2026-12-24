@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dxr5nvola1xxy"
+path="res://.godot/imported/gantry_far.vox-89af9eb851e3c13bb36fc5a98eb34e0a.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/gantry_far.vox"
+dest_files=["res://.godot/imported/gantry_far.vox-89af9eb851e3c13bb36fc5a98eb34e0a.res"]
+
+[params]
+

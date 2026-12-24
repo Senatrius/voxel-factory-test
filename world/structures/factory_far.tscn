@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://sni8lkheyubb"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://xlu7n7jqnsu5" path="res://data/props/structures/factory_far.tres" id="2_preset"]
+
+[node name="FactoryFar" type="Node3D" unique_id=1561147818]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=1241860529]
+transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2, 0, 0, 0)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")

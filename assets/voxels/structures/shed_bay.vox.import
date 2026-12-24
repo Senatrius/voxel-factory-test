@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bsus54312q45h"
+path="res://.godot/imported/shed_bay.vox-05cbbf9521f31137f0b1f8d837e3ed4f.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/shed_bay.vox"
+dest_files=["res://.godot/imported/shed_bay.vox-05cbbf9521f31137f0b1f8d837e3ed4f.res"]
+
+[params]
+

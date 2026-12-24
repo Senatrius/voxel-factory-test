@@ -21,7 +21,7 @@ func _ready() -> void:
 	VoxelBody.simple_collision_enabled = mode != "detailed"
 	ContainerContents.records_enabled = false
 	seed(1234)
-	var level: Node = load("res://levels/yard/yard.tscn").instantiate()
+	var level: Node = load("res://tests/levels/test_yard.tscn").instantiate()
 	add_child(level)
 	for i in 30: await get_tree().physics_frame
 	var player := get_tree().get_first_node_in_group(Player.GROUP) as Player

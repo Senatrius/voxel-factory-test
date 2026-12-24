@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://0keqt48n4tty"
+path="res://.godot/imported/yard_gate_plain.vox-47824dbeae5f37d8ffd0f87780d91ab2.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/yard_gate_plain.vox"
+dest_files=["res://.godot/imported/yard_gate_plain.vox-47824dbeae5f37d8ffd0f87780d91ab2.res"]
+
+[params]
+

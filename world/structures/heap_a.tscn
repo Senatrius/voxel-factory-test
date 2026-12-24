@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://b8b3rs67x8on1"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://w0q5hkv86rpy" path="res://data/props/structures/heap_a.tres" id="2_preset"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(4.0, 2.2, 4.4)
+
+[sub_resource type="BoxShape3D" id="Box1"]
+size = Vector3(5.6, 1.2, 5.4)
+
+[sub_resource type="BoxShape3D" id="Box2"]
+size = Vector3(2.2, 1.2, 2.2)
+
+[node name="HeapA" type="Node3D" unique_id=1073206040]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=876492204]
+transform = Transform3D(0.04, 0, 0, 0, 0.04, 0, 0, 0, 0.04, 0, 0, -3)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=743744726]
+
+[node name="Box0" type="CollisionShape3D" parent="Body" unique_id=774625911]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.3, 0)
+shape = SubResource("Box0")
+
+[node name="Box1" type="CollisionShape3D" parent="Body" unique_id=1099872392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.6, 0)
+shape = SubResource("Box1")
+
+[node name="Box2" type="CollisionShape3D" parent="Body" unique_id=1357484520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.4, 0)
+shape = SubResource("Box2")

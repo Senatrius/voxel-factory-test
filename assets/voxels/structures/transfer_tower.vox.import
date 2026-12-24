@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bbiad625b3isu"
+path="res://.godot/imported/transfer_tower.vox-9edf21aed0cf375d4562c37246301367.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/transfer_tower.vox"
+dest_files=["res://.godot/imported/transfer_tower.vox-9edf21aed0cf375d4562c37246301367.res"]
+
+[params]
+

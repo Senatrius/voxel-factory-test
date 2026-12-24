@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://co5m8ag2lb6u3"
+path="res://.godot/imported/yard_wall.vox-fe5ce2c16459523451ce6b6baa7f95b6.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/yard_wall.vox"
+dest_files=["res://.godot/imported/yard_wall.vox-fe5ce2c16459523451ce6b6baa7f95b6.res"]
+
+[params]
+

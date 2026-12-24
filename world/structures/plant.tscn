@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://chflouparlg2v"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://sia8j60ugv2i" path="res://data/props/structures/plant.tres" id="2_preset"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(12.8, 12, 8)
+
+[sub_resource type="BoxShape3D" id="Box1"]
+size = Vector3(5.6, 5, 6)
+
+[node name="Plant" type="Node3D" unique_id=1429312984]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=542292975]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 0, 0, 0)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=1166042002]
+
+[node name="Box0" type="CollisionShape3D" parent="Body" unique_id=1311971681]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 6, 5.6)
+shape = SubResource("Box0")
+
+[node name="Box1" type="CollisionShape3D" parent="Body" unique_id=227992538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 2.5, 6.2)
+shape = SubResource("Box1")

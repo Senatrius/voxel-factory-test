@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://db8oglqdyps6k"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://calcr2n5mvg5m" path="res://data/props/structures/conveyor_bridge.tres" id="2_preset"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(1.5, 6.384, 2.2)
+
+[sub_resource type="BoxShape3D" id="Box1"]
+size = Vector3(1.5, 8.304, 2.2)
+
+[sub_resource type="BoxShape3D" id="Box2"]
+size = Vector3(1.5, 10.128, 2.2)
+
+[node name="ConveyorBridge" type="Node3D" unique_id=409785426]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=1261114102]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 0, 0, -1.2)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=352956896]
+
+[node name="Box0" type="CollisionShape3D" parent="Body" unique_id=385990742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 3.0, 0)
+shape = SubResource("Box0")
+
+[node name="Box1" type="CollisionShape3D" parent="Body" unique_id=721931211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.24, 3.0, 0)
+shape = SubResource("Box1")
+
+[node name="Box2" type="CollisionShape3D" parent="Body" unique_id=1000094241]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.84, 3.0, 0)
+shape = SubResource("Box2")

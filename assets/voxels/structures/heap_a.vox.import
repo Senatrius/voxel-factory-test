@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://daw40ja57dyyj"
+path="res://.godot/imported/heap_a.vox-b3685bd27b1b2ef5b6ca239500c18458.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/heap_a.vox"
+dest_files=["res://.godot/imported/heap_a.vox-b3685bd27b1b2ef5b6ca239500c18458.res"]
+
+[params]
+

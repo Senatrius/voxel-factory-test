@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://df0t3pcvcq5b3"
+path="res://.godot/imported/factory_far.vox-61a90de07e3f9e34cbad46339d61830c.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/factory_far.vox"
+dest_files=["res://.godot/imported/factory_far.vox-61a90de07e3f9e34cbad46339d61830c.res"]
+
+[params]
+

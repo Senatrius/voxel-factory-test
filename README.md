@@ -433,6 +433,18 @@ scene) and, to cap how many exist, `active_group` + `max_active`. The scene gets
 `activate(blueprint)` where the item stood; the blueprint's voxels can draw it (see
 HaulerDrone._make_visuals). A scene can't refer back to its own blueprint (cyclic load).
 
+**Ground.** A `VoxelTerrain` draws a picture: one pixel per column, red = kind of ground (numbered
+as in its `VoxelTerrainPalette`, `data/terrain/yard_ground.tres`), green = tone (128 plain), blue =
+height in steps. The yard has two: `ground.png` (8 cm columns, 2 cm steps, no collision of its own:
+the flat `Floor` carries everything) and `hills.png` (40 cm columns, 20 cm steps, with collision).
+`python3 tools/terrain/make_yard.py` draws both, and places the weeds and pines (`VoxelScatter`);
+the layout is a list of roads, slabs and puddles near the top of each part. The pictures can also be
+painted by hand (keep the red values whole). Change a colour or its grain in the palette.
+
+**A building or backdrop** is a scene in `world/structures/`: a `VoxelModelInstance` and a few box
+shapes. Models are in `assets/voxels/structures/`, with bigger voxels than props (4 to 22 cm, on
+the preset). They can't be cut.
+
 **A machine that is never cut, moved or saved** (the crucible, the parts bin): model it like any
 prop and draw it with a `VoxelModelInstance` in its scene (scale = voxel size, position = where the
 model's corner goes), with a few simple collision shapes. The crucible's cavity (0.8 x 0.8 m) and

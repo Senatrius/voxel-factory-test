@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dwws4067rubkp"
+path="res://.godot/imported/hopper.vox-3f89716caac885e673ddefe0ed270b2d.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/hopper.vox"
+dest_files=["res://.godot/imported/hopper.vox-3f89716caac885e673ddefe0ed270b2d.res"]
+
+[params]
+

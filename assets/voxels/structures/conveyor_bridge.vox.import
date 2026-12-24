@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://d1875be5oy8fb"
+path="res://.godot/imported/conveyor_bridge.vox-4cf3791e37c6d17d13e25b3a39d46408.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/conveyor_bridge.vox"
+dest_files=["res://.godot/imported/conveyor_bridge.vox-4cf3791e37c6d17d13e25b3a39d46408.res"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://crmpvy8poyc71"
+path="res://.godot/imported/bay_wall.vox-c3ca3c852a2dca50bed1014cbb742611.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/bay_wall.vox"
+dest_files=["res://.godot/imported/bay_wall.vox-c3ca3c852a2dca50bed1014cbb742611.res"]
+
+[params]
+

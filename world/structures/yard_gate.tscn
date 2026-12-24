@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://np0p1td47oya"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://bhgsjqrbgnpef" path="res://data/props/structures/yard_gate.tres" id="2_preset"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(8, 4.4, 0.8)
+
+[node name="YardGate" type="Node3D" unique_id=1357440634]
+
+[node name="Model" type="MeshInstance3D" parent="." unique_id=951864842]
+transform = Transform3D(0.04, 0, 0, 0, 0.04, 0, 0, 0, 0.04, -4, 0, -0.44)
+script = ExtResource("1_model")
+preset = ExtResource("2_preset")
+
+[node name="Body" type="StaticBody3D" parent="." unique_id=206492238]
+
+[node name="Box0" type="CollisionShape3D" parent="Body" unique_id=1339319143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+shape = SubResource("Box0")

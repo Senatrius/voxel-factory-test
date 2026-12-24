@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://b0iuiiq5mkqqn"
+path="res://.godot/imported/pine_small.vox-ce22276bda2562292508ff44963e24aa.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/pine_small.vox"
+dest_files=["res://.godot/imported/pine_small.vox-ce22276bda2562292508ff44963e24aa.res"]
+
+[params]
+

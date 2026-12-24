@@ -12,7 +12,7 @@ enum Result { OK, MISSING, DAMAGED, TOO_NEW }
 const MAGIC := 0x56535947 # "GYSV"
 ## Raise when the data's layout changes in a way get(key, default) can't absorb, and add the
 ## step from the old layout to _migrate().
-const VERSION := 1
+const VERSION := 2
 ## Refuse to unpack more than this (bytes): a damaged size field.
 const MAX_SIZE := 256 * 1024 * 1024
 
@@ -105,7 +105,11 @@ static func _read(from: String, out: Dictionary) -> Result:
 
 
 ## Brings data of an older version up to date, one version at a time.
-static func _migrate(data: Dictionary, _version: int) -> Dictionary:
+static func _migrate(data: Dictionary, version: int) -> Dictionary:
+	if version < 2:
+		# The yard was laid out anew: what stood where means nothing in it. Money, slag, upgrades
+		# and unlocks stay; the level starts fresh.
+		data.erase("worlds")
 	return data
 
 

@@ -1,0 +1,138 @@
+[gd_resource type="Resource" script_class="VoxelTerrainPalette" format=3 uid="uid://ik4ek80tj88w"]
+
+[ext_resource type="Script" uid="uid://bjmnllu0e2gfl" path="res://voxel/terrain/voxel_terrain_palette.gd" id="1_palette"]
+[ext_resource type="Script" uid="uid://bpkysmugcynuk" path="res://voxel/terrain/voxel_terrain_kind.gd" id="2_kind"]
+
+[sub_resource type="Resource" id="Kind00"]
+resource_name = "Asphalt"
+script = ExtResource("2_kind")
+title = "Asphalt"
+color = Color(0.3765, 0.3647, 0.3529, 1)
+roughness = 0.92
+grain = 0.34
+tone = 0.6
+wet = 0
+
+[sub_resource type="Resource" id="Kind01"]
+resource_name = "Tar"
+script = ExtResource("2_kind")
+title = "Tar"
+color = Color(0.2353, 0.2275, 0.2353, 1)
+roughness = 0.8
+grain = 0.3
+tone = 0.5
+wet = 0
+
+[sub_resource type="Resource" id="Kind02"]
+resource_name = "Slab"
+script = ExtResource("2_kind")
+title = "Slab"
+color = Color(0.5255, 0.4980, 0.4588, 1)
+roughness = 0.9
+grain = 0.2
+tone = 0.5
+wet = 0
+
+[sub_resource type="Resource" id="Kind03"]
+resource_name = "Pale slab"
+script = ExtResource("2_kind")
+title = "Pale slab"
+color = Color(0.6118, 0.5843, 0.5412, 1)
+roughness = 0.9
+grain = 0.2
+tone = 0.5
+wet = 0
+
+[sub_resource type="Resource" id="Kind04"]
+resource_name = "Dirt"
+script = ExtResource("2_kind")
+title = "Dirt"
+color = Color(0.4314, 0.3373, 0.2510, 1)
+roughness = 0.98
+grain = 0.22
+tone = 0.6
+wet = 0
+
+[sub_resource type="Resource" id="Kind05"]
+resource_name = "Gravel"
+script = ExtResource("2_kind")
+title = "Gravel"
+color = Color(0.4784, 0.4471, 0.4039, 1)
+roughness = 0.95
+grain = 0.42
+tone = 0.5
+wet = 0
+
+[sub_resource type="Resource" id="Kind06"]
+resource_name = "Gap"
+script = ExtResource("2_kind")
+title = "Gap"
+color = Color(0.2588, 0.2196, 0.1804, 1)
+roughness = 1
+grain = 0.3
+tone = 0.3
+wet = 0
+
+[sub_resource type="Resource" id="Kind07"]
+resource_name = "Paint"
+script = ExtResource("2_kind")
+title = "Paint"
+color = Color(0.7843, 0.5882, 0.1882, 1)
+roughness = 0.8
+grain = 0.2
+tone = 0.5
+wet = 0
+
+[sub_resource type="Resource" id="Kind08"]
+resource_name = "Puddle"
+script = ExtResource("2_kind")
+title = "Puddle"
+color = Color(0.1333, 0.1412, 0.1569, 1)
+roughness = 0.04
+grain = 0
+tone = 0
+wet = 1
+
+[sub_resource type="Resource" id="Kind09"]
+resource_name = "Moss"
+script = ExtResource("2_kind")
+title = "Moss"
+color = Color(0.3373, 0.3608, 0.1882, 1)
+roughness = 1
+grain = 0.35
+tone = 0.6
+wet = 0
+
+[sub_resource type="Resource" id="Kind10"]
+resource_name = "Rock"
+script = ExtResource("2_kind")
+title = "Rock"
+color = Color(0.4392, 0.4078, 0.3843, 1)
+roughness = 0.95
+grain = 0.3
+tone = 0.6
+wet = 0
+
+[sub_resource type="Resource" id="Kind11"]
+resource_name = "Grass"
+script = ExtResource("2_kind")
+title = "Grass"
+color = Color(0.3608, 0.3843, 0.1961, 1)
+roughness = 1
+grain = 0.3
+tone = 0.6
+wet = 0
+
+[sub_resource type="Resource" id="Kind12"]
+resource_name = "Scree"
+script = ExtResource("2_kind")
+title = "Scree"
+color = Color(0.4627, 0.4078, 0.3373, 1)
+roughness = 1
+grain = 0.35
+tone = 0.6
+wet = 0
+
+[resource]
+script = ExtResource("1_palette")
+kinds = Array[ExtResource("2_kind")]([SubResource("Kind00"), SubResource("Kind01"), SubResource("Kind02"), SubResource("Kind03"), SubResource("Kind04"), SubResource("Kind05"), SubResource("Kind06"), SubResource("Kind07"), SubResource("Kind08"), SubResource("Kind09"), SubResource("Kind10"), SubResource("Kind11"), SubResource("Kind12")])

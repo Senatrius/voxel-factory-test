@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cd71vih225lti"
+path="res://.godot/imported/plant.vox-e29fa8bfe4dba65525bb528fdd7e44cf.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/plant.vox"
+dest_files=["res://.godot/imported/plant.vox-e29fa8bfe4dba65525bb528fdd7e44cf.res"]
+
+[params]
+

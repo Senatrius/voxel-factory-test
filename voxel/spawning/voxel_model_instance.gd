@@ -27,14 +27,9 @@ func _refresh() -> void:
 	mesh = null
 	if preset == null or preset.source == null:
 		return
-	if Engine.is_editor_hint():
-		mesh = VoxelPreview.of_preset(preset)
-	else:
-		var template := preset.get_template(0)
-		if not template.meshes.has("whole"):
-			template.meshes["whole"] = VoxelChunkMesher.build_mesh(template.grid)
-		mesh = template.meshes["whole"]
-		material_override = template.colors.material_for(Vector3i.ZERO, lit)
+	var bake := VoxelModelBake.of(preset)
+	mesh = bake.mesh
+	material_override = bake.get_material(lit)
 
 
 func _validate_property(property: Dictionary) -> void:

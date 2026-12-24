@@ -26,7 +26,8 @@ var has_glow := false
 var _base_material: ShaderMaterial
 var _base_material_dark: ShaderMaterial
 var _impostor_material: StandardMaterial3D
-var _counts := PackedInt32Array()
+## The grid the textures were made from; only its colours count, so later edits do no harm.
+var _cells := PackedByteArray()
 var _palette := PackedColorArray()
 
 
@@ -48,13 +49,12 @@ static func build(grid: VoxelGrid, palette: PackedColorArray) -> VoxelColors:
 		var glow := clampf((c.a - 1.0) / MAX_GLOW, 0.0, 1.0)
 		image.set_pixel(i, 0, Color(c.r, c.g, c.b, glow))
 	colors.palette_texture = ImageTexture.create_from_image(image)
-	# How often each colour occurs, for the average colour (native counts, cheap).
 	colors._palette = palette
-	colors._counts.resize(mini(palette.size(), 256))
-	for i in range(1, colors._counts.size()):
-		colors._counts[i] = grid.cells.count(i)
-		if colors._counts[i] > 0 and palette[i].a > 1.0:
+	colors._cells = grid.cells
+	for i in range(1, mini(palette.size(), 256)):
+		if palette[i].a > 1.0 and grid.cells.has(i):
 			colors.has_glow = true
+			break
 	return colors
 
 
@@ -62,12 +62,13 @@ static func build(grid: VoxelGrid, palette: PackedColorArray) -> VoxelColors:
 func average_color() -> Color:
 	var sum := Vector3.ZERO
 	var total := 0
-	for i in range(1, _counts.size()):
-		if _counts[i] == 0:
+	for i in range(1, mini(_palette.size(), 256)):
+		var count := _cells.count(i)
+		if count == 0:
 			continue
 		var c := _palette[i].srgb_to_linear()
-		sum += Vector3(c.r, c.g, c.b) * _counts[i]
-		total += _counts[i]
+		sum += Vector3(c.r, c.g, c.b) * count
+		total += count
 	if total == 0:
 		return Color.GRAY
 	sum /= total

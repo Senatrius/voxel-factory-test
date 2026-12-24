@@ -39,7 +39,7 @@ func _ready() -> void:
 		_callbacks_end = Time.get_ticks_usec()
 		_scripts_usec = _callbacks_end - _callbacks_start
 	add_child(final_marker)
-	var level: Node = load("res://levels/yard/yard.tscn").instantiate()
+	var level: Node = load("res://tests/levels/test_yard.tscn").instantiate()
 	level.get_node("JunkField").process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(level)
 	for i in 10:
