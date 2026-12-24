@@ -67,6 +67,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(body) or body.is_queued_for_deletion():
 		queue_free()
 		return
+	if pressure <= 0.0 and not body.heat.is_hot():
+		return
 	var heat := get_part_heat()
 	if heat > trigger_heat:
 		pressure += pressure_rate * (heat - trigger_heat) / (1.0 - trigger_heat) * delta

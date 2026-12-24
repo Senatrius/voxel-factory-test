@@ -377,6 +377,9 @@ func release_all() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_timer -= delta
+	if body.sleeping and _timer > 0.0 and _animating == 0 and not _waking:
+		return
 	var moved := body.global_transform != _last_transform
 	if moved:
 		_last_transform = body.global_transform
@@ -390,7 +393,6 @@ func _physics_process(delta: float) -> void:
 	VoxelProfile.end(&"contents.pressing", pt)
 	if _waking:
 		_wake_some(WAKE_PER_FRAME)
-	_timer -= delta
 	if _timer > 0.0:
 		return
 	_timer = CHECK_INTERVAL

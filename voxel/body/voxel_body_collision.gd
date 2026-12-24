@@ -102,6 +102,7 @@ func set_detailed(on: bool) -> void:
 		_remove_simple()
 	else:
 		_simple_dirty = true
+		_body.request_work()
 		_simple_built_at = -100000
 		flush()
 	if stepped_out:
@@ -330,11 +331,13 @@ func rebuild_boxes(ci: int, boxes: Array[Vector3i] = []) -> Array[Vector3i]:
 				stepped_out_here = _step_out()
 			fresh[key] = _add_box(key) if _detailed else -1
 			_simple_dirty = true
+			_body.request_work()
 		stepped_out = stepped_out_here
 	if _detailed and not stepped_out and not _outside and old.size() > 1:
 		stepped_out = _step_out()
 	for key: int in old:
 		_simple_dirty = true
+		_body.request_work()
 		if old[key] >= 0:
 			_body.remove_shape_owner(old[key])
 	_boxes[ci] = fresh

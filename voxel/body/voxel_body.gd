@@ -284,6 +284,7 @@ func _ready() -> void:
 	if heat.is_hot():
 		heat.flush()
 	set_process(heat.is_hot())
+	sleeping_state_changed.connect(_on_sleeping_state_changed)
 
 
 func _process(delta: float) -> void:
@@ -298,6 +299,8 @@ func _process(delta: float) -> void:
 			set_process(false)
 
 
+## Runs only while there is something to do (see request_work): a yard holds hundreds of bodies,
+## and asking each of them every step cost more than the physics of the sleeping pile itself.
 func _physics_process(_delta: float) -> void:
 	if solid_count < SMALL_BODY_VOXELS and not freeze and not sleeping \
 			and angular_velocity.length_squared() > SMALL_MAX_SPIN * SMALL_MAX_SPIN:
@@ -317,6 +320,26 @@ func _physics_process(_delta: float) -> void:
 		pt = VoxelProfile.begin()
 		_process_split_work()
 		VoxelProfile.end(&"split", pt)
+	if not _has_work():
+		set_physics_process(false)
+
+
+## Wakes the per-step work (rebuilds, split checks, collision detail). Everything that queues some
+## calls this; the body goes idle again by itself once the queues are empty.
+func request_work() -> void:
+	set_physics_process(true)
+
+
+func _has_work() -> bool:
+	# A small body's spin is capped for as long as it moves.
+	return solid_count < SMALL_BODY_VOXELS and not sleeping \
+			or _detail_until > 0 or not _deferred.is_empty() or not _collision_queue.is_empty() \
+			or _collision.is_flush_pending() or _has_split_work()
+
+
+func _on_sleeping_state_changed() -> void:
+	if not sleeping and solid_count < SMALL_BODY_VOXELS:
+		request_work()
 
 
 func _notification(what: int) -> void:
@@ -1041,6 +1064,7 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 	if not _preparing.is_empty():
 		_removed_log.append_array(removed)
 	_pending_seeds.append_array(_solid_neighbours(removed))
+	request_work()
 	if immediate and _edit_depth > 0:
 		# Inside begin_edits(): end_edits() rebuilds once for all of them.
 		_edits_pending = true
@@ -1069,6 +1093,7 @@ func _finish_removal(removed: PackedInt32Array, t0: int, immediate: bool) -> voi
 			_deferred[ci] = true
 		_dirty.clear()
 		_mesh_dirty.clear()
+		request_work()
 	pt = VoxelProfile.begin()
 	carved.emit(removed.size())
 	voxels_removed.emit(removed)
@@ -1224,6 +1249,7 @@ func search_for_splits() -> void:
 		if grid.cells[i] != VoxelGrid.EMPTY:
 			seeds.append(i)
 	_pending_seeds = seeds
+	request_work()
 
 
 ## Blocks left out of collision (read only).
@@ -1293,6 +1319,7 @@ func has_solid_near(point: Vector3, radius: float) -> bool:
 
 func request_detailed_collision(seconds := DETAIL_HOLD) -> void:
 	_detail_until = maxi(_detail_until, Time.get_ticks_msec() + int(seconds * 1000.0))
+	request_work()
 	_update_collision_detail()
 
 
@@ -1314,6 +1341,7 @@ func _update_collision_detail() -> void:
 	if not detailed and _collision.is_detailed() and not _collision.simple_fits():
 		# The simple shape would push into a neighbour (or out of a nook): stay exact, try later.
 		_detail_until = Time.get_ticks_msec() + int(DETAIL_HOLD * 500.0)
+		request_work()
 		return
 	_collision.set_detailed(detailed)
 
@@ -1367,6 +1395,7 @@ func _rebuild_dirty_chunks(defer_boxes := false) -> Vector3i:
 			_mesh_chunk(ci)
 			mesh_time += Time.get_ticks_usec() - t
 			_collision_queue[ci] = true
+			request_work()
 		else:
 			var times := _rebuild_chunk(ci)
 			mesh_time += times.x
@@ -1419,6 +1448,7 @@ func collision_key() -> int:
 func queue_collision(ci: int) -> void:
 	if not (_dirty.has(ci) or _mesh_dirty.has(ci) or _deferred.has(ci)):
 		_collision_queue[ci] = true
+		request_work()
 
 
 ## Mesh and collision for one chunk. Returns (mesh usec, collision usec).
