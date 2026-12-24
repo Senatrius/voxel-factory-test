@@ -23,6 +23,10 @@ func run() -> void:
 	for body in bodies():
 		starts.append([body, body.global_position])
 	await frames(180)
+	for heap: ScrapHeap in get_tree().get_nodes_in_group(ScrapHeap.GROUP):
+		while not heap.is_stocked():
+			await frames(1)
+	await frames(10)
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	_check_settled(starts)
 	await _check_heaps()
@@ -63,8 +67,11 @@ func _check_heaps() -> void:
 		var awake := 0
 		var items := heap.get_items()
 		for i in items.size():
-			worst = maxf(worst, items[i].global_position.distance_to(heap.global_transform * heap.layout.places[i].origin))
+			var moved := items[i].global_position.distance_to(heap.global_transform * heap.layout.places[i].origin)
+			worst = maxf(worst, moved)
 			awake += int(not items[i].sleeping)
+			if moved > 0.1:
+				note("%s: %s moved %.2f m" % [heap.name, items[i].name, moved])
 		check(worst < 0.1 and awake == 0, "%s lies as it settled, asleep (%d awake, moved %.3f m)" % [heap.name, awake, worst])
 	var heap := get_tree().get_first_node_in_group(ScrapHeap.GROUP) as ScrapHeap
 	var items := heap.get_items()

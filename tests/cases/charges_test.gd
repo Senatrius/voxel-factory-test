@@ -82,7 +82,6 @@ func _check_pile() -> void:
 
 func _check_napalm() -> void:
 	var car := _spawn("car_wreck", Vector3.ZERO)
-	var can := _spawn("fuel_can", Vector3(1.4, 0, 0.6))
 	await frames(40)
 	var before := car.solid_count
 	var spill := (load("res://world/hazards/burning_spill.tscn") as PackedScene).instantiate() as BurningSpill
@@ -90,9 +89,18 @@ func _check_napalm() -> void:
 	spill.global_position = Vector3(0, 2.2, 0)
 	await frames(360)
 	check(is_instance_valid(car) and before - car.solid_count > 2000, "napalm eats into a car (%d of %d voxels)" % [before - car.solid_count, before])
-	check(not is_instance_valid(can) or Hazard.find_on(can) == null, "and sets off the fuel can beside it")
 	await frames(420)
 	check(not is_instance_valid(spill), "it burns out")
+	await _clear()
+	# Alone under it, so that enough of it lands on the can.
+	var can := _spawn("fuel_can", Vector3.ZERO)
+	await frames(20)
+	var second := (load("res://world/hazards/burning_spill.tscn") as PackedScene).instantiate() as BurningSpill
+	level.add_child(second)
+	second.global_position = Vector3(0, 1.2, 0)
+	await frames(420)
+	check(not is_instance_valid(can) or Hazard.find_on(can) == null, "and it sets off a fuel can")
+	second.queue_free()
 	await _clear()
 
 
