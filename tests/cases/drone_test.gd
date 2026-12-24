@@ -20,6 +20,7 @@ func run() -> void:
 	Slag.spend(Slag.amount)
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	fabricator = get_fabricator()
+	Tickets.learn(blueprint)
 	crucible = get_tree().get_first_node_in_group(Crucible.GROUP) as Crucible
 	await frames(20)
 	await _build_and_activate()

@@ -124,6 +124,15 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   white-hot, paid as they go; it waits for slag, and for whoever stands in the way. Saved as
   what it is, a body with voxels missing. Tests get the finished machine with
   `get_fabricator()`; `finish_now()` / `Fabricator.restore_now()` skip the work.
+- **Blueprint tickets** (`Tickets` autoload): a `Blueprint` with `starts_known` off is offered
+  only once its ticket was fed into the `BlueprintSlot` on the console, which uses it up. A
+  ticket is a prop with a `TicketFeature` (`data/props/tickets/`); E pockets it, it can't burn,
+  and one that lands in the crucible or falls out of the world goes to the pocket by itself. A
+  `Stash` node in the level hides one thing in a container the level places, once per game.
+  To add one: a Blueprint (unique `id`, listed on fabricator.tscn), a ticket preset, a Stash.
+- **Boosts** (`UpgradeCatalog.boosts` in `data/upgrades.tres`): what the player owns
+  (`UnlockId`) multiplies an upgrade's value on top of the levels bought. A blueprint grants the
+  id. The scanner and its modes are unlocks too (`ScannerMode.unlock`).
 - **Blueprints that deploy**: `deploys` (a scene put where the finished item stood, then
   `activate(blueprint)`), `active_group` + `max_active` (0 = no limit; the fabricator won't
   start another while that many exist: `get_active_count()`, `get_unavailable_reason()`

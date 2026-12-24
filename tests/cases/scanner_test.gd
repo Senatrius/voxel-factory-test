@@ -13,6 +13,14 @@ func run() -> void:
 	await load_level()
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	scanner = player.scanner
+	Unlocks.reset()
+	await frames(2)
+	await tap(InputActions.SCANNER)
+	check(not scanner.active, "without a scanner Tab does nothing")
+	Unlocks.grant(UnlockId.SCANNER)
+	check(scanner.get_modes().size() == 1 and scanner.get_mode() is ComponentScanMode, "it comes with the components mode")
+	Unlocks.grant(UnlockId.SCANNER_WIRES)
+	scanner.next_mode()
 	await frames(20)
 	await taking_it_out()
 	await wires()
@@ -22,13 +30,14 @@ func run() -> void:
 	check(not scanner.active and not player.torch.holstered, "Tab puts it away and the torch comes back")
 	check(scanner.get_modes().all(func(mode: ScannerMode) -> bool: return mode.get_child_count() == 0 or not mode.visible),
 			"and its overlays are gone")
+	Unlocks.reset()
 
 
 func taking_it_out() -> void:
 	check(not scanner.active, "the scanner starts put away")
 	await tap(InputActions.SCANNER)
 	check(scanner.active and player.torch.holstered, "Tab takes it out and puts the torch away")
-	check(scanner.get_mode() is WireScanMode, "it starts in Wires mode")
+	check(scanner.get_mode() is WireScanMode, "it is in Wires mode")
 	var hud := level.find_children("*", "GameHud", true, false).front() as GameHud
 	await frames(2)
 	var banner := hud.get_node("%Scanner") as Label

@@ -235,6 +235,35 @@ func get_tilt() -> float:
 	return body.global_basis.y.normalized().angle_to(Vector3.UP)
 
 
+## Sets a new thing in wherever there is room, taking other things out (for good) until there
+## is. For what must be in there: a hidden ticket. False if it doesn't fit an empty container.
+func spawn_item_for_sure(preset: VoxelBodyPreset) -> bool:
+	while true:
+		var order := _range(get_surfaces().size())
+		_shuffle(order)
+		for index in order:
+			if spawn_item(preset, index):
+				return true
+		if not _discard_one():
+			break
+	return false
+
+
+func _discard_one() -> bool:
+	for i in _records.size():
+		if not TicketFeature.is_ticket(_records[i].preset):
+			_records.remove_at(i)
+			return true
+	for state: Item in _items.values():
+		if is_instance_valid(state.body) and not state.body.is_queued_for_deletion() \
+				and not TicketFeature.is_ticket(state.body.preset):
+			var thing := state.body
+			release_item(thing)
+			thing.queue_free()
+			return true
+	return false
+
+
 ## Sets a new thing of `preset` into a free slot of surface `index`, as the layout sets things
 ## out: a seated body, or a record while the container is far from the player. False when it
 ## fits nowhere.

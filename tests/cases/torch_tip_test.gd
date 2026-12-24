@@ -36,6 +36,8 @@ func _switching() -> void:
 	check(torch.get_tip() == wide, "R switches to the wide nozzle once owned")
 	await tap(InputActions.TOOL_MODE)
 	check(torch.get_tip() == standard, "and back to the standard tip")
+	Unlocks.grant(UnlockId.SCANNER)
+	Unlocks.grant(UnlockId.SCANNER_WIRES)
 	await tap(InputActions.SCANNER)
 	var mode := player.scanner.get_mode()
 	await tap(InputActions.TOOL_MODE)

@@ -125,6 +125,8 @@ func _refresh() -> void:
 		return
 	_show_details(blueprint)
 	_status.text = fabricator.get_status()
+	if not Tickets.get_carried().is_empty() and fabricator.state in [Fabricator.State.IDLE, Fabricator.State.PREVIEW]:
+		_status.text = "Ticket reader ready: insert your ticket."
 	var state := fabricator.state
 	_build.disabled = state != Fabricator.State.PREVIEW or blueprint == null or not blueprint.is_available()
 	_cancel.disabled = state != Fabricator.State.BUILDING
@@ -194,7 +196,7 @@ func _show_details(blueprint: Blueprint) -> void:
 func _update_rows() -> void:
 	var blueprints: Array[Blueprint] = []
 	if fabricator != null:
-		blueprints = fabricator.blueprints
+		blueprints = fabricator.get_known_blueprints()
 	var key := ""
 	for blueprint in blueprints:
 		key += "%d:%s;" % [blueprint.get_instance_id(), blueprint.get_unavailable_reason()]

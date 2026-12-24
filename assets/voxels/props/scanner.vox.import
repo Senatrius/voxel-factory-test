@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://vb6khdt4abo6"
+path="res://.godot/imported/scanner.vox-bd92c95636902da542b8e046c9f14503.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scanner.vox"
+dest_files=["res://.godot/imported/scanner.vox-bd92c95636902da542b8e046c9f14503.res"]
+
+[params]
+

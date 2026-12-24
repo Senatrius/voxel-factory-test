@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Blueprint" format=3 uid="uid://bdhf5sw0blxx6"]
+
+[ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="1_bp"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_src"]
+[ext_resource type="Resource" uid="uid://dciy5xl6q3iyu" path="res://assets/voxels/props/scanner_cartridge.vox" id="3_vox"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_src")
+model = ExtResource("3_vox")
+
+[resource]
+script = ExtResource("1_bp")
+id = &"scanner_wires"
+display_name = "Cable finder"
+description = "A cartridge for the scanner: shows every cable, buried ones too, and which way the power runs. R switches modes."
+source = SubResource("Source")
+voxel_size = 0.02
+grants = &"scanner_wires"
+requires = &"scanner"

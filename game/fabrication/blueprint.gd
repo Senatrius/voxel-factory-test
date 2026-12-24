@@ -5,14 +5,20 @@ extends Resource
 ## and what the player gets when they take the finished thing: an unlock (a torch tip), or a
 ## scene that takes over from the item on the plate (`deploys`: a drone that flies off).
 
+## Names it in saves: don't change it once released.
+@export var id: StringName
 @export var display_name := ""
 @export_multiline var description := ""
 ## The model (any VoxelSource; usually a VoxelModelSource with a .vox).
 @export var source: VoxelSource
 ## Size of one built voxel (meters).
 @export var voxel_size := 0.01
+## Known from the start. Else the player has to find its ticket (Tickets, TicketFeature).
+@export var starts_known := false
 ## What taking the finished item gives (UnlockId).
 @export var grants: StringName
+## What the player must have first (UnlockId): a cartridge needs its scanner.
+@export var requires: StringName
 ## Only one ever: once the player has `grants`, it can't be built again.
 @export var once := true
 ## Scene that replaces the finished item when it is taken (placed where the item stood, then
@@ -83,6 +89,8 @@ func is_available() -> bool:
 func get_unavailable_reason() -> String:
 	if once and grants != &"" and Unlocks.has(grants):
 		return "owned"
+	if not Unlocks.has(requires):
+		return "needs %s" % String(requires).replace("_", " ")
 	if max_active > 0 and get_active_count() >= max_active:
 		return "%d / %d active" % [get_active_count(), max_active]
 	return ""

@@ -25,13 +25,19 @@ var _notice_timer := 0.0
 @onready var _hint: Label = %Hint
 @onready var _scanner: Label = %Scanner
 @onready var _notice: Label = %Notice
+@onready var _controls: Label = %Controls
+@onready var _controls_text := _controls.text
 
 
 func _ready() -> void:
 	Wallet.earned.connect(_on_earned)
 	Unlocks.granted.connect(_on_unlocked)
+	Tickets.picked_up.connect(_on_ticket_picked_up)
+	Tickets.inserted.connect(_on_ticket_inserted)
 	SaveGame.saved.connect(_on_saved)
 	SaveGame.problem.connect(show_notice)
+	Unlocks.revoked.connect(func(_id: StringName) -> void: _update_controls())
+	_update_controls()
 	_notice.text = ""
 	var problem := SaveGame.take_problem()
 	if not problem.is_empty():
@@ -80,13 +86,38 @@ func get_notice() -> String:
 	return _notice.text if _notice_timer > 0.0 else ""
 
 
+## The line of keys, with the scanner's once there is one.
+func _update_controls() -> void:
+	_controls.text = _controls_text + ("   Tab scanner" if Unlocks.has(UnlockId.SCANNER) else "")
+
+
 func _on_unlocked(id: StringName) -> void:
+	_update_controls()
 	if _player == null:
 		return
 	for tip in _player.torch.tips:
 		if tip.unlock == id:
 			show_notice("New torch tip: %s  ·  R switches tips" % tip.display_name)
 			return
+	if id == UnlockId.SCANNER:
+		show_notice("Scanner ready  ·  Tab takes it out")
+		return
+	for mode in _player.scanner.get_modes():
+		if mode.unlock == id:
+			show_notice("New scanner mode: %s  ·  R switches modes" % mode.display_name)
+			return
+	for boost in Upgrades.catalog.boosts:
+		if boost.unlock == id:
+			show_notice(boost.label)
+			return
+
+
+func _on_ticket_picked_up(blueprint: Blueprint) -> void:
+	show_notice("Blueprint ticket: %s  ·  feed it to the fabricator's console" % blueprint.display_name)
+
+
+func _on_ticket_inserted(blueprint: Blueprint) -> void:
+	show_notice("New blueprint: %s" % blueprint.display_name)
 
 
 func _update_notice(delta: float) -> void:

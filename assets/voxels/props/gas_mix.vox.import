@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://boyilv1djvk3s"
+path="res://.godot/imported/gas_mix.vox-736ab02ea1b2dd15aa8a7082d495f233.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/gas_mix.vox"
+dest_files=["res://.godot/imported/gas_mix.vox-736ab02ea1b2dd15aa8a7082d495f233.res"]
+
+[params]
+

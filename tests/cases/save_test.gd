@@ -103,6 +103,8 @@ func _test_yard() -> void:
 	# A half-built nozzle (while there is power), and a drone at work.
 	var fabricator := get_fabricator()
 	fabricator.seconds_per_voxel = 0.01
+	Tickets.learn(fabricator.blueprints[1])
+	Tickets.pick_up(fabricator.blueprints[2])
 	fabricator.select(fabricator.blueprints[1])
 	fabricator.start()
 	Fabricator.deploy(load("res://data/blueprints/hauler_drone.tres"), level, Transform3D(Basis.IDENTITY, Vector3(0, 2, 0)))
@@ -164,6 +166,7 @@ func _test_yard() -> void:
 	note("level loaded and restored in %.0f ms" % ((Time.get_ticks_usec() - t4) / 1000.0))
 	check(is_equal_approx(Wallet.money, money) and Upgrades.get_level(UpgradeId.SCRAP_PRICE) == 2
 			and Unlocks.has(UnlockId.WIDE_NOZZLE), "money, upgrades and unlocks are back")
+	check(Tickets.is_known(load("res://data/blueprints/hauler_drone.tres")) and Tickets.get_carried().size() == 1, "tickets too")
 
 	var after := _describe()
 	var lost := before.filter(func(line: String) -> bool: return not after.has(line))

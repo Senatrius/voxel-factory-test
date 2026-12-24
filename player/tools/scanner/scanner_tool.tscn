@@ -7,10 +7,11 @@
 [node name="ScannerTool" type="Node3D" unique_id=178408404]
 script = ExtResource("1_tool")
 
-[node name="Wires" type="Node3D" parent="." unique_id=118457159]
-script = ExtResource("2_wires")
-display_name = "Wires"
-
 [node name="Components" type="Node3D" parent="." unique_id=1166474455]
 script = ExtResource("3_parts")
 display_name = "Components"
+
+[node name="Wires" type="Node3D" parent="." unique_id=118457159]
+script = ExtResource("2_wires")
+display_name = "Wires"
+unlock = &"scanner_wires"

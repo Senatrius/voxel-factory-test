@@ -11,6 +11,10 @@
 [ext_resource type="Resource" uid="uid://d221r6fyehk21" path="res://data/parts/fabricator_bridge.tres" id="9_bridge"]
 [ext_resource type="Resource" uid="uid://cyi78i7luji2s" path="res://data/parts/fabricator_head.tres" id="10_head"]
 [ext_resource type="Resource" uid="uid://bm5j8qhqv4owb" path="res://data/parts/fabricator_tool.tres" id="11_tool"]
+[ext_resource type="Resource" uid="uid://d3so4olenxuy1" path="res://data/blueprints/scanner.tres" id="bp_scanner"]
+[ext_resource type="Resource" uid="uid://bdhf5sw0blxx6" path="res://data/blueprints/scanner_wires.tres" id="bp_scanner_wires"]
+[ext_resource type="Resource" uid="uid://dho0h1ibds0xu" path="res://data/blueprints/gas_mix.tres" id="bp_gas_mix"]
+[ext_resource type="Resource" uid="uid://dibrjenb8kkjt" path="res://data/blueprints/large_gas_tank.tres" id="bp_large_gas_tank"]
 
 [sub_resource type="ShaderMaterial" id="GhostMaterial"]
 render_priority = 1
@@ -48,7 +52,7 @@ rings = 3
 
 [node name="Fabricator" type="Node3D" unique_id=1170453321]
 script = ExtResource("1_fab")
-blueprints = Array[ExtResource("7_bp_script")]([ExtResource("4_nozzle"), ExtResource("8_drone")])
+blueprints = Array[ExtResource("7_bp_script")]([ExtResource("4_nozzle"), ExtResource("8_drone"), ExtResource("bp_scanner"), ExtResource("bp_scanner_wires"), ExtResource("bp_gas_mix"), ExtResource("bp_large_gas_tank")])
 bridge_part = ExtResource("9_bridge")
 head_part = ExtResource("10_head")
 tool_part = ExtResource("11_tool")

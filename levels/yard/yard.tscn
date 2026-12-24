@@ -58,6 +58,12 @@
 [ext_resource type="Resource" uid="uid://vrbmouy21vt3" path="res://data/props/kit/stairs_mid.tres" id="kit_stairs_mid"]
 [ext_resource type="Resource" uid="uid://dne0xydv1axcb" path="res://data/props/kit/stairs_single.tres" id="kit_stairs_single"]
 [ext_resource type="Resource" uid="uid://b27wy4nx86j1c" path="res://data/props/kit/stairs_top.tres" id="kit_stairs_top"]
+[ext_resource type="Script" uid="uid://d3bx3jbno357w" path="res://game/spawning/stash.gd" id="stash"]
+[ext_resource type="Resource" uid="uid://b4g0n2rt3dt5h" path="res://data/props/tickets/scanner_ticket.tres" id="t_scanner"]
+[ext_resource type="Resource" uid="uid://cgg62d4xu5sj2" path="res://data/props/tickets/scanner_wires_ticket.tres" id="t_scanner_wires"]
+[ext_resource type="Resource" uid="uid://b8j7g5jm05ib5" path="res://data/props/tickets/gas_mix_ticket.tres" id="t_gas_mix"]
+[ext_resource type="Resource" uid="uid://chs404psqv01h" path="res://data/props/tickets/large_gas_tank_ticket.tres" id="t_large_gas_tank"]
+[ext_resource type="Resource" uid="uid://bqdckoohahcpm" path="res://data/props/tickets/hauler_drone_ticket.tres" id="t_hauler_drone"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -1090,3 +1096,35 @@ script = ExtResource("2_spawner")
 preset = ExtResource("kit_column")
 anchored = true
 pivot = 3
+
+[node name="Tickets" type="Node3D" parent="." unique_id=602217733]
+
+[node name="DroneTicket" type="Marker3D" parent="Tickets" unique_id=1337671203 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0.02, 4.6)
+script = ExtResource("stash")
+item = ExtResource("t_hauler_drone")
+container = NodePath("../../Storage/Shelving")
+
+[node name="ScannerTicket" type="Marker3D" parent="Tickets" unique_id=548563997 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.02, 1.4)
+script = ExtResource("stash")
+item = ExtResource("t_scanner")
+container = NodePath("../../Showcase/Locker")
+
+[node name="CablesTicket" type="Marker3D" parent="Tickets" unique_id=1592975437 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.02, 7.6)
+script = ExtResource("stash")
+item = ExtResource("t_scanner_wires")
+container = NodePath("../../ShowcaseAppliances/Fridge")
+
+[node name="GasTicket" type="Marker3D" parent="Tickets" unique_id=769949151 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.02, 1.8)
+script = ExtResource("stash")
+item = ExtResource("t_gas_mix")
+container = NodePath("../../Safe")
+
+[node name="TankTicket" type="Marker3D" parent="Tickets" unique_id=1707665180 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.02, 3.0)
+script = ExtResource("stash")
+item = ExtResource("t_large_gas_tank")
+container = NodePath("../../Storage/Chest")

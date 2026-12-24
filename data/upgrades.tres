@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ckqog44kk7rjl" path="res://game/economy/upgrade_def.gd" id="1_def"]
 [ext_resource type="Script" uid="uid://dfqvjumwesuko" path="res://game/economy/upgrade_catalog.gd" id="2_catalog"]
+[ext_resource type="Script" uid="uid://b0l7ih55ti7h1" path="res://game/economy/upgrade_boost.gd" id="3_boost"]
 
 [sub_resource type="Resource" id="torch_power"]
 script = ExtResource("1_def")
@@ -69,6 +70,21 @@ description = "Better contracts. Everything pays more."
 base_cost = 60.0
 cost_growth = 2.1
 
+[sub_resource type="Resource" id="gas_mix"]
+script = ExtResource("3_boost")
+unlock = &"gas_mix"
+upgrade = &"torch_power"
+multiplier = 2.0
+label = "Enriched gas: torch power x2"
+
+[sub_resource type="Resource" id="large_gas_tank"]
+script = ExtResource("3_boost")
+unlock = &"large_gas_tank"
+upgrade = &"torch_range"
+multiplier = 1.5
+label = "Large gas tank: torch reach x1.5"
+
 [resource]
 script = ExtResource("2_catalog")
 upgrades = Array[ExtResource("1_def")]([SubResource("torch_power"), SubResource("flame_width"), SubResource("torch_range"), SubResource("carry_strength"), SubResource("slag_recovery"), SubResource("crucible_heat"), SubResource("scrap_price")])
+boosts = Array[ExtResource("3_boost")]([SubResource("gas_mix"), SubResource("large_gas_tank")])

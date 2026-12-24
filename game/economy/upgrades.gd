@@ -17,6 +17,8 @@ func _ready() -> void:
 		return
 	for def in catalog.upgrades:
 		_defs[def.id] = def
+	Unlocks.granted.connect(_on_unlocks_changed)
+	Unlocks.revoked.connect(_on_unlocks_changed)
 
 
 func get_level(id: StringName) -> int:
@@ -27,12 +29,22 @@ func get_def(id: StringName) -> UpgradeDef:
 	return _defs.get(id)
 
 
-## base modified by the upgrade's current level (base unchanged if the upgrade doesn't exist).
+## base modified by the upgrade's current level and by what the player owns that boosts it (base
+## unchanged if the upgrade doesn't exist).
 func get_value(id: StringName, base: float) -> float:
 	var def: UpgradeDef = _defs.get(id)
 	if def == null:
 		return base
-	return def.apply(base, get_level(id))
+	return def.apply(base, get_level(id)) * get_boost(id)
+
+
+## What the things the player owns multiply this upgrade's value by (1.0: nothing).
+func get_boost(id: StringName) -> float:
+	var boost := 1.0
+	for entry in catalog.boosts:
+		if entry.upgrade == id and Unlocks.has(entry.unlock):
+			boost *= entry.multiplier
+	return boost
 
 
 func is_maxed(id: StringName) -> bool:
@@ -64,6 +76,12 @@ func set_level(id: StringName, level: int) -> void:
 		return
 	_levels[id] = clampi(level, 0, def.max_level)
 	changed.emit(id)
+
+
+func _on_unlocks_changed(unlock: StringName) -> void:
+	for entry in catalog.boosts:
+		if entry.unlock == unlock:
+			changed.emit(entry.upgrade)
 
 
 func save_state() -> Dictionary:

@@ -121,12 +121,14 @@ func save_progress() -> Dictionary:
 	return {
 		"wallet": Wallet.save_state(), "slag": Slag.save_state(),
 		"upgrades": Upgrades.save_state(), "unlocks": Unlocks.save_state(),
+		"tickets": Tickets.save_state(),
 	}
 
 
 ## Empty: a new game.
 func load_progress(progress: Dictionary) -> void:
 	Unlocks.load_state(progress.get("unlocks", {}))
+	Tickets.load_state(progress.get("tickets", {}))
 	Upgrades.load_state(progress.get("upgrades", {}))
 	Wallet.load_state(progress.get("wallet", {}))
 	Slag.load_state(progress.get("slag", {}))

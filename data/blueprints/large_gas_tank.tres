@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Blueprint" format=3 uid="uid://dibrjenb8kkjt"]
+
+[ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="1_bp"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_src"]
+[ext_resource type="Resource" uid="uid://bbyqod1kf5qiw" path="res://assets/voxels/props/large_gas_tank.vox" id="3_vox"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_src")
+model = ExtResource("3_vox")
+
+[resource]
+script = ExtResource("1_bp")
+id = &"large_gas_tank"
+display_name = "Large gas tank"
+description = "More pressure behind the flame: the torch reaches half as far again, on top of any upgrades."
+source = SubResource("Source")
+voxel_size = 0.02
+grants = &"large_gas_tank"

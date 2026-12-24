@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="VoxelModelSource" format=3 uid="uid://bnij0d8k1xmpt"]
+
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="1_src"]
+[ext_resource type="Resource" uid="uid://b0ied2ed10p72" path="res://assets/voxels/props/blueprint_ticket.vox" id="2_vox"]
+
+[resource]
+script = ExtResource("1_src")
+model = ExtResource("2_vox")

@@ -42,6 +42,7 @@ const PARK_DELAY := 0.6
 const COOL_DOWN := 5.0
 const LIGHTS_ON: Array[float] = [0.06, 0.3, 0.05, 0.12, 0.1, 0.5]
 
+## Everything it could make. It offers those whose ticket was inserted (get_known_blueprints()).
 @export var blueprints: Array[Blueprint] = []
 ## Build time per voxel: a small part is done quickly, a big one takes a while.
 @export_range(0.001, 5.0, 0.001, "or_greater") var seconds_per_voxel := 0.2
@@ -108,6 +109,18 @@ func _ready() -> void:
 		_rod.visible = false
 		_restoration.restored.connect(_power_up)
 	update_body_lights()
+	Tickets.inserted.connect(_on_ticket_inserted)
+
+
+## The blueprints the player can choose from.
+func get_known_blueprints() -> Array[Blueprint]:
+	return blueprints.filter(Tickets.is_known)
+
+
+## Shows what the ticket was for, if the plate is free.
+func _on_ticket_inserted(blueprint: Blueprint) -> void:
+	if blueprints.has(blueprint):
+		select(blueprint)
 
 
 ## Whether it is whole and running: false for a wreck, and until it has powered up.
@@ -184,7 +197,7 @@ func _finish_power_up() -> void:
 
 ## Something to make, on the plate right away.
 func _show_first_blueprint() -> void:
-	for blueprint in blueprints:
+	for blueprint in get_known_blueprints():
 		if state == State.IDLE and blueprint != null and blueprint.is_available():
 			select(blueprint)
 
@@ -234,6 +247,8 @@ func get_status() -> String:
 			var reason := _blueprint.get_unavailable_reason()
 			if reason == "owned":
 				return "Already made."
+			if reason.begins_with("needs"):
+				return "It %s first." % reason
 			if reason != "":
 				return "Limit reached: %s." % reason
 			return "Ready to build." if powered else "No power."
@@ -254,6 +269,8 @@ func select(blueprint: Blueprint) -> bool:
 		return false
 	if blueprint == _blueprint:
 		return true
+	if blueprint != null and not Tickets.is_known(blueprint):
+		return false
 	_blueprint = blueprint
 	_clear_visuals()
 	if blueprint == null:
@@ -495,6 +512,8 @@ func load_state(saved: Dictionary, _context: SaveContext) -> void:
 	var was: State = saved.get("state", State.IDLE)
 	if blueprint == null:
 		return
+	# On the plate, so it was known: saves from before there were tickets don't say.
+	Tickets.learn(blueprint)
 	select(blueprint)
 	if was != State.BUILDING and was != State.DONE:
 		return

@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bbyqod1kf5qiw"
+path="res://.godot/imported/large_gas_tank.vox-fbf67020abe11197ccb60abb364ec208.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/large_gas_tank.vox"
+dest_files=["res://.godot/imported/large_gas_tank.vox-fbf67020abe11197ccb60abb364ec208.res"]
+
+[params]
+

@@ -28,6 +28,9 @@ func get_buy_button() -> Button:
 func refresh() -> void:
 	var def := Upgrades.get_def(_id)
 	_name.text = "%s   %s" % [def.display_name, _pips(Upgrades.get_level(_id), def.max_level)]
+	var boost := Upgrades.get_boost(_id)
+	if boost > 1.0:
+		_name.text += "  x%s" % String.num(boost, 2)
 	if Upgrades.is_maxed(_id):
 		_buy.text = "Maxed"
 		_buy.disabled = true

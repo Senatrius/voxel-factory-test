@@ -23,6 +23,7 @@ Slag="*res://game/economy/slag.gd"
 GameSettings="*res://game/settings/game_settings.gd"
 Unlocks="*res://game/progression/unlocks.gd"
 PowerGrid="*res://game/power/power_grid.gd"
+Tickets="*res://game/progression/tickets.gd"
 SaveGame="*res://game/save/save_game.gd"
 
 [display]

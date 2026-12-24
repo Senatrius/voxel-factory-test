@@ -7,6 +7,8 @@ extends Node3D
 
 ## Name shown on the HUD ("Wires").
 @export var display_name := "Mode"
+## What the player needs for this mode (UnlockId); empty: comes with the scanner.
+@export var unlock: StringName
 
 ## The scanner this mode belongs to (set by it).
 var scanner: ScannerTool

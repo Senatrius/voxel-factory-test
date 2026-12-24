@@ -18,6 +18,7 @@ protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("1_bp")
+id = &"hauler_drone"
 display_name = "Hauler drone"
 description = "Flies about the crucible looking for loose metal scrap it can lift, pulls it up with a tractor beam and drops it into the crucible. Leaves freed parts, hazards, cash and containers alone, and anything still hot. Press E on it to switch it on."
 source = SubResource("Source")

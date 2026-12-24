@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dciy5xl6q3iyu"
+path="res://.godot/imported/scanner_cartridge.vox-75d5b94f65ec82a8734603038a0cb28a.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/scanner_cartridge.vox"
+dest_files=["res://.godot/imported/scanner_cartridge.vox-75d5b94f65ec82a8734603038a0cb28a.res"]
+
+[params]
+
