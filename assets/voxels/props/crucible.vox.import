@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://b28yevj8iaieh"
+path="res://.godot/imported/crucible.vox-a285497460c38d5345f8e3a9e50d3294.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/crucible.vox"
+dest_files=["res://.godot/imported/crucible.vox-a285497460c38d5345f8e3a9e50d3294.res"]
+
+[params]
+

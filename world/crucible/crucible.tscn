@@ -6,24 +6,13 @@
 [ext_resource type="Script" uid="uid://bv761mlb7eap2" path="res://world/crucible/crucible_sounds.gd" id="snd_crucible"]
 [ext_resource type="AudioStream" uid="uid://qq8fxd8kknd5" path="res://assets/audio/placeholder/crucible_loop.wav" id="snd_a"]
 [ext_resource type="AudioStream" uid="uid://de876ilte6rvu" path="res://assets/audio/placeholder/sizzle_loop.wav" id="snd_b"]
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="model_script"]
+[ext_resource type="Resource" uid="uid://ddj8c7dqrrlc5" path="res://data/props/crucible.tres" id="model_preset"]
 
 [sub_resource type="BoxShape3D" id="Side_shape"]
 size = Vector3(0.1, 1, 1)
 
-[sub_resource type="StandardMaterial3D" id="Wall_material"]
-albedo_color = Color(0.2, 0.19, 0.18, 1)
-metallic = 0.6
-roughness = 0.6
-
-[sub_resource type="BoxMesh" id="Side_mesh"]
-material = SubResource("Wall_material")
-size = Vector3(0.1, 1, 1)
-
 [sub_resource type="BoxShape3D" id="End_shape"]
-size = Vector3(0.8, 1, 0.1)
-
-[sub_resource type="BoxMesh" id="End_mesh"]
-material = SubResource("Wall_material")
 size = Vector3(0.8, 1, 0.1)
 
 [sub_resource type="BoxShape3D" id="Bottom_shape"]
@@ -45,40 +34,52 @@ size = Vector2(0.8, 0.8)
 [sub_resource type="BoxShape3D" id="Zone_shape"]
 size = Vector3(0.78, 0.98, 0.78)
 
+[sub_resource type="BoxShape3D" id="Shell_shape"]
+size = Vector3(1.08, 0.94, 0.12)
+
+[sub_resource type="CylinderShape3D" id="Flue_shape"]
+height = 2.32
+radius = 0.16
+
 [node name="Crucible" type="Node3D" unique_id=1517076432 node_paths=PackedStringArray("melt_zone", "glow")]
 script = ExtResource("1_crucible")
 melt_zone = NodePath("MeltZone")
 glow = NodePath("Glow")
 
+[node name="Model" type="MeshInstance3D" parent="." unique_id=140091334]
+transform = Transform3D(0.02, 0, 0, 0, 0.02, 0, 0, 0, 0.02, -0.54, 0, -0.9)
+script = ExtResource("model_script")
+preset = ExtResource("model_preset")
+
 [node name="Walls" type="StaticBody3D" parent="." unique_id=1614065051]
+
+[node name="ShellFront" type="CollisionShape3D" parent="Walls" unique_id=700100201]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0.48)
+shape = SubResource("Shell_shape")
+
+[node name="ShellBack" type="CollisionShape3D" parent="Walls" unique_id=700100202]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, -0.48)
+shape = SubResource("Shell_shape")
+
+[node name="Flue" type="CollisionShape3D" parent="Walls" unique_id=700100203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, -0.73)
+shape = SubResource("Flue_shape")
 
 [node name="LeftWall" type="CollisionShape3D" parent="Walls" unique_id=237906184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.5, 0)
 shape = SubResource("Side_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/LeftWall" unique_id=512329237]
-mesh = SubResource("Side_mesh")
-
 [node name="RightWall" type="CollisionShape3D" parent="Walls" unique_id=1169996368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.5, 0)
 shape = SubResource("Side_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="Walls/RightWall" unique_id=983051159]
-mesh = SubResource("Side_mesh")
 
 [node name="FrontWall" type="CollisionShape3D" parent="Walls" unique_id=901935142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.45)
 shape = SubResource("End_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/FrontWall" unique_id=2006360729]
-mesh = SubResource("End_mesh")
-
 [node name="BackWall" type="CollisionShape3D" parent="Walls" unique_id=739981191]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.45)
 shape = SubResource("End_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="Walls/BackWall" unique_id=1174180383]
-mesh = SubResource("End_mesh")
 
 [node name="Bottom" type="CollisionShape3D" parent="Walls" unique_id=1640388540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)

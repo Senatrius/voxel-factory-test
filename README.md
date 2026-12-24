@@ -433,8 +433,14 @@ scene) and, to cap how many exist, `active_group` + `max_active`. The scene gets
 `activate(blueprint)` where the item stood; the blueprint's voxels can draw it (see
 HaulerDrone._make_visuals). A scene can't refer back to its own blueprint (cyclic load).
 
+**A machine that is never cut, moved or saved** (the crucible, the parts bin): model it like any
+prop and draw it with a `VoxelModelInstance` in its scene (scale = voxel size, position = where the
+model's corner goes), with a few simple collision shapes. The crucible's cavity (0.8 x 0.8 m) and
+the bin's inside (1.04 x 1.04 m, floor 8 cm up) must stay where they are in the models.
+
 **A torch tip.** A `TorchTip` resource in `data/torch_tips/` added to the torch's `tips` on
-`player/tools/torch_tool.tscn`; `unlock` empty means always available.
+`player/tools/torch_tool.tscn`; `unlock` empty means always available. A round tip scales the torch's own flame (`flame_width`,
+`flame_depth`), a strip tip has its own shape.
 
 **A new piece of junk.** Model it in MagicaVoxel with the project palette
 (`tools/palette/PALETTE.md`: slots are materials), drop the `.vox` into

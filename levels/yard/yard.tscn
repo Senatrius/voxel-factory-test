@@ -190,7 +190,7 @@ script = ExtResource("2_spawner")
 preset = ExtResource("6_08nny")
 
 [node name="Crucible" parent="." unique_id=1303227219 instance=ExtResource("9_crucible")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 1.5)
 
 [node name="PartsBin" parent="." unique_id=221269804 instance=ExtResource("30_bin")]
 transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 4.1, 0, 3.7)
@@ -223,7 +223,7 @@ script = ExtResource("2_spawner")
 preset = ExtResource("25_chem")
 
 [node name="JunkField" type="Node3D" parent="." unique_id=35384986 node_paths=PackedStringArray("keep_clear")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 1.5)
 script = ExtResource("13_junk")
 table = ExtResource("16_qfcnn")
 inner_radius = 1.0
