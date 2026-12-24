@@ -13,5 +13,5 @@ func apply(body: VoxelBody) -> void:
 	var collectible := Collectible.new()
 	collectible.name = "Collectible"
 	collectible.verb = verb
-	body.add_child(collectible)
+	attach(body, collectible)
 	collectible.position = body.get_extent() * 0.5

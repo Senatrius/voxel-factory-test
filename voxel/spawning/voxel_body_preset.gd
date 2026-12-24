@@ -53,6 +53,43 @@ var _bake_checked := false
 ## at runtime), keeping everything else; such bodies are built from scratch, not a template.
 ## variant: which weathered variant (< 0: a random one).
 func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBody:
+	var body := _new_body()
+	if source_override != null:
+		var grid := source_override.build_grid()
+		var palette := source_override.get_palette()
+		if weathering != null:
+			var weathered := weathering.weather(grid, palette, weathering.seed_for(0),
+					source_override.get_slot_info())
+			grid = weathered.grid
+			palette = weathered.palette
+		var own := VoxelSpawnTemplate.new(grid, palette, source_override)
+		body.setup(own.copy_grid(), palette, own.tags, own.colors)
+		body.original = own
+		return body
+	var template := get_template(variant if variant >= 0 else randi() % get_variant_count())
+	var copy := template.copy_grid()
+	var tags := template.tags.copy() if template.tags != null else null
+	body.setup(copy, template.palette, tags, template.colors)
+	body.template = template
+	body.original = template
+	return body
+
+
+## A body with part of the voxels of `original` (one of this preset's templates, or a body's
+## `original`): `grid` is the box of it that starts at `offset`. For rebuilding cut bodies and
+## pieces from a save. tags: shared by pieces of one object; null makes new ones.
+func create_partial_body(original: VoxelSpawnTemplate, grid: VoxelGrid, offset := Vector3i.ZERO,
+		tags: VoxelTags = null) -> VoxelBody:
+	var body := _new_body()
+	if tags == null and original.tags != null:
+		tags = original.tags.copy()
+	body.setup(grid, original.palette, tags, original.colors)
+	body.color_offset = offset
+	body.original = original
+	return body
+
+
+func _new_body() -> VoxelBody:
 	var body := VoxelBody.new()
 	body.name = display_name.to_pascal_case()
 	body.preset = self
@@ -63,21 +100,6 @@ func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBod
 	body.collision_pave = collision_pave
 	body.collision_detail = collision_detail
 	body.indestructible = indestructible
-	if source_override != null:
-		var grid := source_override.build_grid()
-		var palette := source_override.get_palette()
-		if weathering != null:
-			var weathered := weathering.weather(grid, palette, weathering.seed_for(0),
-					source_override.get_slot_info())
-			grid = weathered.grid
-			palette = weathered.palette
-		body.setup(grid, palette, VoxelTags.tag(grid, source_override))
-		return body
-	var template := get_template(variant if variant >= 0 else randi() % get_variant_count())
-	var copy := template.copy_grid()
-	var tags := template.tags.copy() if template.tags != null else null
-	body.setup(copy, template.palette, tags, template.colors)
-	body.template = template
 	return body
 
 
@@ -112,6 +134,7 @@ func get_template(variant: int) -> VoxelSpawnTemplate:
 				if not other.paved_cells.is_empty():
 					template.paved_cells = other.paved_cells
 					break
+		template.variant = variant
 		_templates[variant] = template
 	return _templates[variant]
 
@@ -124,10 +147,19 @@ func spawn(parent: Node, placement: Transform3D, pivot := Pivot.BOTTOM_CENTER) -
 
 ## Adds a body made by create_body() to parent and moves its pivot point to placement.
 func place(body: VoxelBody, parent: Node, placement: Transform3D, pivot := Pivot.BOTTOM_CENTER) -> VoxelBody:
-	parent.add_child(body, true)
-	body.global_transform = placement * Transform3D(Basis.IDENTITY, -pivot_offset(body.get_extent(), pivot))
+	add_at(body, parent, placement * Transform3D(Basis.IDENTITY, -pivot_offset(body.get_extent(), pivot)))
 	_on_placed(body)
 	return body
+
+
+## Adds a body to parent where it belongs (world transform of its corner). It is put there before
+## it enters the tree: added first and moved after, the physics engine sees it at the parent's
+## origin, and one made kinematic in the same frame (a can seated on its shelf) sweeps from there
+## to its place at hundreds of m/s, through whatever lies in between.
+static func add_at(body: VoxelBody, parent: Node, at: Transform3D) -> void:
+	var space := parent as Node3D
+	body.transform = space.global_transform.affine_inverse() * at if space != null else at
+	parent.add_child(body, true)
 
 
 ## Does the work of creating bodies up front (loading baked variants, making templates), e.g.

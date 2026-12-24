@@ -34,3 +34,11 @@ func _update() -> void:
 		running_indicator.visible = is_source()
 	if _interactable != null:
 		_interactable.prompt = "Stop generator" if running else "Start generator"
+
+
+func save_state(_context: SaveContext) -> Dictionary:
+	return {"running": running}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	running = state.get("running", running)

@@ -29,17 +29,36 @@ func _ready() -> void:
 	spawn.call_deferred()
 
 
-## Replaces the spawner with a new body. Returns the body.
+## Replaces the spawner with a new body. Returns the body (null if it was cancelled).
 func spawn() -> VoxelBody:
+	if not is_inside_tree():
+		return null
 	var body := preset.create_body()
 	body.name = name
 	body.anchored = anchored
+	body.spawner_path = get_level_path()
 	var parent := get_parent()
 	var placement := global_transform
-	# Leave first, so the body can take the spawner's name.
-	parent.remove_child(self)
-	queue_free()
+	cancel()
 	return preset.place(body, parent, placement, pivot)
+
+
+## Takes the spawner away without spawning anything (what it makes comes from a save, or is
+## gone for good). Its name is free at once.
+func cancel() -> void:
+	get_parent().remove_child(self)
+	queue_free()
+
+
+## Its path from the root of the level it was placed in: the same every time the level loads,
+## so it names what it spawns in a save.
+func get_level_path() -> NodePath:
+	return owner.get_path_to(self) if owner != null else NodePath()
+
+
+## The transform a body made here gets: its corner, with the pivot at the spawner.
+func get_body_transform(extent: Vector3) -> Transform3D:
+	return global_transform * Transform3D(Basis.IDENTITY, -preset.pivot_offset(extent, pivot))
 
 
 func _refresh_preview() -> void:

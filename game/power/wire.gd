@@ -49,6 +49,7 @@ static var _gland_mesh: BoxMesh
 
 ## The runs' bodies, in order along the cable.
 var _bodies: Array[VoxelBody] = []
+var _originals: Array[VoxelSpawnTemplate] = []
 ## Per run: grid indices of its first and last cell.
 var _run_ends: Array[PackedInt32Array] = []
 ## Buried stretches, as pairs of points in this node's space.
@@ -123,6 +124,11 @@ func get_glands() -> Array[MeshInstance3D]:
 ## The bodies of the cable's runs above ground (empty in the editor).
 func get_bodies() -> Array[VoxelBody]:
 	return _bodies.duplicate()
+
+
+## What the voxels of each run came from (as get_bodies(), but kept when a run is gone).
+func get_run_originals() -> Array[VoxelSpawnTemplate]:
+	return _originals
 
 
 ## True while every run above ground still connects its two ends (buried stretches always do).
@@ -251,6 +257,7 @@ func _add_run(template: VoxelPathSource, from: Vector3i, to: Vector3i, size: flo
 	add_child(body)
 	body.transform = Transform3D(Basis.IDENTITY, source.get_origin())
 	_bodies.append(body)
+	_originals.append(body.original)
 	_run_ends.append(ends)
 
 

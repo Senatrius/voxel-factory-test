@@ -10,12 +10,16 @@ const SECTION := "game"
 ## Seconds HUD counters (slag) stay up after they stop changing, before they fade. Longer for
 ## players who need more time to read; 0 hides them as soon as they settle.
 const HUD_COUNTER_SECONDS := &"hud_counter_seconds"
+## Minutes of play between automatic saves; 0 turns them off (it still saves on quitting).
+const AUTOSAVE_MINUTES := &"autosave_minutes"
 
 const DEFAULTS := {
 	HUD_COUNTER_SECONDS: 2.5,
+	AUTOSAVE_MINUTES: 3.0,
 }
 const LIMITS := {
 	HUD_COUNTER_SECONDS: Vector2(0.0, 30.0),
+	AUTOSAVE_MINUTES: Vector2(0.0, 60.0),
 }
 
 var _values := {}
@@ -49,6 +53,10 @@ func set_value(key: StringName, value: Variant, save := true) -> void:
 
 func get_hud_counter_seconds() -> float:
 	return get_value(HUD_COUNTER_SECONDS)
+
+
+func get_autosave_minutes() -> float:
+	return get_value(AUTOSAVE_MINUTES)
 
 
 func _clamped(key: StringName, value: Variant) -> Variant:

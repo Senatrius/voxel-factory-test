@@ -42,3 +42,14 @@ static func format(units: int) -> String:
 		out = " " + digits.substr(digits.length() - 3) + out
 		digits = digits.substr(0, digits.length() - 3)
 	return ("-" if units < 0 else "") + digits + out
+
+
+func save_state() -> Dictionary:
+	return {"amount": amount, "total_collected": total_collected}
+
+
+## An empty state is a new game.
+func load_state(state: Dictionary) -> void:
+	amount = state.get("amount", 0)
+	total_collected = state.get("total_collected", 0)
+	changed.emit(amount)

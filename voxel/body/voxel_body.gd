@@ -142,6 +142,14 @@ var palette: PackedColorArray
 ## What this body was spawned from, if it came from a preset variant: its first build copies
 ## the template's counts, meshes and boxes instead of working them out (see VoxelSpawnTemplate).
 var template: VoxelSpawnTemplate
+## What this body's voxels came from, also after it is cut, and for pieces (whose grid starts at
+## color_offset in it): with it a body can be saved as what is missing (VoxelDelta). Null for
+## bodies built by hand.
+var original: VoxelSpawnTemplate
+## Where the level's VoxelSpawner that made this body was (path from the level's root), or empty.
+var spawner_path := NodePath()
+## Goes up whenever voxels leave or come back: unchanged, the body still has the same voxels.
+var revision := 0
 ## Colour textures (shared with copies and pieces) and where this grid starts in them.
 var colors: VoxelColors
 var color_offset := Vector3i.ZERO
@@ -692,6 +700,7 @@ func absorb(other: VoxelBody, offset: Vector3i) -> bool:
 		sources.append(i)
 	if targets.is_empty():
 		return true
+	revision += 1
 	var tagged := grid.has_tags() and from.has_tags()
 	var mats := grid.materials if tagged else PackedByteArray()
 	var parts := grid.parts if tagged else PackedByteArray()
@@ -758,6 +767,7 @@ func create_piece_body() -> VoxelBody:
 	var body := VoxelBody.new()
 	body.name = "%sPiece" % name
 	body.preset = preset
+	body.original = original
 	body.voxel_size = voxel_size
 	body.density = density
 	body.heat_resistance = heat_resistance
@@ -1021,6 +1031,7 @@ func _after_shrink() -> void:
 
 
 func _apply_removed(removed: PackedInt32Array) -> void:
+	revision += 1
 	var tagged := tags != null
 	var paving := _collision.is_paving()
 	var mats := grid.materials
@@ -1096,6 +1107,23 @@ func suppress_block(k: int) -> void:
 		queue_collision(ci)
 	else:
 		_dirty[ci] = true
+
+
+## Leaves these blocks out of collision (get_suppressed_blocks() of a saved piece). Call before
+## adding the body to the tree.
+func set_suppressed_blocks(blocks: PackedInt32Array) -> void:
+	for k in blocks:
+		_coarse_suppressed[k] = true
+
+
+## Searches the whole body for loose parts, as after a cut. For a body rebuilt from a save made
+## while something was still coming off it.
+func search_for_splits() -> void:
+	var seeds := PackedInt32Array()
+	for i in grid.cells.size():
+		if grid.cells[i] != VoxelGrid.EMPTY:
+			seeds.append(i)
+	_pending_seeds = seeds
 
 
 ## Blocks left out of collision (read only).
@@ -1526,6 +1554,7 @@ func _process_split_work() -> void:
 ## announce: emit piece_detached (not for split_off, which is set-up, not breakage).
 func _commit_piece(piece: VoxelPieceBuild, announce := true) -> void:
 	VoxelStats.pieces_detached += 1
+	revision += 1
 	var cells := grid.cells
 
 	if piece.is_slag:

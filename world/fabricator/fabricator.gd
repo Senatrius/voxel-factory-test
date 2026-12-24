@@ -21,6 +21,10 @@ signal taken(blueprint: Blueprint, by: Node)
 enum State { IDLE, PREVIEW, BUILDING, DONE }
 
 const GROUP := &"fabricators"
+## Everything a fabricator has put into the level (a drone), with the blueprint it came from in
+## BLUEPRINT_META: how a save finds them.
+const DEPLOYED_GROUP := &"deployed"
+const BLUEPRINT_META := &"blueprint"
 ## Seconds the print head waits over the plate after the last voxel before parking.
 const PARK_DELAY := 0.6
 
@@ -185,7 +189,8 @@ func take(by: Node) -> bool:
 	if blueprint.grants != &"":
 		Unlocks.grant(blueprint.grants)
 	if blueprint.deploys != null:
-		_deploy(blueprint)
+		# Next to the machine in the level, not under it: it outlives the plate.
+		_deployed = deploy(blueprint, body.get_parent() if body != null else get_parent(), global_transform)
 	taken.emit(blueprint, by)
 	return true
 
@@ -195,19 +200,20 @@ func get_last_deployed() -> Node3D:
 	return _deployed if is_instance_valid(_deployed) else null
 
 
-func _deploy(blueprint: Blueprint) -> void:
+## Puts the scene `blueprint` deploys into the level at a transform and starts it. Returns it.
+static func deploy(blueprint: Blueprint, level: Node, at: Transform3D) -> Node3D:
 	var node := blueprint.deploys.instantiate() as Node3D
 	if node == null:
-		return
-	# Next to the machine in the level, not under it: it outlives the plate.
-	var level := body.get_parent() if body != null else get_parent()
+		return null
 	level.add_child(node)
-	node.global_transform = global_transform
+	node.global_transform = at
+	node.add_to_group(DEPLOYED_GROUP)
+	node.set_meta(BLUEPRINT_META, blueprint)
 	if blueprint.active_group != &"":
 		node.add_to_group(blueprint.active_group)
 	if node.has_method(&"activate"):
 		node.call(&"activate", blueprint)
-	_deployed = node
+	return node
 
 
 ## Where the finished item sits (world), for the HUD and tests.
@@ -347,3 +353,31 @@ func _update_rod() -> void:
 
 static func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+
+func save_state(_context: SaveContext) -> Dictionary:
+	return {
+		"state": state,
+		"blueprint": _blueprint.resource_path if _blueprint != null else "",
+		"built": _built,
+	}
+
+
+## Puts the plate back as it was: the ghost, a half-built item, or a finished one.
+func load_state(saved: Dictionary, _context: SaveContext) -> void:
+	var blueprint: Blueprint = null
+	for candidate in blueprints:
+		if candidate != null and candidate.resource_path == saved.get("blueprint", ""):
+			blueprint = candidate
+	var was: State = saved.get("state", State.IDLE)
+	if blueprint == null:
+		return
+	select(blueprint)
+	if was != State.BUILDING and was != State.DONE:
+		return
+	_built = clampi(saved.get("built", 0), 0, blueprint.get_slag_cost())
+	_spent = _built
+	_show_built(_built)
+	_set_state(State.BUILDING)
+	if was == State.DONE or _built >= blueprint.get_slag_cost():
+		_finish()

@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://4310tnbdssm6" path="res://ui/feedback/feedback_layer.gd" id="3_o5wf0"]
 [ext_resource type="PackedScene" uid="uid://blmoj8aveickh" path="res://ui/hud/game_hud.tscn" id="4_l3qh0"]
 [ext_resource type="PackedScene" uid="uid://ckd353j2kulep" path="res://ui/debug/debug_overlay.tscn" id="6_clu3b"]
+[ext_resource type="PackedScene" uid="uid://b0u8ybi6v0djl" path="res://ui/menu/pause_menu.tscn" id="7_menu"]
 
 [node name="Gameplay" type="Node" unique_id=2112101781]
 script = ExtResource("1_tstrk")
@@ -18,3 +19,5 @@ script = ExtResource("3_o5wf0")
 [node name="GameHud" parent="." unique_id=1208419539 instance=ExtResource("4_l3qh0")]
 
 [node name="DebugOverlay" parent="." unique_id=186404683 instance=ExtResource("6_clu3b")]
+
+[node name="PauseMenu" parent="." unique_id=407811517 instance=ExtResource("7_menu")]

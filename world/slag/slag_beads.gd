@@ -39,6 +39,7 @@ var _multimesh: MultiMesh
 
 
 func _ready() -> void:
+	add_to_group(SaveContext.GROUP)
 	_connect_to_player.call_deferred()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3.ONE * bead_size
@@ -63,6 +64,21 @@ func _ready() -> void:
 
 func get_count() -> int:
 	return _pos.size()
+
+
+## Beads still in the air: only what they are worth is saved, and paid when the save loads.
+func save_state(_context: SaveContext) -> Dictionary:
+	var value := 0.0
+	var units := 0
+	for i in _pos.size():
+		value += _value[i]
+		units += _units[i]
+	return {"value": value, "units": units}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	Wallet.earn(state.get("value", 0.0))
+	Slag.add(state.get("units", 0))
 
 
 func _connect_to_player() -> void:

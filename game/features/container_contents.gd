@@ -413,24 +413,88 @@ func _update_awake() -> void:
 func _sleep() -> void:
 	for state: Item in _items.values():
 		var item := state.body
-		if state.phase != Phase.SEATED or state.surface < 0 or item.template == null \
-				or item.solid_count != item.template.solid_count or (item.heat != null and item.heat.is_hot()):
+		if state.phase != Phase.SEATED:
 			continue
-		var variant := item.preset.variant_of(item)
-		if variant < 0:
+		var record := _record_of(state)
+		if record == null:
 			continue
-		var record := Record.new()
-		record.preset = item.preset
-		record.variant = variant
-		record.surface = state.surface
-		record.offset = state.offset
-		record.box = state.box
 		_records.append(record)
 		_forget(item.get_instance_id())
 		for other in state.ignored:
 			if is_instance_valid(other):
 				other.remove_collision_exception_with(item)
 		item.queue_free()
+
+
+## A record of a thing in a slot, or null if it must stay a body (cut, hot, resting outside the
+## slots). A thing still gliding counts as in the slot it glides to.
+func _record_of(state: Item) -> Record:
+	var item := state.body
+	if state.phase == Phase.TAKING or state.surface < 0 or item.template == null \
+			or item.solid_count != item.template.solid_count or (item.heat != null and item.heat.is_hot()):
+		return null
+	var variant := item.preset.variant_of(item)
+	if variant < 0:
+		return null
+	var record := Record.new()
+	record.preset = item.preset
+	record.variant = variant
+	record.surface = state.surface
+	record.offset = state.to if state.phase == Phase.GLIDING else state.offset
+	record.box = state.box
+	return record
+
+
+## What ContentsFeature saves. Untouched things go in as records, here as when the player is
+## far away; the rest are bodies in the save like any other, and named here so they are held
+## again.
+func save_state(context: SaveContext) -> Dictionary:
+	var things := []
+	for record in _records:
+		_save_record(record, things)
+	var held := []
+	for state: Item in _items.values():
+		if not is_instance_valid(state.body) or state.phase == Phase.TAKING:
+			continue
+		var record := _record_of(state)
+		if record != null and _save_record(record, things):
+			context.leave_out(state.body)
+		else:
+			held.append([context.id_of(state.body), state.surface])
+	return {"things": things, "held": held, "door_lost": _door_lost}
+
+
+func _save_record(record: Record, things: Array) -> bool:
+	var key := SaveContext.preset_key(record.preset)
+	if key.is_empty():
+		return false
+	things.append([key, record.variant, record.surface, SaveContext.pack_transform(record.offset)])
+	return true
+
+
+## Fills a new holder with what save_state() gave. The held bodies are taken hold of once every
+## body (doors too) is back.
+func load_state(state: Dictionary, context: SaveContext) -> void:
+	_door_lost = state.get("door_lost", false)
+	# Asleep until the next look, which makes the records into bodies if the player is near.
+	_awake = false
+	_awake_known = true
+	for thing: Array in state.get("things", []):
+		var preset := SaveContext.load_preset(thing[0])
+		if preset == null:
+			continue
+		var record := Record.new()
+		record.preset = preset
+		record.variant = int(thing[1]) % preset.get_variant_count()
+		record.surface = thing[2]
+		record.offset = SaveContext.unpack_transform(thing[3])
+		record.box = record.offset * AABB(Vector3.ZERO, preset.get_variant_extent(record.variant))
+		_records.append(record)
+	context.run_after(func() -> void:
+		for entry: Array in state.get("held", []):
+			var held := _seat(context.body_of(entry[0]))
+			if held != null:
+				held.surface = entry[1])
 
 
 ## Makes up to `count` records into seated bodies.

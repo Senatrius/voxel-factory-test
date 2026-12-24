@@ -73,3 +73,11 @@ func _update() -> void:
 		if _indicator_light != null:
 			_indicator_light.light_color = _indicator_material.emission
 			_indicator_light.light_energy = 0.35 if lit else 0.0
+
+
+func save_state(_context: SaveContext) -> Dictionary:
+	return {"mains_on": mains_on}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	mains_on = state.get("mains_on", mains_on)

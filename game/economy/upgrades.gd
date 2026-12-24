@@ -64,3 +64,14 @@ func set_level(id: StringName, level: int) -> void:
 		return
 	_levels[id] = clampi(level, 0, def.max_level)
 	changed.emit(id)
+
+
+func save_state() -> Dictionary:
+	return {"levels": _levels.duplicate()}
+
+
+## An empty state is a new game. Upgrades that no longer exist are dropped.
+func load_state(state: Dictionary) -> void:
+	var levels: Dictionary = state.get("levels", {})
+	for id in _defs:
+		set_level(id, int(levels.get(id, 0)))

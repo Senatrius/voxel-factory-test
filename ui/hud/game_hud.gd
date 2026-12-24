@@ -11,6 +11,8 @@ const GAIN_FADE := 0.5
 ## Seconds a notice (a new torch tip) stays, and how long it fades.
 const NOTICE_HOLD := 5.0
 const NOTICE_FADE := 0.6
+## Seconds "Game saved" stays.
+const SAVED_HOLD := 2.0
 
 var _player: Player
 var _recent := 0.0
@@ -28,7 +30,12 @@ var _notice_timer := 0.0
 func _ready() -> void:
 	Wallet.earned.connect(_on_earned)
 	Unlocks.granted.connect(_on_unlocked)
+	SaveGame.saved.connect(_on_saved)
+	SaveGame.problem.connect(show_notice)
 	_notice.text = ""
+	var problem := SaveGame.take_problem()
+	if not problem.is_empty():
+		show_notice(problem)
 
 
 func _process(delta: float) -> void:
@@ -57,10 +64,16 @@ func _on_earned(amount: float, _world_position: Vector3) -> void:
 
 
 ## A line at the top for a moment: "New torch tip: Wide nozzle  ·  R switches tips".
-func show_notice(text: String) -> void:
+func show_notice(text: String, seconds := NOTICE_HOLD) -> void:
 	_notice.text = text
-	_notice_timer = NOTICE_HOLD
+	_notice_timer = seconds
 	_notice.modulate.a = 1.0
+
+
+## Not over something more interesting.
+func _on_saved(automatic: bool) -> void:
+	if get_notice().is_empty():
+		show_notice("Autosaved" if automatic else "Game saved", SAVED_HOLD)
 
 
 func get_notice() -> String:

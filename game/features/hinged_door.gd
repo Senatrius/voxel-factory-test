@@ -83,6 +83,8 @@ var _merged := false
 var _merged_count := 0
 ## How long a shut door has been still enough to merge.
 var _still_time := 0.0
+## From save_state(), used up by _ready(): the door goes back on the hinge as it hung.
+var _restored := {}
 
 
 func _ready() -> void:
@@ -94,9 +96,52 @@ func _ready() -> void:
 	_watch_cabinet(cabinet)
 	if door == null:
 		_enter_merged(cabinet)
+	elif not _restored.is_empty():
+		_hang_restored(cabinet)
 	else:
 		_hang(cabinet)
+	if _merged and _restored.has("merged_count"):
+		_merged_count = _restored.merged_count
+	_restored = {}
 	_update_prompt()
+
+
+## What HingedDoorFeature saves: where the hinge is on its body, how the door hangs on it, and
+## how much of the hinge there was to begin with (so saving doesn't mend a half-cut one).
+func save_state(context: SaveContext) -> Dictionary:
+	var state := {"at": SaveContext.pack_transform(transform), "locked": locked, "merged": _merged}
+	if _merged:
+		state.merged_count = _merged_count
+	else:
+		state.door = context.id_of(door)
+		state.closed = SaveContext.pack_transform(_closed_relative)
+		state.angle = get_angle()
+		state.needs = Vector2i(_door_needs, _cabinet_needs)
+	return state
+
+
+## Before adding it to the tree: be as save_state() described. `door` is set already, and
+## stands where it was saved.
+func restore(state: Dictionary) -> void:
+	_restored = state
+	transform = SaveContext.unpack_transform(state.at)
+	locked = state.locked
+
+
+## Hangs a door that may stand open: the joint takes the pose it is made in as closed, so shut
+## the door for that, then put it back.
+func _hang_restored(cabinet: VoxelBody) -> void:
+	var angle: float = _restored.angle
+	var closed: Transform3D = SaveContext.unpack_transform(_restored.closed)
+	door.global_transform = cabinet.global_transform * closed
+	_hang(cabinet)
+	_door_needs = _restored.needs.x
+	_cabinet_needs = _restored.needs.y
+	if angle > LATCH_ANGLE:
+		door.global_transform = cabinet.global_transform * transform \
+				* Transform3D(Basis(Vector3.BACK, angle), Vector3.ZERO) * transform.affine_inverse() * closed
+		_joint.set_param(HingeJoint3D.PARAM_LIMIT_UPPER, open_angle)
+		_stop()
 
 
 ## True while the door is part of the cabinet's body (shut, nothing moving it).

@@ -76,3 +76,10 @@ func _burn(origin: Vector3, direction: Vector3, delta: float) -> void:
 static func _basis_looking(direction: Vector3) -> Basis:
 	var up := Vector3.UP if absf(direction.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
 	return Basis.looking_at(direction, up)
+
+
+func save_state(context: SaveContext) -> Dictionary:
+	var state := super(context)
+	if is_jetting():
+		state.spent = true
+	return state

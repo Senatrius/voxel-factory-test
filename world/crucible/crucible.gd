@@ -82,6 +82,7 @@ var _melted_this_tick := 0.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(SaveContext.GROUP)
 
 
 func get_surface_y() -> float:
@@ -258,6 +259,22 @@ func _forget(id: int) -> void:
 		body.linear_damp = _occupants[id].original_damp.x
 		body.angular_damp = _occupants[id].original_damp.y
 	_occupants.erase(id)
+
+
+## Its totals, and what it has melted but not paid out yet.
+func save_state(_context: SaveContext) -> Dictionary:
+	return {
+		"melted_kg": total_melted_kg, "earned": total_earned, "slag": total_slag,
+		"pending_value": _pending_value, "pending_slag": _pending_slag,
+	}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	total_melted_kg = state.get("melted_kg", 0.0)
+	total_earned = state.get("earned", 0.0)
+	total_slag = state.get("slag", 0)
+	_pending_value = state.get("pending_value", 0.0)
+	_pending_slag = state.get("pending_slag", 0)
 
 
 ## What the crucible remembers about one piece in the tank.

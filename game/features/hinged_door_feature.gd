@@ -49,6 +49,28 @@ func apply(body: VoxelBody) -> void:
 		door = body.split_off(cells)
 		if door == null:
 			return
+	attach(body, _make_hinge(body, door))
+
+
+## On whichever body the hinge is now: it moves to a piece that took it along.
+func save_state(body: VoxelBody, context: SaveContext) -> Variant:
+	for node in find_nodes(body):
+		var hinge := node as HingedDoor
+		if hinge.is_attached():
+			return hinge.save_state(context)
+	return null
+
+
+func load_state(body: VoxelBody, state: Dictionary, context: SaveContext) -> void:
+	var door := context.body_of(state.get("door", 0))
+	if door == null and not state.get("merged", false):
+		return
+	var hinge := _make_hinge(body, door)
+	hinge.restore(state)
+	attach(body, hinge)
+
+
+func _make_hinge(body: VoxelBody, door: VoxelBody) -> HingedDoor:
 	var hinge := HingedDoor.new()
 	hinge.name = "Hinge"
 	hinge.door = door
@@ -60,7 +82,7 @@ func apply(body: VoxelBody) -> void:
 	hinge.friction = hinge_friction
 	var axis := hinge_axis.normalized()
 	hinge.transform = Transform3D(_basis_with_z(axis), hinge_voxels * body.voxel_size)
-	body.add_child(hinge)
+	return hinge
 
 
 ## A basis whose Z axis is `axis` (the joint turns around its Z axis).

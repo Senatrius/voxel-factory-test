@@ -25,31 +25,57 @@ extends PropFeature
 
 
 func apply(body: VoxelBody) -> void:
-	if body.tags == null:
-		return
 	for part in parts:
-		if part == null:
-			continue
-		var slot := body.tags.parts.find(part)
-		if slot <= 0:
-			continue
-		var cells := PackedInt32Array()
-		var part_slots := body.grid.parts
-		var solid := body.grid.cells
-		for i in part_slots.size():
-			if part_slots[i] == slot and solid[i] != VoxelGrid.EMPTY:
-				cells.append(i)
+		var cells := _cells_of(body, part)
 		if cells.is_empty():
 			continue
 		if randf() >= chance:
 			body.remove_cells(cells)
 			continue
-		var item := PullOutPart.new()
-		item.name = "PullOut"
-		item.cells = cells
-		item.slide = slide_voxels * body.voxel_size
-		item.slide_time = slide_time
-		item.pull_speed = pull_speed
-		item.toss_speed = toss_speed
-		item.prompt = prompt
-		body.add_child(item, true)
+		_add_item(body, part, cells)
+
+
+## Which items can still be pulled out (indices in `parts`). The rest are gone, or cut into and
+## part of the prop like anything else.
+func save_state(body: VoxelBody, _context: SaveContext) -> Variant:
+	var seated := PackedInt32Array()
+	for node in find_nodes(body):
+		var item := node as PullOutPart
+		if item.is_available():
+			seated.append(parts.find(item.panel_part))
+	return {"seated": seated} if not seated.is_empty() else null
+
+
+func load_state(body: VoxelBody, state: Dictionary, _context: SaveContext) -> void:
+	for index: int in state.get("seated", PackedInt32Array()):
+		if index >= 0 and index < parts.size():
+			var cells := _cells_of(body, parts[index])
+			if not cells.is_empty():
+				_add_item(body, parts[index], cells)
+
+
+func _add_item(body: VoxelBody, part: VoxelPart, cells: PackedInt32Array) -> void:
+	var item := PullOutPart.new()
+	item.name = "PullOut"
+	item.panel_part = part
+	item.cells = cells
+	item.slide = slide_voxels * body.voxel_size
+	item.slide_time = slide_time
+	item.pull_speed = pull_speed
+	item.toss_speed = toss_speed
+	item.prompt = prompt
+	attach(body, item, true)
+
+
+## The solid voxels of `part` in the body (grid indices).
+static func _cells_of(body: VoxelBody, part: VoxelPart) -> PackedInt32Array:
+	var cells := PackedInt32Array()
+	var slot := body.tags.parts.find(part) if body.tags != null and part != null else -1
+	if slot <= 0:
+		return cells
+	var part_slots := body.grid.parts
+	var solid := body.grid.cells
+	for i in part_slots.size():
+		if part_slots[i] == slot and solid[i] != VoxelGrid.EMPTY:
+			cells.append(i)
+	return cells

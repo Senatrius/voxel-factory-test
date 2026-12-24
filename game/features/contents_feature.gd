@@ -36,14 +36,7 @@ enum Layout {
 
 
 func apply(body: VoxelBody) -> void:
-	var holder := ContainerContents.new()
-	holder.name = "Contents"
-	holder.enclosed = enclosed
-	holder.layout = layout
-	holder.levels = levels
-	holder.lanes = lanes
-	holder.openings = openings.duplicate()
-	body.add_child(holder)
+	var holder := _add_holder(body)
 	if table == null:
 		return
 	for index in holder.get_surfaces().size():
@@ -51,6 +44,28 @@ func apply(body: VoxelBody) -> void:
 			var preset := table.pick()
 			if preset != null:
 				holder.spawn_item(preset, index)
+
+
+func save_state(body: VoxelBody, context: SaveContext) -> Variant:
+	for node in find_nodes(body):
+		return (node as ContainerContents).save_state(context)
+	return null
+
+
+func load_state(body: VoxelBody, state: Dictionary, context: SaveContext) -> void:
+	_add_holder(body).load_state(state, context)
+
+
+func _add_holder(body: VoxelBody) -> ContainerContents:
+	var holder := ContainerContents.new()
+	holder.name = "Contents"
+	holder.enclosed = enclosed
+	holder.layout = layout
+	holder.levels = levels
+	holder.lanes = lanes
+	holder.openings = openings.duplicate()
+	attach(body, holder)
+	return holder
 
 
 func prewarm() -> void:

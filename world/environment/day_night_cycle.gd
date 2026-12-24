@@ -62,6 +62,7 @@ static func find(tree: SceneTree) -> DayNightCycle:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(SaveContext.GROUP)
 	_fill_defaults()
 	_dark = get_sun_elevation() < DARK_ELEVATION
 	if world_environment != null and world_environment.environment != null:
@@ -167,3 +168,12 @@ static func _curve(keys: PackedFloat32Array, values: Array[float]) -> Curve:
 	for i in keys.size():
 		out.add_point(Vector2(inverse_lerp(MIN_ELEVATION, MAX_ELEVATION, keys[i]), values[i]), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
 	return out
+
+
+func save_state(_context: SaveContext) -> Dictionary:
+	return {"time_of_day": time_of_day}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	time_of_day = state.get("time_of_day", time_of_day)
+	apply()

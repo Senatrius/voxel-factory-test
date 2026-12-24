@@ -36,3 +36,11 @@ func _update() -> void:
 		lever.rotation.x = deg_to_rad(lever_on_degrees if on else lever_off_degrees)
 	if _interactable != null:
 		_interactable.prompt = "Switch off" if on else "Switch on"
+
+
+func save_state(_context: SaveContext) -> Dictionary:
+	return {"on": on}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	on = state.get("on", on)

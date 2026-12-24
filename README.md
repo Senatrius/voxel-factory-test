@@ -10,7 +10,7 @@ Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB 
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
 further), E to use things (switches, doors, the generator), Tab scanner, R next mode of the
 tool in hand (scanner modes, torch tips), Q or middle mouse turns the torch's strip, F3 debug
-overlay, Esc quit. The
+overlay, Esc menu (save, new game, quit). The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
 scrolls. The terminal runs on the generator (buried cable through a junction box); its own
@@ -44,6 +44,8 @@ game/                  Game rules that are not tied to one scene:
   fabrication/           Blueprint: what the fabricator can build.
   progression/           Unlocks autoload (things owned for good) and UnlockId.
   tools/                 TorchTip: how the torch cuts (round flame or a strip).
+  save/                  SaveGame autoload (when to save), WorldSave (a level as data and
+                         back), SaveFile (the file), SaveContext (see Saving).
   settings/              GameSettings autoload: player settings in user://settings.cfg.
   features/              PropFeature: what a prop gets when it spawns (contents, a hinged
                          door, an attached scene such as a device).
@@ -613,6 +615,30 @@ Below 3 degrees it counts as dark (`is_dark()`, `dark_changed`): lamps with `dus
 (`PowerLamp`; the yard's lamp posts) light only when powered and dark.
 For the sun, copy the yard's: 2 shadow splits over 40 m (4 splits drew noticeably more for no
 visible gain), `light_angular_distance` 0.5, soft shadow quality Medium (project setting).
+
+## Saving
+
+`SaveGame` (autoload) keeps one save in `user://saves/save.dat`: the player's progress and every
+level as it was left. It loads when the level opens and saves every 3 minutes
+(`GameSettings.AUTOSAVE_MINUTES`), from the Esc menu and on quitting (not when the editor's Stop
+button kills the game). `save.dat.bak` is the save before; New game renames the save to
+`save.dat.old`. To work on a level without touching your save, set the project setting
+*editor/run/main_run_args* to `-- no-save`.
+
+- **What a level saves** (`WorldSave`): every voxel body as preset + look + place, and only for
+  cut ones which voxels are missing (`VoxelDelta`, run lengths). Pieces also say which box of the
+  original they cover. Heat, blasts, puddles and crumbs (cut-off bits under 32 voxels without a
+  salvage part) are not saved.
+- **Level props** are known by their spawner's path. Renaming or moving a spawner to another
+  parent makes it a new prop: it spawns again in old saves. Props added to the level later appear
+  in old saves. Fixed (anchored) props follow their spawner; loose ones stay where the save has
+  them. If a model's shape changes, cut copies of it come back whole and its loose pieces go.
+- **A new kind of thing with state:** in the level, join `SaveContext.GROUP` and write
+  `save_state(context)` and `load_state(state, context)` (plain values only; refer to a body by
+  `context.id_of(body)`). On a prop, the `PropFeature` does it; a scene attached with
+  `AttachSceneFeature` just needs the two methods on its root. Add features with `attach()`, so
+  they are found again. Reading with `state.get(key, default)` keeps old saves working; for a
+  bigger change raise `SaveFile.VERSION` and add the step to `_migrate()`.
 
 ## Testing
 

@@ -26,6 +26,7 @@ var _initial_left := 0
 
 
 func _ready() -> void:
+	add_to_group(SaveContext.GROUP)
 	_initial_left = target_count
 	if table != null:
 		# Weathering a variant takes tens of milliseconds: do it while the scene loads instead of
@@ -44,6 +45,26 @@ func _physics_process(delta: float) -> void:
 	if _timer <= 0.0 and _spawned.size() < target_count:
 		_timer = respawn_interval
 		_spawn_one(true)
+
+
+## Which junk lying about is its own, so a save made with the field cleared loads as cleared.
+func save_state(context: SaveContext) -> Dictionary:
+	_prune()
+	var ids := PackedInt32Array()
+	for item in _spawned:
+		if not item.is_queued_for_deletion():
+			ids.append(context.id_of(item))
+	return {"junk": ids, "initial_left": _initial_left, "timer": _timer}
+
+
+func load_state(state: Dictionary, context: SaveContext) -> void:
+	_initial_left = state.get("initial_left", 0)
+	_timer = state.get("timer", respawn_interval)
+	_spawned.clear()
+	for id: int in state.get("junk", PackedInt32Array()):
+		var item := context.body_of(id)
+		if item != null:
+			_spawned.append(item)
 
 
 ## Forgets junk that was melted, freed or carried out of the field.

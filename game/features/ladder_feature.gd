@@ -28,4 +28,4 @@ func apply(body: VoxelBody) -> void:
 	segment.top = top_voxels * size
 	segment.has_exit = has_exit
 	segment.exit = exit_voxels * size
-	body.add_child(segment)
+	attach(body, segment)

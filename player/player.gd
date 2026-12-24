@@ -82,6 +82,7 @@ var _stand_shape := CapsuleShape3D.new()
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(SaveContext.GROUP)
 	scanner.toggled.connect(func(_active: bool) -> void: _update_hands())
 	climber.climbing_changed.connect(_on_climbing_changed)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -93,6 +94,30 @@ func _ready() -> void:
 	_stand_shape.height = STAND_HEIGHT - STAND_CHECK_INSET
 	_stand_query.shape = _stand_shape
 	_stand_query.collision_mask = collision_mask
+
+
+func save_state(_context: SaveContext) -> Dictionary:
+	return {
+		"position": global_position, "yaw": rotation.y, "pitch": head.rotation.x,
+		"crouched": _crouched, "torch_tip": torch.get_tip().resource_path,
+		"flashlight": flashlight.is_on(),
+	}
+
+
+## Someone saved on a ladder is not on it any more: they start where they hung, and drop.
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	global_position = state.get("position", global_position)
+	rotation.y = state.get("yaw", rotation.y)
+	head.rotation.x = state.get("pitch", head.rotation.x)
+	if state.get("crouched", false):
+		# Maybe under something: they stand up by themselves once there is room.
+		_set_crouched(true)
+	for tip in torch.tips:
+		if tip.resource_path == state.get("torch_tip", ""):
+			torch.use_tip(tip)
+	if state.get("flashlight", false) != flashlight.is_on():
+		flashlight.toggle()
+	reset_physics_interpolation()
 
 
 func is_crouched() -> bool:

@@ -7,6 +7,8 @@ extends RefCounted
 ##
 ## Nothing here is ever edited: bodies copy the grid, and their own edits never touch this.
 
+## Which variant of its preset this is; -1 for a body made from a source of its own.
+var variant := -1
 var grid: VoxelGrid
 var palette: PackedColorArray
 ## Each copy gets its own VoxelTags.copy() of this (same lists, own identity).
@@ -36,6 +38,10 @@ var collision_key := -1
 ## change a mesh in place, an edit gives the body a new one.
 var meshes: Dictionary[String, Mesh] = {}
 
+var _fingerprint := 0
+var _fingerprinted := false
+var _solid := -1
+
 
 ## A template for a grid and palette. source: for materials and parts (may be null).
 func _init(p_grid: VoxelGrid, p_palette: PackedColorArray, source: VoxelSource) -> void:
@@ -43,6 +49,21 @@ func _init(p_grid: VoxelGrid, p_palette: PackedColorArray, source: VoxelSource) 
 	palette = p_palette
 	tags = VoxelTags.tag(grid, source) if source != null else null
 	colors = VoxelColors.build(grid, palette)
+
+
+## VoxelDelta.fingerprint() of the grid, worked out on first use.
+func get_fingerprint() -> int:
+	if not _fingerprinted:
+		_fingerprint = VoxelDelta.fingerprint(grid)
+		_fingerprinted = true
+	return _fingerprint
+
+
+## How many voxels an uncut copy has.
+func get_solid_count() -> int:
+	if _solid < 0:
+		_solid = grid.cells.size() - grid.cells.count(VoxelGrid.EMPTY)
+	return _solid
 
 
 ## A grid for a new copy: the template's cells, materials and parts, copied.

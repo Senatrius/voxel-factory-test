@@ -165,3 +165,13 @@ func _set_warning(value: bool) -> void:
 		warning_effect.visible = value
 	if value:
 		warning_started.emit()
+
+
+## One that is going off right now (a jet, popping ammunition) is saved as used up.
+func save_state(_context: SaveContext) -> Dictionary:
+	return {"pressure": pressure, "spent": spent}
+
+
+func load_state(state: Dictionary, _context: SaveContext) -> void:
+	pressure = state.get("pressure", 0.0)
+	spent = spent or state.get("spent", false)

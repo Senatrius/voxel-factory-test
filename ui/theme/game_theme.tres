@@ -57,6 +57,18 @@ bg_color = Color(0.045, 0.05, 0.045, 1)
 color = Color(1, 0.72, 0.28, 0.5)
 thickness = 2
 
+[sub_resource type="StyleBoxFlat" id="MenuPanel"]
+content_margin_left = 32.0
+content_margin_top = 24.0
+content_margin_right = 32.0
+content_margin_bottom = 24.0
+bg_color = Color(0.045, 0.05, 0.045, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.72, 0.28, 0.5)
+
 [resource]
 DebugText/base_type = &"Label"
 DebugText/colors/font_outline_color = Color(0, 0, 0, 1)
@@ -96,6 +108,8 @@ HudTarget/colors/font_color = Color(1, 1, 1, 1)
 HudTarget/colors/font_outline_color = Color(0, 0, 0, 0.9)
 HudTarget/constants/outline_size = 4
 HudTarget/font_sizes/font_size = 24
+MenuPanel/base_type = &"PanelContainer"
+MenuPanel/styles/panel = SubResource("MenuPanel")
 TerminalButton/base_type = &"Button"
 TerminalButton/colors/font_color = Color(1, 0.72, 0.28, 1)
 TerminalButton/colors/font_disabled_color = Color(0.5, 0.4, 0.27, 0.7)

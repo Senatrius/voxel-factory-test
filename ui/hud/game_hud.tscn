@@ -80,7 +80,7 @@ offset_top = -48.0
 offset_right = 1000.0
 offset_bottom = -20.0
 theme_type_variation = &"HudControls"
-text = "WASD move   Ctrl crouch   LMB torch   RMB hold: grab   E use   F flashlight   Wheel: closer / further   LMB on a screen: click   Tab scanner   R tool mode   Q turn strip   F3 debug   Esc quit"
+text = "WASD move   Ctrl crouch   LMB torch   RMB hold: grab   E use   F flashlight   Wheel: closer / further   LMB on a screen: click   Tab scanner   R tool mode   Q turn strip   F3 debug   Esc menu"
 
 [node name="Notice" type="Label" parent="." unique_id=1902311764]
 unique_name_in_owner = true

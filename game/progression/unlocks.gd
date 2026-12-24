@@ -1,6 +1,6 @@
 extends Node
 ## Autoload "Unlocks": things the player owns for good once found or made (torch tips, scanner
-## modes, tools). Ids are UnlockId constants. Saved with the game once save/load exists.
+## modes, tools). Ids are UnlockId constants. Saved with the game (SaveGame).
 
 signal granted(id: StringName)
 signal revoked(id: StringName)
@@ -35,3 +35,14 @@ func get_owned() -> Array[StringName]:
 func reset() -> void:
 	for id: StringName in _owned.keys():
 		revoke(id)
+
+
+func save_state() -> Dictionary:
+	return {"owned": get_owned()}
+
+
+## An empty state is a new game.
+func load_state(state: Dictionary) -> void:
+	reset()
+	for id: StringName in state.get("owned", []):
+		grant(id)

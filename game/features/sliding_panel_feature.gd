@@ -30,4 +30,12 @@ func apply(body: VoxelBody) -> void:
 	panel.release_velocity = release_velocity
 	panel.release_spin = release_spin
 	panel.prompt = prompt
-	body.add_child(panel)
+	attach(body, panel)
+
+
+## Nothing once it has come off: the panel is an ordinary piece by then.
+func save_state(body: VoxelBody, _context: SaveContext) -> Variant:
+	for node in find_nodes(body):
+		if not (node as SlidingPanel).is_done():
+			return {}
+	return null

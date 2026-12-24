@@ -44,4 +44,4 @@ func apply(body: VoxelBody) -> void:
 	var centre := (start + end) * 0.5 + Vector3(body.get_extent().x * 0.5, 0.0, 0.0) \
 			+ Vector3.UP * LIFT - normal * THICKNESS * 0.5
 	ramp.transform = Transform3D(Basis(Vector3.RIGHT, normal, direction), centre)
-	body.add_child(ramp)
+	attach(body, ramp)

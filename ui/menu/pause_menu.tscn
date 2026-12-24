@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://b0u8ybi6v0djl"]
+
+[ext_resource type="Script" uid="uid://bfjuay1ko0wwc" path="res://ui/menu/pause_menu.gd" id="1_menu"]
+
+[node name="PauseMenu" type="CanvasLayer" unique_id=971477687]
+process_mode = 3
+layer = 50
+script = ExtResource("1_menu")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1859167399]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.45)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1202102036]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1840099286]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_type_variation = &"MenuPanel"
+
+[node name="Column" type="VBoxContainer" parent="Center/Panel" unique_id=1984727111]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/Column" unique_id=1677652995]
+layout_mode = 2
+theme_type_variation = &"TerminalTitle"
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Center/Panel/Column" unique_id=999975905]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalButton"
+text = "Resume"
+
+[node name="Save" type="Button" parent="Center/Panel/Column" unique_id=970302524]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalButton"
+text = "Save game"
+
+[node name="NewGame" type="Button" parent="Center/Panel/Column" unique_id=1090580831]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalButton"
+text = "New game"
+
+[node name="Quit" type="Button" parent="Center/Panel/Column" unique_id=1836196521]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TerminalButton"
+text = "Save and quit"
+
+[node name="Status" type="Label" parent="Center/Panel/Column" unique_id=1261399322]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_type_variation = &"TerminalDim"
+horizontal_alignment = 1
+autowrap_mode = 2

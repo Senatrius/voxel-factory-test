@@ -17,8 +17,26 @@ func get_placements() -> Array[Dictionary]:
 
 
 func apply(body: VoxelBody) -> void:
+	_add(body)
+
+
+## What the scene's root saves of itself: its save_state(context), if it has one.
+func save_state(body: VoxelBody, context: SaveContext) -> Variant:
+	for node in find_nodes(body):
+		return node.call(&"save_state", context) if node.has_method(&"save_state") else {}
+	return null
+
+
+func load_state(body: VoxelBody, state: Dictionary, context: SaveContext) -> void:
+	var node := _add(body)
+	if node != null and node.has_method(&"load_state"):
+		node.call(&"load_state", state, context)
+
+
+func _add(body: VoxelBody) -> Node3D:
 	if scene == null:
-		return
+		return null
 	var node: Node3D = scene.instantiate()
 	node.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_degrees)), position_voxels * body.voxel_size)
-	body.add_child(node)
+	attach(body, node)
+	return node

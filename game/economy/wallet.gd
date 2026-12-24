@@ -50,3 +50,14 @@ static func format(amount: float) -> String:
 	if amount >= 100.0:
 		return "$%.1f" % amount
 	return "$%.2f" % amount
+
+
+func save_state() -> Dictionary:
+	return {"money": money, "total_earned": total_earned}
+
+
+## An empty state is a new game.
+func load_state(state: Dictionary) -> void:
+	money = state.get("money", 0.0)
+	total_earned = state.get("total_earned", 0.0)
+	changed.emit(money)
