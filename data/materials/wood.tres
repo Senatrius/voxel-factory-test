@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_mat")
+brittle = true
 slag_yield = 0.0
 display_name = "Wood"
 heat_resistance_multiplier = 0.6

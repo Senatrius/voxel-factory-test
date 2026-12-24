@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ThrowableDef" format=3 uid="uid://plpdfeeugwrc"]
+
+[ext_resource type="Script" uid="uid://citpseeb3i8j" path="res://game/tools/throwable_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://cs07lyqujdk1k" path="res://data/props/grenade.tres" id="2_preset"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="3_sound"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Grenade"
+preset = ExtResource("2_preset")
+most_carried = 6
+throw_speed = 13.0
+throw_lift = 0.16
+throw_sound = ExtResource("3_sound")

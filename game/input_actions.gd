@@ -27,6 +27,9 @@ const SCANNER := &"scanner"
 const TOOL_MODE := &"tool_mode"
 ## Q or middle mouse: turn the tool in hand (the torch's strip, horizontal or vertical).
 const ROTATE_TOOL := &"rotate_tool"
+## G: throw a charge; X: the next kind of charge.
+const THROW := &"throw"
+const NEXT_THROWABLE := &"next_throwable"
 ## F3: developer overlay.
 const DEBUG := &"debug"
 const CANCEL := &"ui_cancel"

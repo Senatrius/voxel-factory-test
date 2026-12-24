@@ -8,4 +8,5 @@ script = ExtResource("1_mat")
 slag_yield = 0.0
 display_name = "Ceramic"
 heat_resistance_multiplier = 2.0
+brittle = true
 wear = ExtResource("w_wear")

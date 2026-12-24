@@ -12,6 +12,8 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
+#include <godot_cpp/variant/packed_vector4_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/vector3i.hpp>
 
@@ -26,7 +28,7 @@ class VoxelNative : public RefCounted {
 
 public:
 	// Version of the interface below; the bridge refuses a module with another one.
-	static constexpr int API_VERSION = 4;
+	static constexpr int API_VERSION = 5;
 
 	int get_api_version() const { return API_VERSION; }
 
@@ -83,6 +85,14 @@ public:
 
 	// A copy of cells with these indices emptied.
 	PackedByteArray cleared(const PackedByteArray &cells, const PackedInt32Array &indices) const;
+
+	// VoxelBody._solid_neighbours: solid cells next to these, once per cell they are next to.
+	PackedInt32Array solid_neighbours(const PackedByteArray &cells, Vector3i size, const PackedInt32Array &indices) const;
+
+	// VoxelShatter.cells_in_spheres and chunks_of.
+	PackedInt32Array cells_in_spheres(const PackedByteArray &cells, Vector3i size, const PackedVector4Array &spheres) const;
+	Array shatter(const PackedByteArray &cells, Vector3i size, const PackedByteArray &materials, const PackedByteArray &brittle,
+			Vector3 center, double radius, const PackedVector3Array &sites, double ragged) const;
 
 protected:
 	static void _bind_methods();

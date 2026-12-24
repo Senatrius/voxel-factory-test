@@ -123,6 +123,10 @@ void VoxelNative::_bind_methods() {
 								 "material_slots", "part_slots"),
 			&VoxelNative::copy_piece);
 	ClassDB::bind_method(D_METHOD("cleared", "cells", "indices"), &VoxelNative::cleared);
+	ClassDB::bind_method(D_METHOD("solid_neighbours", "cells", "size", "indices"), &VoxelNative::solid_neighbours);
+	ClassDB::bind_method(D_METHOD("cells_in_spheres", "cells", "size", "spheres"), &VoxelNative::cells_in_spheres);
+	ClassDB::bind_method(D_METHOD("shatter", "cells", "size", "materials", "brittle", "center", "radius", "sites", "ragged"),
+			&VoxelNative::shatter);
 }
 
 // --- Meshing -------------------------------------------------------------------------------
@@ -1216,6 +1220,158 @@ PackedByteArray VoxelNative::cleared(const PackedByteArray &cells, const PackedI
 			o[idx] = 0;
 		}
 	}
+	return out;
+}
+
+// --- Blasts ----------------------------------------------------------------------------------
+
+PackedInt32Array VoxelNative::solid_neighbours(const PackedByteArray &p_cells, Vector3i size, const PackedInt32Array &indices) const {
+	const uint8_t *cells = p_cells.ptr();
+	const int stride_z = size.x * size.y;
+	std::vector<int32_t> found;
+	for (int i = 0; i < indices.size(); i++) {
+		const int at = indices[i];
+		const int x = at % size.x, y = (at / size.x) % size.y, z = at / stride_z;
+		// In the order of VoxelBody._NEIGHBOURS.
+		if (x < size.x - 1 && cells[at + 1] != 0) found.push_back(at + 1);
+		if (x > 0 && cells[at - 1] != 0) found.push_back(at - 1);
+		if (y < size.y - 1 && cells[at + size.x] != 0) found.push_back(at + size.x);
+		if (y > 0 && cells[at - size.x] != 0) found.push_back(at - size.x);
+		if (z < size.z - 1 && cells[at + stride_z] != 0) found.push_back(at + stride_z);
+		if (z > 0 && cells[at - stride_z] != 0) found.push_back(at - stride_z);
+	}
+	PackedInt32Array out;
+	out.resize((int64_t)found.size());
+	std::copy(found.begin(), found.end(), out.ptrw());
+	return out;
+}
+
+PackedInt32Array VoxelNative::cells_in_spheres(const PackedByteArray &p_cells, Vector3i size, const PackedVector4Array &spheres) const {
+	const uint8_t *cells = p_cells.ptr();
+	std::vector<int32_t> found;
+	for (int i = 0; i < spheres.size(); i++) {
+		const Vector4 s = spheres[i];
+		const double r = s.w, r2 = r * r;
+		const int x0 = std::max(0, (int)std::floor(s.x - r)), x1 = std::min(size.x - 1, (int)std::ceil(s.x + r));
+		const int y0 = std::max(0, (int)std::floor(s.y - r)), y1 = std::min(size.y - 1, (int)std::ceil(s.y + r));
+		const int z0 = std::max(0, (int)std::floor(s.z - r)), z1 = std::min(size.z - 1, (int)std::ceil(s.z + r));
+		for (int z = z0; z <= z1; z++) {
+			const double dz = z + 0.5 - s.z;
+			for (int y = y0; y <= y1; y++) {
+				const double dy = y + 0.5 - s.y;
+				const int row = size.x * (y + size.y * z);
+				for (int x = x0; x <= x1; x++) {
+					const double dx = x + 0.5 - s.x;
+					if (cells[row + x] != 0 && dx * dx + dy * dy + dz * dz <= r2) {
+						found.push_back(row + x);
+					}
+				}
+			}
+		}
+	}
+	std::sort(found.begin(), found.end());
+	found.erase(std::unique(found.begin(), found.end()), found.end());
+	PackedInt32Array out;
+	out.resize((int64_t)found.size());
+	std::copy(found.begin(), found.end(), out.ptrw());
+	return out;
+}
+
+Array VoxelNative::shatter(const PackedByteArray &p_cells, Vector3i size, const PackedByteArray &p_materials,
+		const PackedByteArray &p_brittle, Vector3 center, double radius, const PackedVector3Array &sites, double ragged) const {
+	Array out;
+	if (p_materials.size() != p_cells.size() || p_brittle.size() < 256) {
+		out.append(PackedInt32Array());
+		return out;
+	}
+	const uint8_t *cells = p_cells.ptr();
+	const uint8_t *materials = p_materials.ptr();
+	const uint8_t *brittle = p_brittle.ptr();
+	const int x0 = std::max(0, (int)std::floor(center.x - radius)), x1 = std::min(size.x - 1, (int)std::ceil(center.x + radius));
+	const int y0 = std::max(0, (int)std::floor(center.y - radius)), y1 = std::min(size.y - 1, (int)std::ceil(center.y + radius));
+	const int z0 = std::max(0, (int)std::floor(center.z - radius)), z1 = std::min(size.z - 1, (int)std::ceil(center.z + radius));
+	if (x1 < x0 || y1 < y0 || z1 < z0) {
+		out.append(PackedInt32Array());
+		return out;
+	}
+	// Labels of the box around the sphere only; -1: in no chunk (or already taken).
+	const int w = x1 - x0 + 1, h = y1 - y0 + 1, d = z1 - z0 + 1;
+	std::vector<int32_t> label((size_t)w * h * d, -1);
+	const auto square = [](double v) { return v * v; };
+	for (int z = z0; z <= z1; z++) {
+		for (int y = y0; y <= y1; y++) {
+			for (int x = x0; x <= x1; x++) {
+				const int index = x + size.x * (y + size.y * z);
+				if (cells[index] == 0 || brittle[materials[index]] == 0) {
+					continue;
+				}
+				const int64_t hash = ((int64_t)(x >> 1) * 73856093) ^ ((int64_t)(y >> 1) * 19349663) ^ ((int64_t)(z >> 1) * 83492791);
+				const double px = x + 0.5 + ((hash & 255) / 255.0 - 0.5) * ragged;
+				const double py = y + 0.5 + (((hash >> 8) & 255) / 255.0 - 0.5) * ragged;
+				const double pz = z + 0.5 + (((hash >> 16) & 255) / 255.0 - 0.5) * ragged;
+				if (square(px - center.x) + square(py - center.y) + square(pz - center.z) > radius * radius) {
+					continue;
+				}
+				int best = -1;
+				double best_distance = INFINITY;
+				for (int i = 0; i < sites.size(); i++) {
+					const Vector3 s = sites[i];
+					const double distance = square(px - s.x) + square(py - s.y) + square(pz - s.z);
+					if (distance < best_distance) {
+						best_distance = distance;
+						best = i;
+					}
+				}
+				label[(x - x0) + (size_t)w * ((y - y0) + (size_t)h * (z - z0))] = best;
+			}
+		}
+	}
+	const int steps[6] = { -1, 1, -w, w, -w * h, w * h };
+	const int global[6] = { -1, 1, -size.x, size.x, -size.x * size.y, size.x * size.y };
+	std::vector<uint8_t> member(label.size());
+	for (size_t i = 0; i < label.size(); i++) {
+		member[i] = label[i] >= 0;
+	}
+	std::vector<int32_t> chunk;
+	std::vector<int32_t> border;
+	for (int start = 0; start < (int)label.size(); start++) {
+		const int mine = label[start];
+		if (mine < 0) {
+			continue;
+		}
+		chunk.clear();
+		chunk.push_back(start);
+		label[start] = -1;
+		for (size_t head = 0; head < chunk.size(); head++) {
+			const int at = chunk[head];
+			const int x = at % w, y = (at / w) % h, z = at / (w * h);
+			const int gx = x0 + x, gy = y0 + y, gz = z0 + z;
+			const int index = gx + size.x * (gy + size.y * gz);
+			const bool in_grid[6] = { gx > 0, gx < size.x - 1, gy > 0, gy < size.y - 1, gz > 0, gz < size.z - 1 };
+			const bool open[6] = { x > 0, x < w - 1, y > 0, y < h - 1, z > 0, z < d - 1 };
+			for (int k = 0; k < 6; k++) {
+				if (in_grid[k] && cells[index + global[k]] != 0 && !(open[k] && member[at + steps[k]])) {
+					border.push_back(index + global[k]);
+				}
+				if (open[k] && label[at + steps[k]] == mine) {
+					label[at + steps[k]] = -1;
+					chunk.push_back(at + steps[k]);
+				}
+			}
+		}
+		PackedInt32Array indices;
+		indices.resize((int64_t)chunk.size());
+		int32_t *o = indices.ptrw();
+		for (size_t i = 0; i < chunk.size(); i++) {
+			const int at = chunk[i];
+			o[i] = (x0 + at % w) + size.x * ((y0 + (at / w) % h) + size.y * (z0 + at / (w * h)));
+		}
+		out.append(indices);
+	}
+	PackedInt32Array edge;
+	edge.resize((int64_t)border.size());
+	std::copy(border.begin(), border.end(), edge.ptrw());
+	out.append(edge);
 	return out;
 }
 

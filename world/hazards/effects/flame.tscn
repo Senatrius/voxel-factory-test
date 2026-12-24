@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://bc33q8w0itj67"]
+
+[ext_resource type="Texture2D" uid="uid://dnf475w6ayg62" path="res://world/hazards/effects/soft_particle.tres" id="1_soft"]
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0, 0.2, 0.55, 1)
+colors = PackedColorArray(1, 0.85, 0.5, 0, 1, 0.55, 0.15, 0.9, 0.75, 0.2, 0.05, 0.6, 0.12, 0.05, 0.03, 0)
+
+[sub_resource type="GradientTexture1D" id="FadeRamp"]
+gradient = SubResource("Fade")
+
+[sub_resource type="Curve" id="Shrink"]
+_data = [Vector2(0, 0.6), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.25), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="ShrinkCurve"]
+curve = SubResource("Shrink")
+
+[sub_resource type="ParticleProcessMaterial" id="Process"]
+emission_shape = 1
+emission_sphere_radius = 0.16
+direction = Vector3(0, 1, 0)
+spread = 14.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.1
+gravity = Vector3(0, 1.6, 0)
+scale_min = 0.6
+scale_curve = SubResource("ShrinkCurve")
+color_ramp = SubResource("FadeRamp")
+
+[sub_resource type="StandardMaterial3D" id="Material"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_soft")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="Quad"]
+material = SubResource("Material")
+size = Vector2(0.5, 0.5)
+
+[node name="Flame" type="Node3D"]
+
+[node name="Fire" type="GPUParticles3D" parent="."]
+amount = 20
+lifetime = 0.7
+visibility_aabb = AABB(-0.6, -0.3, -0.6, 1.2, 1.8, 1.2)
+process_material = SubResource("Process")
+draw_pass_1 = SubResource("Quad")

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ThrowableDef" format=3 uid="uid://cr7q80pgnnodp"]
+
+[ext_resource type="Script" uid="uid://citpseeb3i8j" path="res://game/tools/throwable_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://0een8eoijngd" path="res://data/props/napalm_charge.tres" id="2_preset"]
+[ext_resource type="Resource" uid="uid://dc716dekmn1s3" path="res://data/sounds/switch.tres" id="3_sound"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Napalm charge"
+preset = ExtResource("2_preset")
+most_carried = 4
+throw_speed = 11.0
+throw_lift = 0.2
+throw_sound = ExtResource("3_sound")

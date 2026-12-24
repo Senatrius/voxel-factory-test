@@ -22,6 +22,33 @@ func run() -> void:
 	for i in 3:
 		grids.append(_random_grid(Vector3i(37, 21, 29), 0.35 + i * 0.2))
 
+	# What a blast does (VoxelShatter): cells in spheres, chunks, and the cells next to them.
+	var blasts_same := true
+	var chunks := 0
+	for g in grids:
+		var middle := Vector3(g.size) * 0.45
+		var spheres: PackedVector4Array = [Vector4(middle.x, middle.y, middle.z, 6.3), Vector4(middle.x + 4, middle.y, middle.z - 3, 3.7), Vector4(-1, 2, 2, 5)]
+		var materials := PackedByteArray()
+		materials.resize(g.cells.size())
+		for i in materials.size():
+			materials[i] = i / 700 % 3
+		var brittle := PackedByteArray()
+		brittle.resize(256)
+		brittle[1] = 1
+		brittle[2] = 1
+		var sites := PackedVector3Array()
+		for i in 9:
+			sites.append(middle + Vector3(randf_range(-12, 12), randf_range(-12, 12), randf_range(-12, 12)))
+		var cells := _both(func() -> PackedInt32Array: return VoxelShatter.cells_in_spheres(g.cells, g.size, spheres))
+		var broken := _both(func() -> Array: return VoxelShatter.chunks_of(g.cells, g.size, materials, brittle, middle, 14.5, sites))
+		chunks += broken[0].size() - 1
+		var body := VoxelBody.new()
+		body.grid = g
+		var next := _both(func() -> PackedInt32Array: return body._solid_neighbours(cells[0]))
+		body.free()
+		blasts_same = blasts_same and cells[0] == cells[1] and _same_arrays(broken[0], broken[1]) and next[0] == next[1]
+	check(blasts_same and chunks > 20, "blasts find the same cells and break the same %d chunks" % chunks)
+
 	# Rays through the voxels (VoxelRaycast.trace_grid): from outside, from inside, grazing.
 	var traces_same := true
 	var traced_hits := 0

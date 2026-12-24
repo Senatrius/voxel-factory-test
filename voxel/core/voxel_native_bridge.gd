@@ -8,7 +8,7 @@ extends RefCounted
 ## switched off; tests/cases/native_test.gd checks the two give the same results.
 
 ## The interface version this code expects (VoxelNative::API_VERSION).
-const API_VERSION := 4
+const API_VERSION := 5
 
 ## Off: everything runs in GDScript (for tests and comparisons). The environment variable
 ## VOXEL_NATIVE=0 starts the game with it off.

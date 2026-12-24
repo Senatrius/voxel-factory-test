@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody3D
 ## First-person player: walking, running, jumping, mouse look and head bob. The tools under the
-## camera (TorchTool, GrabTool, InteractTool, ScreenPointer, ScannerTool) do the work; other
+## camera (TorchTool, GrabTool, InteractTool, ScreenPointer, ScannerTool, ThrowTool) do the work; other
 ## systems find the player through GROUP. The torch is put away while the scanner is out.
 ## Dragging something heavy slows the player down (GrabTool.get_speed_scale). Blasts shake the
 ## camera (add_shake) and push the player (knockback, which also knocks them off a ladder).
@@ -72,6 +72,7 @@ var _stand_shape := CapsuleShape3D.new()
 @onready var interact: InteractTool = $Head/Eyes/Camera3D/InteractTool
 @onready var pointer: ScreenPointer = $Head/Eyes/Camera3D/ScreenPointer
 @onready var scanner: ScannerTool = $Head/Eyes/Camera3D/ScannerTool
+@onready var thrower: ThrowTool = $Head/Eyes/Camera3D/ThrowTool
 @onready var flashlight: Flashlight = $Head/Eyes/Camera3D/Flashlight
 @onready var shake: CameraShake = $Head/Eyes/Camera3D/CameraShake
 @onready var climber: LadderClimber = $LadderClimber
@@ -100,7 +101,7 @@ func save_state(_context: SaveContext) -> Dictionary:
 	return {
 		"position": global_position, "yaw": rotation.y, "pitch": head.rotation.x,
 		"crouched": _crouched, "torch_tip": torch.get_tip().resource_path,
-		"flashlight": flashlight.is_on(),
+		"flashlight": flashlight.is_on(), "charges": thrower.save_state(),
 	}
 
 
@@ -115,6 +116,7 @@ func load_state(state: Dictionary, _context: SaveContext) -> void:
 	for tip in torch.tips:
 		if tip.resource_path == state.get("torch_tip", ""):
 			torch.use_tip(tip)
+	thrower.load_state(state.get("charges", {}))
 	if state.get("flashlight", false) != flashlight.is_on():
 		flashlight.toggle()
 	reset_physics_interpolation()
@@ -250,6 +252,7 @@ func _can_stand() -> bool:
 func _update_hands() -> void:
 	torch.holstered = scanner.active or climber.is_active()
 	grab.holstered = climber.is_active()
+	thrower.holstered = climber.is_active()
 
 
 func _on_climbing_changed(active: bool) -> void:

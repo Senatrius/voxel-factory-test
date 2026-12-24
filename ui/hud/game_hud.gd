@@ -25,6 +25,7 @@ var _notice_timer := 0.0
 @onready var _hint: Label = %Hint
 @onready var _scanner: Label = %Scanner
 @onready var _notice: Label = %Notice
+@onready var _charges: Label = %Charges
 @onready var _controls: Label = %Controls
 @onready var _controls_text := _controls.text
 
@@ -54,6 +55,7 @@ func _process(delta: float) -> void:
 	_target.text = "" if pointing else _describe_target()
 	_hint.text = _current_hint()
 	_update_scanner()
+	_charges.text = _describe_charges()
 
 
 func _update_scanner() -> void:
@@ -137,6 +139,14 @@ func _update_gain(delta: float) -> void:
 	else:
 		_recent = 0.0
 		_gain.text = ""
+
+
+## "Grenade x4   G throw   X next", while there are any.
+func _describe_charges() -> String:
+	if _player == null or _player.thrower.is_empty():
+		return ""
+	var kind := _player.thrower.get_selected()
+	return "%s  x%d      G throw   X next" % [kind.display_name, _player.thrower.get_count(kind)]
 
 
 ## The most useful line for right now: what E would do, else what the hands are doing.

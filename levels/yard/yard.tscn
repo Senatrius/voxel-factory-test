@@ -108,6 +108,7 @@
 [ext_resource type="Resource" uid="uid://bdt3h15icgor6" path="res://levels/yard/heaps/field_east_2.tres" id="l_field_east_2"]
 [ext_resource type="Resource" uid="uid://cht8pfi5qatds" path="res://levels/yard/heaps/field_north.tres" id="l_field_north"]
 [ext_resource type="Resource" uid="uid://cb6h61pihf2s2" path="res://levels/yard/heaps/field_litter.tres" id="l_field_litter"]
+[ext_resource type="PackedScene" uid="uid://cd4h0hxfugngi" path="res://world/supply_crate/supply_crate.tscn" id="supply_crate"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(180, 1, 244)
@@ -632,6 +633,9 @@ script = ExtResource("heap")
 layout = ExtResource("heap_3")
 table = ExtResource("heap_table")
 target_count = 58
+
+[node name="SupplyCrate" parent="." unique_id=771203344 instance=ExtResource("supply_crate")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -0.8, 0, -37.4)
 
 [node name="FieldHeaps" type="Node3D" parent="." unique_id=1816087198]
 

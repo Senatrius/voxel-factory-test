@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dwmi86rsft1a7"
+path="res://.godot/imported/supply_crate.vox-601e740419533ddd5fc8b396234d26e7.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/supply_crate.vox"
+dest_files=["res://.godot/imported/supply_crate.vox-601e740419533ddd5fc8b396234d26e7.res"]
+
+[params]
+

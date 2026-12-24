@@ -83,6 +83,22 @@ offset_bottom = -20.0
 theme_type_variation = &"HudControls"
 text = "WASD move   Ctrl crouch   LMB torch   RMB hold: grab   E use   F flashlight   Wheel: closer / further   LMB on a screen: click   R tool mode   Q turn strip   F3 debug   Esc menu"
 
+[node name="Charges" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -424.0
+offset_top = -84.0
+offset_right = -24.0
+offset_bottom = -52.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"HudHint"
+horizontal_alignment = 2
+
 [node name="Notice" type="Label" parent="." unique_id=1902311764]
 unique_name_in_owner = true
 anchors_preset = 5

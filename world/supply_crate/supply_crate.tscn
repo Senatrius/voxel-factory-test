@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://cd4h0hxfugngi"]
+
+[ext_resource type="Script" uid="uid://cy48aev3q5gy1" path="res://world/supply_crate/supply_crate.gd" id="1_crate"]
+[ext_resource type="Script" uid="uid://citpseeb3i8j" path="res://game/tools/throwable_def.gd" id="2_def"]
+[ext_resource type="Resource" uid="uid://plpdfeeugwrc" path="res://data/throwables/grenade.tres" id="3_grenade"]
+[ext_resource type="Resource" uid="uid://cr7q80pgnnodp" path="res://data/throwables/napalm_charge.tres" id="4_napalm"]
+[ext_resource type="Resource" uid="uid://b1irsuewqn4h0" path="res://data/sounds/door_open.tres" id="5_sound"]
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="6_model"]
+[ext_resource type="Resource" uid="uid://c405pkdvyd266" path="res://data/props/structures/supply_crate.tres" id="7_preset"]
+[ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="8_interactable"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(1.12, 0.44, 0.68)
+
+[sub_resource type="BoxShape3D" id="Lid"]
+size = Vector3(1.12, 0.36, 0.06)
+
+[node name="SupplyCrate" type="Node3D"]
+script = ExtResource("1_crate")
+gives = Array[ExtResource("2_def")]([ExtResource("3_grenade"), ExtResource("4_napalm")])
+sound = ExtResource("5_sound")
+
+[node name="Model" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.02, 0, 0, 0, 0.02, 0, 0, 0, 0.02, -0.56, 0, -0.34)
+script = ExtResource("6_model")
+preset = ExtResource("7_preset")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Box" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+shape = SubResource("Box")
+
+[node name="Lid" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.31)
+shape = SubResource("Lid")
+
+[node name="Handle" type="Node3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+script = ExtResource("8_interactable")
+prompt = "Fill pockets with charges"

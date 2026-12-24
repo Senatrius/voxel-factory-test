@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://bso7008yo3t44"]
+
+[ext_resource type="Script" uid="uid://ddlba6wajpuas" path="res://game/hazards/fused_charge.gd" id="1_charge"]
+[ext_resource type="Resource" uid="uid://r86gyxyucd4c" path="res://data/blasts/grenade.tres" id="2_blast"]
+
+[node name="GrenadeCharge" type="Node3D"]
+script = ExtResource("1_charge")
+blast = ExtResource("2_blast")
+breach_fuse = 0.1
+pressure_rate = 1.2
+shudder = 0.0
+fuse = 2.4

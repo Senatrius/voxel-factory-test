@@ -157,7 +157,8 @@ body collides as: use these for tools, never a plain physics ray against voxel b
 the box of cells any change to the solid voxels touched (removal, a
 piece broken or split off, `absorb`), for keeping something worked out from the grid up to date
 over just that part; `editing` just before an edit;
-`apply_heat_sphere(point, radius, amount)` for blasts and fires; `split_off(cells)` moves cells into a new body at once even though they are
+`apply_heat_sphere(point, radius, amount)` for blasts and fires; `carve_spheres(spheres)` for many holes
+as one edit; `shatter(...)` breaks brittle materials into chunks over the next frames (`VoxelShatter`); `split_off(cells)` moves cells into a new body at once even though they are
 attached (a door taken out of its cabinet at spawn); `cells_connected(a, b)` flood-fills between
 two cells (cheap on thin bodies like cables); `cell_at(world_point)`.
 

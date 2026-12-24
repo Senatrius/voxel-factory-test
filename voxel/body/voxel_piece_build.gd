@@ -12,6 +12,9 @@ const _CHECK_INTERVAL := 256
 ## Source grid indices of the piece.
 var cells: PackedInt32Array
 var phase := Phase.BOUNDS
+## A chunk of something shattered: about convex, so it collides as its simple shape from the start
+## instead of exactly for a moment (dozens at once would cost a lot).
+var is_chunk := false
 ## Too small to simulate: the source just deletes the cells.
 var is_slag := false
 var lo := Vector3i.ZERO
@@ -169,6 +172,8 @@ func _copy_native(source: VoxelBody) -> void:
 	hi = out.hi
 	var grid := VoxelGrid.new(hi - lo + Vector3i.ONE)
 	body = source.create_piece_body()
+	if is_chunk:
+		body.start_simple()
 	body.begin_offline_build(grid, source.palette, source.tags, source.colors, source.color_offset + lo)
 	body.grid.cells = out.cells
 	if tagged:
@@ -196,6 +201,8 @@ func _create_body(source: VoxelBody) -> void:
 		material_delta.resize(source.tags.materials.size())
 		part_delta.resize(source.tags.parts.size())
 	body = source.create_piece_body()
+	if is_chunk:
+		body.start_simple()
 	body.begin_offline_build(grid, source.palette, source.tags, source.colors, source.color_offset + lo)
 
 

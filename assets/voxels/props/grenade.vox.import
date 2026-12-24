@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://c8alxyatwhywc"
+path="res://.godot/imported/grenade.vox-3768623b4db732ce68384bbf6d0bbc58.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/grenade.vox"
+dest_files=["res://.godot/imported/grenade.vox-3768623b4db732ce68384bbf6d0bbc58.res"]
+
+[params]
+

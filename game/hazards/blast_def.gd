@@ -9,6 +9,15 @@ extends Resource
 @export var crater_radius := 0.1
 ## Extra smaller craters around the first, for a jagged hole.
 @export_range(0, 16) var crater_lumps := 4
+## Fragments thrown every way: each punches a hole into what it hits first, within `radius`.
+@export_range(0, 200) var fragments := 0
+@export var fragment_radius := 0.03
+## What is brittle (concrete, glass, wood) breaks into chunks this close to the center (meters).
+@export var shatter_radius := 0.0
+## Size of a chunk near the center (meters); they get bigger towards shatter_radius.
+@export var chunk_size := 0.14
+## Most chunks one blast makes, over everything it hits: each is a body of its own.
+@export_range(0, 200) var max_chunks := 40
 ## Push at the center (N·s), fading to nothing at `radius`.
 @export var impulse := 30.0
 ## Cap on the speed change the push gives a body (m/s), so light scraps don't vanish.

@@ -9,6 +9,10 @@
 [ext_resource type="PackedScene" uid="uid://c0idcd472csj2" path="res://player/tools/scanner/scanner_tool.tscn" id="7_scanner"]
 [ext_resource type="Script" uid="uid://xp4svlua2g31" path="res://player/ladder_climber.gd" id="8_climber"]
 [ext_resource type="Script" uid="uid://bf3p002aqncds" path="res://player/tools/flashlight.gd" id="9_flashlight"]
+[ext_resource type="Script" uid="uid://dgih4d4idq85v" path="res://player/tools/throw_tool.gd" id="10_throw"]
+[ext_resource type="Script" uid="uid://citpseeb3i8j" path="res://game/tools/throwable_def.gd" id="11_def"]
+[ext_resource type="Resource" uid="uid://plpdfeeugwrc" path="res://data/throwables/grenade.tres" id="12_grenade"]
+[ext_resource type="Resource" uid="uid://cr7q80pgnnodp" path="res://data/throwables/napalm_charge.tres" id="13_napalm"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lswam"]
 radius = 0.4
@@ -57,6 +61,11 @@ ignore = NodePath("../../../..")
 grab = NodePath("../GrabTool")
 
 [node name="ScannerTool" parent="Head/Eyes/Camera3D" unique_id=1573934805 instance=ExtResource("7_scanner")]
+
+[node name="ThrowTool" type="Node3D" parent="Head/Eyes/Camera3D" node_paths=PackedStringArray("thrower")]
+script = ExtResource("10_throw")
+kinds = Array[ExtResource("11_def")]([ExtResource("12_grenade"), ExtResource("13_napalm")])
+thrower = NodePath("../../../..")
 
 [node name="Flashlight" type="SpotLight3D" parent="Head/Eyes/Camera3D" unique_id=1834702641]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, -0.1, 0)

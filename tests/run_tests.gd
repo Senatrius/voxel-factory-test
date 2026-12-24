@@ -4,8 +4,8 @@ extends Node
 ## one more check. Run headless:
 ##   godot --headless --path . res://tests/run_tests.tscn
 ## Pass test names after "--" to run only those: ... res://tests/run_tests.tscn -- economy
-## or a share of the suite, "part=1/2", "part=2/2" (tests taken in turn, alphabetical), to keep
-## each run short; tools/run_tests.sh runs both parts and adds them up.
+## or a share of the suite, "part=1/3" to "part=3/3" (tests taken in turn, alphabetical), to keep
+## each run short; tools/run_tests.sh runs all parts and adds them up.
 
 const CASES_DIR := "res://tests/cases/"
 

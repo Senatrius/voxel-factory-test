@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://5d3yq8rk8jaa"
+path="res://.godot/imported/napalm_charge.vox-7a2a14022d06ea845583c2ef0497b859.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/napalm_charge.vox"
+dest_files=["res://.godot/imported/napalm_charge.vox-7a2a14022d06ea845583c2ef0497b859.res"]
+
+[params]
+

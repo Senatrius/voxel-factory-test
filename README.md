@@ -8,8 +8,8 @@ Godot 4.8, Forward+, Jolt Physics, GDScript.
 
 Main scene: `levels/yard/yard.tscn`. WASD move, Shift run, Space jump, hold LMB to cut, hold RMB
 to grab and drag (release to drop, release mid-swing to throw, mouse wheel for closer or
-further), E to use things (switches, doors, the generator), Tab scanner, R next mode of the
-tool in hand (scanner modes, torch tips), Q or middle mouse turns the torch's strip, F3 debug
+further), E to use things (switches, doors, the generator), Tab scanner, G throw a charge and X the next kind (once
+you carry any), R next mode of the tool in hand (scanner modes, torch tips), Q or middle mouse turns the torch's strip, F3 debug
 overlay, Esc menu (save, new game, quit). The
 torch keeps working while you hold something. Upgrades and money are on the workshop terminal:
 look at its screen and its cursor follows your view; LMB clicks (the torch stays off), the wheel
@@ -44,7 +44,7 @@ game/                  Game rules that are not tied to one scene:
   economy/               Wallet, Slag and Upgrades autoloads, upgrade definitions, UpgradeId.
   fabrication/           Blueprint: what the fabricator can build.
   progression/           Unlocks autoload (things owned for good) and UnlockId.
-  tools/                 TorchTip: how the torch cuts (round flame or a strip).
+  tools/                 TorchTip: how the torch cuts (round flame or a strip); ThrowableDef.
   restoration/           Restoration: wrecked machines rebuilt in place with slag.
   save/                  SaveGame autoload (when to save), WorldSave (a level as data and
                          back), SaveFile (the file), SaveContext (see Saving).
@@ -53,7 +53,8 @@ game/                  Game rules that are not tied to one scene:
                          door, an attached scene such as a device).
   hazards/               Hazard (heat builds pressure, then it goes off) and its kinds:
                          ExplosiveHazard, CookOffHazard, GasTankHazard, AcidHazard (with
-                         AcidPuddle); Blast and BlastDef.
+                         AcidPuddle), FusedCharge (grenade, napalm); Blast, BlastDef and
+                         BurningSpill.
   interaction/           Interactable: anything usable with E.
   power/                 PowerGrid autoload, devices (source, switch, lamp), sockets, wires.
   scrap/                 What scrap is worth: Appraisal, ScrapMaterial, ScrapPart, ScrapPreset.
@@ -66,6 +67,7 @@ data/                  Content, as resources. No code.
   props/                 One ScrapPreset per kind of object (junk, containers, loot).
   materials/  parts/     ScrapMaterial and ScrapPart definitions.
   spawn_tables/          What the junk field drops, what lockers and safes hold.
+  throwables/            ThrowableDef per charge the player can carry and throw.
   blasts/                BlastDef per kind of bang (fuel can, ammo pop, gas cylinder).
   weathering/            Weathering styles.
   sounds/                SoundCue per sound: which recording, how loud, how far it carries.
@@ -377,7 +379,15 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   one blows). Every bang is a `Blast` (data: `BlastDef`): a crater in nearby voxel bodies, heat
   that makes things glow, melt and other hazards build pressure (chain reactions), a push on
   bodies (and on pieces that break off afterwards), knockback and screen shake for the player,
-  and the fireball effect.
+  and the fireball effect. It can also throw `fragments` (each a hole in what it hits first) and
+  break what is brittle (`VoxelMaterial.brittle`: concrete, glass, wood, ceramic) into chunks
+  within `shatter_radius`; metal is only holed. Everything flies on the frame of the bang; the
+  damage is worked out over the next frames, nearest first, within a budget all blasts share.
+- **Charges.** A grenade or napalm charge is a small prop with a `FusedCharge` (a hazard with a
+  fuse, or that bursts on impact) and a `ThrowableDef`; `ThrowTool` carries them by number, a
+  `SupplyCrate` hands them out. Napalm leaves a `BurningSpill`: blobs that stick, burn, creep on
+  and drop. Its melting is queued (`apply_heat_sphere(..., immediate = false)`), so many small
+  fires cost little.
 - **Power.** `PowerGrid` (autoload) links `PowerSocket`s: inside devices that conduct (a closed
   switch, a lamp you can chain), and through `Wire`s whose two ends sit on sockets. Sources feed
   the network; everything reached gets `set_powered(true)`. A device only works while its body
@@ -435,9 +445,9 @@ HaulerDrone._make_visuals). A scene can't refer back to its own blueprint (cycli
 
 **Ground.** A `VoxelTerrain` draws a picture: one pixel per column, red = kind of ground (numbered
 as in its `VoxelTerrainPalette`, `data/terrain/yard_ground.tres`), green = tone (128 plain), blue =
-height in steps. The yard has two: `ground.png` (8 cm columns, 2 cm steps, no collision of its own:
-the flat `Floor` carries everything) and `hills.png` (40 cm columns, 20 cm steps, with collision).
-`python3 tools/terrain/make_yard.py` draws both, and places the weeds and pines (`VoxelScatter`);
+height in steps. The yard has three: `ground.png` (8 cm columns, 2 cm steps, no collision of its own:
+the flat `Floor` carries everything) `field.png` (the same, for the junk field) and `hills.png` (40 cm columns, 20 cm steps, with collision).
+`python3 tools/terrain/make_yard.py` and `make_field.py` draw them, and place the weeds and pines (`VoxelScatter`);
 the layout is a list of roads, slabs and puddles near the top of each part. The pictures can also be
 painted by hand (keep the red values whole). Change a colour or its grain in the palette.
 
@@ -448,8 +458,9 @@ the preset). They can't be cut.
 **A scrap heap.** A `ScrapHeap` (world/scrap_heap) is made of real props, asleep where they once
 settled (its `ScrapHeapLayout`), over a `scrap_mound.tscn` that can't be cut. Its `SpawnTable`
 (`data/spawn_tables/scrap_heap.tres`) says what is in it. After changing the table, the mound, the
-bay or what stands near it, settle it anew (about two minutes):
-`godot --headless --path . res://world/scrap_heap/settle_heaps.tscn`. Keep loose props out of a
+bay or what stands near it, settle it anew (under a minute; `-- heaps=Heap1,FieldHill` for only some):
+`godot --headless --fixed-fps 60 --path . res://world/scrap_heap/settle_heaps.tscn`. A wide, flat drop
+box with `tumble` off makes a field of litter (FieldLitter). Keep loose props out of a
 heap's way: what leans on them comes down when they are pushed.
 
 **A machine that is never cut, moved or saved** (the crucible, the parts bin): model it like any

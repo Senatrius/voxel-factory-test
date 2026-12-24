@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://bua1w64wy1dlu"]
+
+[ext_resource type="Script" uid="uid://jrhi57w1grte" path="res://game/hazards/burning_spill.gd" id="1_spill"]
+[ext_resource type="PackedScene" uid="uid://bc33q8w0itj67" path="res://world/hazards/effects/flame.tscn" id="2_flame"]
+[ext_resource type="Script" uid="uid://df7hxkm4mqne0" path="res://game/sound/machine_sound.gd" id="3_machine"]
+[ext_resource type="AudioStream" uid="uid://de876ilte6rvu" path="res://assets/audio/placeholder/sizzle_loop.wav" id="4_loop"]
+
+[node name="BurningSpill" type="Node3D"]
+script = ExtResource("1_spill")
+flame = ExtResource("2_flame")
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.55, 0.2, 1)
+light_energy = 3.0
+omni_range = 9.0
+
+[node name="Roar" type="Node3D" parent="Light"]
+script = ExtResource("3_machine")
+loop_stream = ExtResource("4_loop")
+volume_db = 2.0
+pitch = 0.6
+bus = "World"
+max_distance = 45.0
+follow_visibility = true

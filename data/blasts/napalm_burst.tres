@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BlastDef" format=3 uid="uid://d1wpulpfs1dgt"]
+
+[ext_resource type="Script" uid="uid://ci1ma8bs367b5" path="res://game/hazards/blast_def.gd" id="1_def"]
+[ext_resource type="Resource" uid="uid://xhnbefq5aik8" path="res://data/sounds/blast.tres" id="2_sound"]
+
+[resource]
+script = ExtResource("1_def")
+radius = 3.5
+crater_radius = 0.0
+crater_lumps = 0
+impulse = 160.0
+max_speed_change = 5.0
+heat = 0.5
+heat_radius = 1.4
+chain_pressure = 0.5
+visual_scale = 2.4
+shake = 0.4
+sound = ExtResource("2_sound")

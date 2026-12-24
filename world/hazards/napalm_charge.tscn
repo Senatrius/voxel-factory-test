@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://4pe6fmuxhm54"]
+
+[ext_resource type="Script" uid="uid://ddlba6wajpuas" path="res://game/hazards/fused_charge.gd" id="1_charge"]
+[ext_resource type="Resource" uid="uid://d1wpulpfs1dgt" path="res://data/blasts/napalm_burst.tres" id="2_blast"]
+[ext_resource type="PackedScene" uid="uid://bua1w64wy1dlu" path="res://world/hazards/burning_spill.tscn" id="3_spill"]
+
+[node name="NapalmCharge" type="Node3D"]
+script = ExtResource("1_charge")
+blast = ExtResource("2_blast")
+breach_fuse = 0.1
+pressure_rate = 1.2
+shudder = 0.0
+fuse = 5.0
+burst_on_impact = true
+leaves = ExtResource("3_spill")

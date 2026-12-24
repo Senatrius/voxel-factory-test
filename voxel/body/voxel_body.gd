@@ -354,37 +354,58 @@ func _notification(what: int) -> void:
 
 ## Removes every voxel whose center lies inside the sphere. Returns how many were removed.
 func carve_sphere(world_center: Vector3, radius: float) -> int:
-	if grid == null or indestructible:
+	var local := to_local(world_center)
+	return carve_spheres([Vector4(local.x, local.y, local.z, radius)])
+
+
+## Removes every voxel whose centre lies inside any of the spheres (xyz: centre in the body's own
+## space, w: radius, in meters), as one edit. Returns how many were removed.
+func carve_spheres(spheres: PackedVector4Array) -> int:
+	if grid == null or indestructible or spheres.is_empty():
 		return 0
 	editing.emit()
 	var t0 := Time.get_ticks_usec()
-	var center := to_local(world_center) / voxel_size
-	var r := radius / voxel_size
-	var lo := Vector3i((center - Vector3.ONE * r).floor()).max(Vector3i.ZERO)
-	var hi := Vector3i((center + Vector3.ONE * r).ceil()).min(grid.size - Vector3i.ONE)
-	var r2 := r * r
-	var cells := grid.cells
-	var removed := PackedInt32Array()
-
-	for z in range(lo.z, hi.z + 1):
-		var dz := float(z) + 0.5 - center.z
-		for y in range(lo.y, hi.y + 1):
-			var dy := float(y) + 0.5 - center.y
-			var row := y * grid.stride_y + z * grid.stride_z
-			for x in range(lo.x, hi.x + 1):
-				var dx := float(x) + 0.5 - center.x
-				if dx * dx + dy * dy + dz * dz > r2:
-					continue
-				var idx := row + x
-				if cells[idx] != VoxelGrid.EMPTY:
-					cells[idx] = VoxelGrid.EMPTY
-					removed.append(idx)
-
-	if removed.is_empty():
-		return 0
-	grid.cells = cells
-	_finish_removal(removed, t0, true)
+	var in_voxels := PackedVector4Array()
+	for sphere in spheres:
+		in_voxels.append(sphere / voxel_size)
+	var removed := VoxelShatter.cells_in_spheres(grid.cells, grid.size, in_voxels)
+	if not removed.is_empty():
+		_remove_cells(removed, t0, true)
 	return removed.size()
+
+
+## Breaks up what is brittle (VoxelMaterial.brittle) within `radius` of a point in the body's own
+## space (m) into at most `most` chunks, about `spacing` across near the point and bigger further
+## out. They come off over the next frames, within VoxelBudget. Returns how many there will be.
+func shatter(center: Vector3, radius: float, spacing: float, most: int, rng: RandomNumberGenerator) -> int:
+	if grid == null or indestructible or tags == null or is_fracturing():
+		return 0
+	var brittle := PackedByteArray()
+	brittle.resize(256)
+	var any := false
+	for slot in tags.materials.size():
+		var material := tags.materials[slot]
+		if material != null and material.brittle and get_material_count(slot) > 0:
+			brittle[slot] = 1
+			any = true
+	if not any or not grid.has_tags():
+		return 0
+	var middle := center / voxel_size
+	var sites := VoxelShatter.pick_sites(grid, brittle, middle, radius / voxel_size, spacing / voxel_size, most, rng)
+	if sites.is_empty():
+		return 0
+	editing.emit()
+	var broken := VoxelShatter.chunks_of(grid.cells, grid.size, grid.materials, brittle, middle, radius / voxel_size, sites)
+	# What is left may hang together no longer. Checked once the chunks are off (see _process_split_work).
+	_pending_seeds.append_array(broken.pop_back())
+	for cells: PackedInt32Array in broken:
+		var chunk := VoxelPieceBuild.new(cells)
+		chunk.is_chunk = true
+		_preparing.append(chunk)
+	if not freeze:
+		sleeping = false
+	request_work()
+	return _preparing.size()
 
 
 ## Heats along a flame entering at world_point, heading along world_direction, reaching
@@ -428,8 +449,9 @@ static func part_heat_scale(slots: PackedInt32Array, scale: float) -> PackedFloa
 
 ## Heats every voxel within radius (meters) of a world point: `amount` at the center, fading to
 ## nothing at the edge, divided by heat_resistance. For blasts and fires. Voxels that reach
-## melting point are removed; returns their grid indices.
-func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> PackedInt32Array:
+## melting point are removed; returns their grid indices. immediate off: their rebuild is queued
+## within VoxelBudget rather than done now, for fires that melt a little all the time.
+func apply_heat_sphere(world_center: Vector3, radius: float, amount: float, immediate := true) -> PackedInt32Array:
 	if grid == null or indestructible or amount <= 0.0:
 		return PackedInt32Array()
 	editing.emit()
@@ -443,7 +465,7 @@ func apply_heat_sphere(world_center: Vector3, radius: float, amount: float) -> P
 	VoxelProfile.end(&"heat.flush", pt)
 	set_process(true)
 	if not melted.is_empty():
-		_remove_cells(melted, t0, true)
+		_remove_cells(melted, t0, immediate)
 	return melted
 
 
@@ -885,6 +907,11 @@ func create_piece_body() -> VoxelBody:
 	return body
 
 
+## Before it enters the tree: collide as the simple shape at once.
+func start_simple() -> void:
+	_detail_until = 0
+
+
 ## For pieces built over several frames before entering the tree. The piece draws its colours
 ## from the source's textures, at the piece's offset in them.
 func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags: VoxelTags,
@@ -1263,6 +1290,9 @@ func sync_coarse() -> void:
 
 
 func _solid_neighbours(removed: PackedInt32Array) -> PackedInt32Array:
+	var native := VoxelNativeBridge.get_native()
+	if native != null:
+		return native.solid_neighbours(grid.cells, grid.size, removed)
 	var seeds := PackedInt32Array()
 	var cells := grid.cells
 	for idx in removed:
