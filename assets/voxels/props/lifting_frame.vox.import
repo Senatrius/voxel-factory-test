@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://051ka512l2te"
+path="res://.godot/imported/lifting_frame.vox-9b1c255f58440ff508964a2ce7a2aeaf.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/lifting_frame.vox"
+dest_files=["res://.godot/imported/lifting_frame.vox-9b1c255f58440ff508964a2ce7a2aeaf.res"]
+
+[params]
+

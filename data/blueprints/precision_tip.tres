@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Blueprint" format=3 uid="uid://6fg5txdko5le"]
+
+[ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="1_bp"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_src"]
+[ext_resource type="Resource" uid="uid://cqw5af0detxs0" path="res://assets/voxels/props/precision_tip.vox" id="3_vox"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_src")
+model = ExtResource("3_vox")
+
+[resource]
+script = ExtResource("1_bp")
+id = &"precision_tip"
+display_name = "Precision tip"
+description = "A needle-thin flame that cuts shallow and barely harms parts, so you can cut right along them. Slow on thick metal. R switches tips."
+source = SubResource("Source")
+voxel_size = 0.02
+grants = &"precision_tip"

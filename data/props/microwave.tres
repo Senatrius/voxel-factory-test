@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="s_preset"]
 [ext_resource type="Resource" uid="uid://mf01p4anpsdg" path="res://assets/voxels/props/microwave.vox" id="vox"]
 [ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="weather"]
+[ext_resource type="Script" uid="uid://ccfctjlgb8yhl" path="res://game/features/contents_feature.gd" id="feat2"]
 
 [sub_resource type="Resource" id="Feature0"]
 script = ExtResource("feat0")
@@ -25,6 +26,10 @@ hinge_friction = 0.4
 [sub_resource type="Resource" id="Feature1"]
 script = ExtResource("feat1")
 scene = ExtResource("r9")
+
+[sub_resource type="Resource" id="Feature2"]
+script = ExtResource("feat2")
+levels = PackedInt32Array(6)
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")
@@ -44,7 +49,7 @@ protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("s_preset")
-features = Array[ExtResource("f_base")]([SubResource("Feature0"), SubResource("Feature1")])
+features = Array[ExtResource("f_base")]([SubResource("Feature0"), SubResource("Feature1"), SubResource("Feature2")])
 display_name = "Microwave"
 source = SubResource("Source")
 weathering = ExtResource("weather")

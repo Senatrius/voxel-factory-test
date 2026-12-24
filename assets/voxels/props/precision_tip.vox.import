@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cqw5af0detxs0"
+path="res://.godot/imported/precision_tip.vox-b5fcad8516bdc0cca1cc5d8dd54bd296.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/precision_tip.vox"
+dest_files=["res://.godot/imported/precision_tip.vox-b5fcad8516bdc0cca1cc5d8dd54bd296.res"]
+
+[params]
+

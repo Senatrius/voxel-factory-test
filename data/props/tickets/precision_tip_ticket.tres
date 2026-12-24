@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://burrwuiyybxdv"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_feat"]
+[ext_resource type="Script" uid="uid://bmijg7nvh63cg" path="res://game/features/ticket_feature.gd" id="2_ticket"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="3_preset"]
+[ext_resource type="Resource" uid="uid://6fg5txdko5le" path="res://data/blueprints/precision_tip.tres" id="4_bp"]
+[ext_resource type="Resource" uid="uid://bnij0d8k1xmpt" path="res://data/props/tickets/ticket_source.tres" id="5_src"]
+
+[sub_resource type="Resource" id="Ticket"]
+script = ExtResource("2_ticket")
+blueprint = ExtResource("4_bp")
+
+[resource]
+script = ExtResource("3_preset")
+features = Array[ExtResource("1_feat")]([SubResource("Ticket")])
+display_name = "Blueprint ticket"
+source = ExtResource("5_src")
+voxel_size = 0.01
+density = 900.0
+indestructible = true

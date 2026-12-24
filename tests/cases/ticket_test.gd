@@ -7,6 +7,9 @@ const GAS: Blueprint = preload("res://data/blueprints/gas_mix.tres")
 const TANK: Blueprint = preload("res://data/blueprints/large_gas_tank.tres")
 const SCANNER: Blueprint = preload("res://data/blueprints/scanner.tres")
 const CABLES: Blueprint = preload("res://data/blueprints/scanner_wires.tres")
+const TIP: Blueprint = preload("res://data/blueprints/precision_tip.tres")
+const FRAME: Blueprint = preload("res://data/blueprints/lifting_frame.tres")
+const BURNER: Blueprint = preload("res://data/blueprints/crucible_burner.tres")
 const DRONE: Blueprint = preload("res://data/blueprints/hauler_drone.tres")
 
 var player: Player
@@ -52,8 +55,12 @@ func _tickets() -> Dictionary[Blueprint, VoxelBody]:
 
 func _check_hidden() -> void:
 	var tickets := _tickets()
-	check(tickets.size() == 5, "five tickets are hidden in the yard (%d)" % tickets.size())
+	check(tickets.size() == 8, "eight tickets are hidden in the yard (%d)" % tickets.size())
 	for blueprint in tickets:
+		if blueprint == FRAME:
+			var at := tickets[blueprint].global_position
+			check(at.y > 5.9 and at.y < 6.1, "the %s ticket lies on the lookout (%.2f m up)" % [blueprint.display_name, at.y])
+			continue
 		check(ContainerContents.is_attached(tickets[blueprint]), "the %s ticket is in a container" % blueprint.display_name)
 
 
@@ -124,6 +131,14 @@ func _boosts() -> void:
 	fabricator.take(player)
 	check(is_equal_approx(Upgrades.get_value(UpgradeId.TORCH_POWER, 1.0), bought * 2.0), "it doubles the torch's power on top of the levels bought")
 	check((row.get_node("%Name") as Label).text.contains("x2"), "the workshop terminal shows it")
+	for boost: Array in [[FRAME, UpgradeId.CARRY_STRENGTH, player.grab.get_lift_mass],
+			[BURNER, UpgradeId.CRUCIBLE_HEAT, (get_tree().get_first_node_in_group(Crucible.GROUP) as Crucible).get_heat_multiplier]]:
+		var value := boost[2] as Callable
+		var before: float = value.call()
+		Unlocks.grant((boost[0] as Blueprint).grants)
+		check(is_equal_approx(value.call(), before * 2.0), "the %s doubles %s" % [boost[0].display_name, boost[1]])
+	for blueprint: Blueprint in [TIP, FRAME, BURNER]:
+		check(blueprint.get_slag_cost() < 1000, "the %s takes %d slag" % [blueprint.display_name, blueprint.get_slag_cost()])
 	Tickets.learn(CABLES)
 	Tickets.learn(SCANNER)
 	check(CABLES.get_unavailable_reason() == "needs scanner", "a cartridge needs the scanner first")

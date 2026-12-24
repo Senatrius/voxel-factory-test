@@ -237,11 +237,13 @@ func _physics_process(delta: float) -> void:
 	if power <= 0.0:
 		return
 	var normal := hit.normal
+	var tip := get_tip()
 	# Start the flame half a voxel inside the surface and follow the aim from there.
 	var entry := hit.position - normal * body.voxel_size * 0.5
 	var pt := VoxelProfile.begin()
-	var cells := body.apply_heat(entry, -global_basis.z, flame_depth, _heat_rate * power, delta,
-			heat_radius_voxels, heat_spread_voxels, _part_heat_for(body, get_tip().part_heat * _part_care))
+	var cells := body.apply_heat(entry, -global_basis.z, flame_depth * tip.flame_depth,
+			_heat_rate * tip.heat_multiplier * power, delta, heat_radius_voxels * tip.flame_width,
+			heat_spread_voxels * tip.flame_width, _part_heat_for(body, tip.part_heat * _part_care))
 	VoxelProfile.end(&"torch.apply_heat", pt)
 	if not cells.is_empty():
 		pt = VoxelProfile.begin()

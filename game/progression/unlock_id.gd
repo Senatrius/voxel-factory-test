@@ -11,3 +11,8 @@ const SCANNER_WIRES := &"scanner_wires"
 ## Boosts for the torch (UpgradeCatalog.boosts).
 const GAS_MIX := &"gas_mix"
 const LARGE_GAS_TANK := &"large_gas_tank"
+## The torch's narrow tip, for cutting parts free.
+const PRECISION_TIP := &"precision_tip"
+## Boosts for what the player lifts and for the crucible (UpgradeCatalog.boosts).
+const LIFTING_FRAME := &"lifting_frame"
+const CRUCIBLE_BURNER := &"crucible_burner"

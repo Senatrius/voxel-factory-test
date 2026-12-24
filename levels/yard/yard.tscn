@@ -64,6 +64,9 @@
 [ext_resource type="Resource" uid="uid://b8j7g5jm05ib5" path="res://data/props/tickets/gas_mix_ticket.tres" id="t_gas_mix"]
 [ext_resource type="Resource" uid="uid://chs404psqv01h" path="res://data/props/tickets/large_gas_tank_ticket.tres" id="t_large_gas_tank"]
 [ext_resource type="Resource" uid="uid://bqdckoohahcpm" path="res://data/props/tickets/hauler_drone_ticket.tres" id="t_hauler_drone"]
+[ext_resource type="Resource" uid="uid://burrwuiyybxdv" path="res://data/props/tickets/precision_tip_ticket.tres" id="t_precision_tip"]
+[ext_resource type="Resource" uid="uid://dfmtvaoxoh88" path="res://data/props/tickets/lifting_frame_ticket.tres" id="t_lifting_frame"]
+[ext_resource type="Resource" uid="uid://c1a2j4weq6oxd" path="res://data/props/tickets/crucible_burner_ticket.tres" id="t_crucible_burner"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(40, 1, 40)
@@ -1128,3 +1131,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 0.02, 3.0)
 script = ExtResource("stash")
 item = ExtResource("t_large_gas_tank")
 container = NodePath("../../Storage/Chest")
+
+[node name="PrecisionTicket" type="Marker3D" parent="Tickets" unique_id=811734551 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.02, 7.4)
+script = ExtResource("stash")
+item = ExtResource("t_precision_tip")
+container = NodePath("../../ShowcaseAppliances/VendingMachine")
+
+[node name="BurnerTicket" type="Marker3D" parent="Tickets" unique_id=811734552 node_paths=PackedStringArray("container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0.02, 7.6)
+script = ExtResource("stash")
+item = ExtResource("t_crucible_burner")
+container = NodePath("../../ShowcaseAppliances/Microwave")
+
+[node name="FrameTicket" type="Marker3D" parent="Tickets" unique_id=811734553]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.7, 6.02, 13)
+script = ExtResource("stash")
+item = ExtResource("t_lifting_frame")

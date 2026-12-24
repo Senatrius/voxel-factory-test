@@ -9,6 +9,7 @@ var player: Player
 var torch: TorchTool
 var standard: TorchTip = load("res://data/torch_tips/standard.tres")
 var wide: TorchTip = load("res://data/torch_tips/wide_nozzle.tres")
+var precision: TorchTip = load("res://data/torch_tips/precision.tres")
 
 
 func run() -> void:
@@ -20,6 +21,7 @@ func run() -> void:
 	await _switching()
 	await _turning()
 	await _strip_shape()
+	await _thin_cut()
 	await _parts_take_less()
 	Unlocks.reset()
 
@@ -48,6 +50,7 @@ func _switching() -> void:
 	torch.next_tip()
 	check(torch.get_tip() == standard, "a tip no longer owned can't be used")
 	Unlocks.grant(UnlockId.WIDE_NOZZLE)
+	Unlocks.grant(UnlockId.PRECISION_TIP)
 
 
 func _turning() -> void:
@@ -134,13 +137,26 @@ func _cut_block(tip: TorchTip) -> Dictionary:
 			"depth": along.y - along.x + size}
 
 
+## The precision tip cuts a shallower hole than the standard flame, and no wider.
+func _thin_cut() -> void:
+	var flame := await _cut_block(standard)
+	var thin := await _cut_block(precision)
+	note("precision tip: %d voxels, %.3f m wide, %.3f m deep; standard: %d, %.3f, %.3f" % [
+			thin.count, thin.width, thin.depth, flame.count, flame.width, flame.depth])
+	check(thin.count > 0 and thin.count < flame.count, "the precision tip takes out less metal")
+	check(thin.depth < flame.depth * 0.6 and thin.width <= flame.width, "in a shallower hole, no wider")
+
+
 ## An AC unit opened above and in front of its compressor (as in grab_test), the same exposure
 ## for each tip on a fresh unit: the wide nozzle scorches the compressor, the standard flame
 ## melts into it deeper.
 func _parts_take_less() -> void:
 	var lost_wide := await _compressor_loss(wide)
 	var lost_flame := await _compressor_loss(standard)
-	note("compressor lost %.1f%% to the wide nozzle, %.1f%% to the standard flame" % [lost_wide * 100.0, lost_flame * 100.0])
+	var lost_thin := await _compressor_loss(precision)
+	note("compressor lost %.1f%% to the wide nozzle, %.1f%% to the standard flame, %.1f%% to the precision tip" % [
+			lost_wide * 100.0, lost_flame * 100.0, lost_thin * 100.0])
+	check(lost_thin < lost_flame * 0.6, "the precision tip spares parts too")
 	check(lost_wide > 0.0, "the wide nozzle does damage parts")
 	check(lost_wide < lost_flame * 0.6, "but much less than the standard flame")
 

@@ -10,6 +10,7 @@
 [ext_resource type="AudioStream" uid="uid://etffteqt4ovy" path="res://assets/audio/placeholder/torch_loop.wav" id="snd_b"]
 [ext_resource type="AudioStream" uid="uid://d0njfmmeknrt" path="res://assets/audio/placeholder/torch_stop.wav" id="snd_c"]
 [ext_resource type="AudioStream" uid="uid://cf54spq4qfcw8" path="res://assets/audio/placeholder/cut_loop.wav" id="snd_d"]
+[ext_resource type="Resource" uid="uid://dx42c8sji3kun" path="res://data/torch_tips/precision.tres" id="tip_precision"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5e83b"]
 shading_mode = 0
@@ -24,7 +25,7 @@ rings = 3
 
 [node name="TorchTool" type="Node3D" unique_id=1899156425]
 script = ExtResource("1_kpcjf")
-tips = Array[ExtResource("4_tip_script")]([ExtResource("2_standard"), ExtResource("3_wide")])
+tips = Array[ExtResource("4_tip_script")]([ExtResource("2_standard"), ExtResource("3_wide"), ExtResource("tip_precision")])
 
 [node name="Light" type="OmniLight3D" parent="." unique_id=1660191732]
 top_level = true

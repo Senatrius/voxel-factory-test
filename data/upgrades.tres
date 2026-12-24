@@ -90,7 +90,21 @@ upgrade = &"torch_range"
 multiplier = 1.5
 label = "Large gas tank: torch reach x1.5"
 
+[sub_resource type="Resource" id="lifting_frame"]
+script = ExtResource("3_boost")
+unlock = &"lifting_frame"
+upgrade = &"carry_strength"
+multiplier = 2.0
+label = "Lifting frame: carry strength x2"
+
+[sub_resource type="Resource" id="crucible_burner"]
+script = ExtResource("3_boost")
+unlock = &"crucible_burner"
+upgrade = &"crucible_heat"
+multiplier = 2.0
+label = "Ring burner: crucible heat x2"
+
 [resource]
 script = ExtResource("2_catalog")
 upgrades = Array[ExtResource("1_def")]([SubResource("torch_power"), SubResource("part_care"), SubResource("torch_range"), SubResource("carry_strength"), SubResource("slag_recovery"), SubResource("crucible_heat"), SubResource("scrap_price")])
-boosts = Array[ExtResource("3_boost")]([SubResource("gas_mix"), SubResource("large_gas_tank")])
+boosts = Array[ExtResource("3_boost")]([SubResource("gas_mix"), SubResource("large_gas_tank"), SubResource("lifting_frame"), SubResource("crucible_burner")])
