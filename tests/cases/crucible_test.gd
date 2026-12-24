@@ -19,6 +19,7 @@ func run() -> void:
 	var block := spawn("res://data/props/steel_block.tres", top)
 	await frames(2)
 	var voxels := plate.solid_count + block.solid_count
+	var expected := Appraisal.slag_in(plate) + Appraisal.slag_in(block)
 	var money := Wallet.money
 	var slag := Slag.amount
 	var crucible_slag := crucible.total_slag
@@ -39,10 +40,11 @@ func run() -> void:
 	check(melted_at.get("Steel plate", 99.0) < 20.0, "steel plate melts within 20 s")
 	check(melted_at.get("Steel block", 99.0) < 35.0, "steel block melts within 35 s")
 	await frames(40)
-	check(Wallet.money > money, "the crucible paid for what melted")
-	note("slag %d for %d voxels" % [Slag.amount - slag, voxels])
-	check(Slag.amount - slag == voxels, "one slag per steel voxel melted")
-	check(crucible.total_slag - crucible_slag == voxels, "the crucible counts the slag it made")
+	check(Wallet.money == money, "melting pays no money")
+	note("slag %.2f for %d voxels" % [Slag.amount - slag, voxels])
+	check(absf(Slag.amount - slag - expected) < 0.05 and is_equal_approx(expected, voxels * Appraisal.STEEL_YIELD),
+			"it gives all the slag that was in them")
+	check(absf(crucible.total_slag - crucible_slag - expected) < 0.05, "the crucible counts the slag it made")
 
 
 ## True while any body of that name (or a piece of it) is left near the crucible.

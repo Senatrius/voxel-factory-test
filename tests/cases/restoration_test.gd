@@ -60,7 +60,7 @@ func _rebuild_first_section() -> void:
 	var terminal := level.find_children("*", "FabricatorTerminal", true, false).front() as FabricatorTerminal
 	var screen := WorldScreen.of(terminal)
 	await frames(10)
-	check(terminal.get_build_button().text == "REBUILD" and terminal.get_cost_text().contains("4 000"),
+	check(terminal.get_build_button().text == "REBUILD" and terminal.get_cost_text().contains("150"),
 			"the console shows what to rebuild and its price (%s)" % terminal.get_cost_text())
 	await stand_at_screen(player, screen, 0.7)
 	await click_on_screen(player, screen, terminal.get_build_button())
@@ -68,22 +68,22 @@ func _rebuild_first_section() -> void:
 	check(restoration.running and restoration.get_progress(0) == 0.0, "started without slag it waits")
 	check(terminal.get_status_text().contains("Waiting for slag"), "and says so")
 	restoration.sections[0].seconds = 2.0
-	Slag.add(1000)
+	Slag.add(37.5)
 	var worst := 0.0
 	for i in 90:
 		await frames(1)
 		worst = maxf(worst, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS))
 	note("worst physics step while building: %.1f ms (a section in 2 s)" % (worst * 1000.0))
-	check(Slag.amount == 0 and absf(restoration.get_progress(0) - 0.25) < 0.01,
+	check(Slag.amount < 1.0 and absf(restoration.get_progress(0) - 0.25) < 0.01,
 			"a quarter of the price builds a quarter (%.3f)" % restoration.get_progress(0))
 	check(inconsistent_bodies() == 0, "the counts add up")
 	check(body.heat.is_hot(), "what was just built glows")
-	Slag.add(10000)
+	Slag.add(600)
 	for i in 300:
 		await frames(1)
 		if restoration.current == 1:
 			break
-	check(restoration.current == 1 and Slag.amount == 7000, "the whole section takes exactly its price")
+	check(restoration.current == 1 and absf(Slag.amount - 487.5) < 0.01, "the whole section takes exactly its price")
 	check(not restoration.running, "the next one waits to be started")
 	restoration.sections[0].seconds = 12.0
 
@@ -134,7 +134,7 @@ func _save_half_way() -> void:
 	check(restoration.current == 1 and absf(restoration.get_progress(1) - progress) < 0.001 and restoration.running,
 			"and goes on where it was")
 	await frames(20)
-	check(slag - Slag.amount < 50, "without charging twice")
+	check(slag - Slag.amount < 5.0, "without charging twice")
 
 
 func _finish() -> void:

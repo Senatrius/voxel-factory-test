@@ -182,7 +182,7 @@ func is_haulable(body: VoxelBody) -> bool:
 		return false
 	if Hazard.find_on(body) != null or body.get_node_or_null("Collectible") != null:
 		return false
-	if Appraisal.is_salvaged(body) or Appraisal.melt_value(body) <= 0.0:
+	if Appraisal.is_salvaged(body) or Appraisal.slag_in(body) <= 0.0:
 		return false
 	if _crucible != null and _crucible.melt_zone.overlaps_body(body):
 		return false

@@ -8,12 +8,12 @@ extends Node3D
 ## - The pool is denser than the pieces (buoyancy from the submerged voxels), so they float with
 ##   their bottom in the melt. As the bottom melts away the piece shrinks into the pool.
 ## Heating is spread over frames: a few chunks per physics tick, shared by all pieces.
-## Melting pays its melt value (Appraisal), gathered into small batches.
+## Melted metal gives all its slag (Appraisal), gathered into small batches.
 
 signal melted(mass_kg: float)
 
 const GROUP := &"crucible"
-## Seconds between payouts; melting money is gathered and paid in small batches so the
+## Seconds between payouts; slag is gathered and paid in small batches so the
 ## floating "+$" text stays readable.
 const PAYOUT_INTERVAL := 0.5
 ## Frames a piece may be missing from the zone before its state is dropped. Rebuilding a
@@ -67,14 +67,11 @@ var _occupants: Dictionary[int, Occupant] = {}
 ## time its turn comes) and chunk indices, side by side. Worked from the end.
 var _work_ids := PackedInt64Array()
 var _work_chunks := PackedInt32Array()
-var _pending_value := 0.0
 var _payout_timer := 0.0
-## Everything melted here so far, and what it paid (after upgrades).
+## Everything melted here so far, and the slag it gave.
 var total_melted_kg := 0.0
-var total_earned := 0.0
-## Slag the crucible has made (units, one per metal voxel melted).
-var total_slag := 0
-var _pending_slag := 0
+var total_slag := 0.0
+var _pending_slag := 0.0
 ## Recent melting speed (kg/s), smoothed over a few seconds.
 var _melt_rate := 0.0
 var _melted_this_tick := 0.0
@@ -124,17 +121,13 @@ func _physics_process(delta: float) -> void:
 
 func _payout(delta: float) -> void:
 	_payout_timer += delta
-	if _payout_timer < PAYOUT_INTERVAL or (_pending_value <= 0.0 and _pending_slag <= 0):
+	if _payout_timer < PAYOUT_INTERVAL or _pending_slag <= 0.0:
 		return
 	_payout_timer = 0.0
 	var spot := global_position + Vector3(randf_range(-0.2, 0.2), surface_height + 0.25, randf_range(-0.2, 0.2))
-	if _pending_value > 0.0:
-		total_earned += Wallet.earn(_pending_value, spot)
-	if _pending_slag > 0:
-		total_slag += _pending_slag
-		Slag.add(_pending_slag, spot)
-	_pending_value = 0.0
-	_pending_slag = 0
+	total_slag += _pending_slag
+	Slag.add(_pending_slag, spot)
+	_pending_slag = 0.0
 
 
 ## Loose voxel bodies inside the melt zone.
@@ -208,8 +201,7 @@ func _heat_some_chunks() -> void:
 		VoxelStats.melted_kg += mass
 		total_melted_kg += mass
 		_melted_this_tick += mass
-		_pending_value += Appraisal.cells_value(body, result.melted)
-		_pending_slag += Appraisal.slag_units(body, result.melted)
+		_pending_slag += Appraisal.slag_from(body, result.melted)
 		melted.emit(mass)
 		if body.solid_count == 0:
 			VoxelStats.melted_pieces += 1
@@ -264,17 +256,15 @@ func _forget(id: int) -> void:
 ## Its totals, and what it has melted but not paid out yet.
 func save_state(_context: SaveContext) -> Dictionary:
 	return {
-		"melted_kg": total_melted_kg, "earned": total_earned, "slag": total_slag,
-		"pending_value": _pending_value, "pending_slag": _pending_slag,
+		"melted_kg": total_melted_kg, "slag_made": total_slag,
+		"slag_pending": _pending_slag,
 	}
 
 
 func load_state(state: Dictionary, _context: SaveContext) -> void:
 	total_melted_kg = state.get("melted_kg", 0.0)
-	total_earned = state.get("earned", 0.0)
-	total_slag = state.get("slag", 0)
-	_pending_value = state.get("pending_value", 0.0)
-	_pending_slag = state.get("pending_slag", 0)
+	total_slag = state.get("slag_made", 0.0)
+	_pending_slag = state.get("slag_pending", 0.0)
 
 
 ## What the crucible remembers about one piece in the tank.

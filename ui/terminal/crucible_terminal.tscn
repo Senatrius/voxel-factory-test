@@ -95,18 +95,6 @@ layout_mode = 2
 theme_type_variation = &"TerminalText"
 horizontal_alignment = 2
 
-[node name="EarnedTitle" type="Label" parent="Margin/Column/Readings" unique_id=1513115040]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"TerminalDim"
-text = "Earned from melting"
-
-[node name="Earned" type="Label" parent="Margin/Column/Readings" unique_id=1989991774]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TerminalText"
-horizontal_alignment = 2
-
 [node name="SlagTitle" type="Label" parent="Margin/Column/Readings" unique_id=1781203466]
 layout_mode = 2
 size_flags_horizontal = 3

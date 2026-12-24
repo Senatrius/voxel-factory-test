@@ -32,7 +32,7 @@ const MAX_HEAT_STEP := 0.1
 @export var power_falloff: Curve
 ## Heat per second given to a cold voxel at the center at full power (1 = melting point).
 ## A body's heat_resistance divides this.
-@export var heat_rate := 3.0
+@export var heat_rate := 4.5
 ## Radius of the heated region around the flame axis, and how quickly heat fades away from the
 ## axis, in voxels.
 @export var heat_radius_voxels := 2.0
@@ -62,8 +62,8 @@ var hint := ""
 # Values after upgrades; the exported ones are the base.
 var _heat_rate := 0.0
 var _range := 0.0
-var _radius := 0.0
-var _spread := 0.0
+## Share of the heat that salvage parts take (on top of the tip's part_heat).
+var _part_care := 1.0
 var _shape := SphereShape3D.new()
 var _tip_index := 0
 var _beam_mesh := ImmediateMesh.new()
@@ -238,7 +238,8 @@ func _physics_process(delta: float) -> void:
 	# Start the flame half a voxel inside the surface and follow the aim from there.
 	var entry := hit.position - normal * body.voxel_size * 0.5
 	var pt := VoxelProfile.begin()
-	var cells := body.apply_heat(entry, -global_basis.z, flame_depth, _heat_rate * power, delta, _radius, _spread)
+	var cells := body.apply_heat(entry, -global_basis.z, flame_depth, _heat_rate * power, delta,
+			heat_radius_voxels, heat_spread_voxels, _part_heat_for(body, get_tip().part_heat * _part_care))
 	VoxelProfile.end(&"torch.apply_heat", pt)
 	if not cells.is_empty():
 		pt = VoxelProfile.begin()
@@ -306,7 +307,7 @@ func _fire_strip(delta: float) -> void:
 		var pt := VoxelProfile.begin()
 		var cells := body.apply_heat(entry, direction, body.voxel_size * tip.depth_voxels,
 				_heat_rate * tip.heat_multiplier * beam_power, delta, tip.heat_radius_voxels,
-				tip.heat_spread_voxels, _part_heat_for(body, tip.part_heat))
+				tip.heat_spread_voxels, _part_heat_for(body, tip.part_heat * _part_care))
 		VoxelProfile.end(&"torch.apply_heat", pt)
 		if not melted_by.has(body):
 			melted_by[body] = [PackedInt32Array(), Vector3.ZERO, Vector3.ZERO, 0]
@@ -388,8 +389,7 @@ static func _default_falloff() -> Curve:
 func _apply_upgrades(_id: StringName) -> void:
 	_heat_rate = Upgrades.get_value(UpgradeId.TORCH_POWER, heat_rate)
 	_range = Upgrades.get_value(UpgradeId.TORCH_RANGE, max_range)
-	_radius = Upgrades.get_value(UpgradeId.FLAME_WIDTH, heat_radius_voxels)
-	_spread = heat_spread_voxels * _radius / heat_radius_voxels
+	_part_care = Upgrades.get_value(UpgradeId.PART_CARE, 1.0)
 
 
 ## Where the flame meets something: null when nothing is in range. Sees voxels, not collision

@@ -19,7 +19,7 @@ script = ExtResource("10_sect")
 title = "Print bed"
 description = "The plate everything is printed on, and the drives under it."
 boxes = Array[AABB]([AABB(22, 14, 0, 96, 40, 68)])
-cost = 4000
+cost = 150
 seconds = 12.0
 ragged = 14
 
@@ -28,7 +28,7 @@ script = ExtResource("10_sect")
 title = "Left frame"
 description = "Carries one end of the gantry."
 boxes = Array[AABB]([AABB(0, 40, 0, 22, 79, 68)])
-cost = 4500
+cost = 200
 seconds = 12.0
 ragged = 18
 
@@ -37,7 +37,7 @@ script = ExtResource("10_sect")
 title = "Right frame"
 description = "Carries the other end of the gantry. Not much of it is left."
 boxes = Array[AABB]([AABB(118, 12, 0, 22, 107, 68)])
-cost = 5500
+cost = 250
 seconds = 14.0
 ragged = 22
 
@@ -46,7 +46,7 @@ script = ExtResource("10_sect")
 title = "Gantry and print head"
 description = "Moves over the bed and lays the metal down."
 boxes = Array[AABB]([AABB(0, 116, 31, 140, 37, 26), AABB(57, 80, 31, 43, 73, 27)])
-cost = 6000
+cost = 400
 seconds = 14.0
 ragged = 0
 

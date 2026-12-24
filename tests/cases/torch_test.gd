@@ -1,6 +1,6 @@
 extends TestCase
 ## The real torch on a fixed steel block in front of the player: it cuts, throws slag beads,
-## and the beads pay out (money and slag) when they reach the player.
+## and the beads pay out when they reach the player.
 
 
 func run() -> void:
@@ -25,9 +25,10 @@ func run() -> void:
 		most_beads = maxi(most_beads, beads.get_count())
 	Input.action_release(InputActions.TORCH)
 	await frames(120)
-	note("melted %d voxels, up to %d beads in flight, earned %.2f" % [before - block.solid_count, most_beads, Wallet.money - money])
+	note("melted %d voxels, up to %d beads in flight" % [before - block.solid_count, most_beads])
 	check(block.solid_count < before, "the torch melts voxels")
 	check(most_beads > 0, "cutting throws slag beads")
-	check(beads.get_count() == 0 and Wallet.money > money, "beads reach the player and pay")
-	note("slag %d for %d voxels" % [Slag.amount - slag, before - block.solid_count])
-	check(Slag.amount - slag == before - block.solid_count, "one slag per steel voxel the torch melted")
+	check(beads.get_count() == 0 and Wallet.money == money, "beads reach the player, and pay no money")
+	note("slag %.2f for %d voxels" % [Slag.amount - slag, before - block.solid_count])
+	check(absf(Slag.amount - slag - (before - block.solid_count) * Appraisal.STEEL_YIELD * beads.recovery) < 0.01,
+			"half the slag of what the torch melted")

@@ -17,13 +17,18 @@ func run() -> void:
 	await load_level()
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	await voxel_rays()
-	Upgrades.set_level(UpgradeId.TORCH_POWER, 12)
-	Upgrades.set_level(UpgradeId.FLAME_WIDTH, 6)
+	# Stronger and wider than the game gets, so it cuts fast.
+	var heat_rate := player.torch.heat_rate
+	var radius := player.torch.heat_radius_voxels
+	player.torch.heat_rate = 70.0
+	player.torch.heat_radius_voxels = 4.0
+	Upgrades.changed.emit(UpgradeId.TORCH_POWER)
 	await cutting_stays_put(DRUM, false, 1.05, "an oil drum")
 	await cutting_stays_put(CHEMICAL, false, 0.6, "a chemical drum, the player against it")
 	await cutting_stays_put(CHEMICAL, true, 1.05, "a chemical drum on its side")
-	Upgrades.set_level(UpgradeId.TORCH_POWER, 0)
-	Upgrades.set_level(UpgradeId.FLAME_WIDTH, 0)
+	player.torch.heat_rate = heat_rate
+	player.torch.heat_radius_voxels = radius
+	Upgrades.changed.emit(UpgradeId.TORCH_POWER)
 	await standing_against_doesnt_push()
 
 

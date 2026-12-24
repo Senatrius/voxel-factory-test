@@ -15,7 +15,6 @@ protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("1_preset")
-value_per_kg = 0.6
 display_name = "Pylon"
 source = SubResource("Source")
 weathering = ExtResource("7_weather")

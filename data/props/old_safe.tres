@@ -20,7 +20,6 @@ trim_color = Color(0.8, 0.6, 0.15, 1)
 
 [resource]
 script = ExtResource("2_5guyk")
-value_per_kg = 1.2
 features = Array[ExtResource("1_jttdj")]([SubResource("Resource_ltrco")])
 display_name = "Old safe"
 source = SubResource("Resource_x5tue")

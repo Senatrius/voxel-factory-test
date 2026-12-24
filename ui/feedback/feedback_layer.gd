@@ -1,11 +1,11 @@
 class_name FeedbackLayer
 extends Node3D
-## World-space payoff feedback: floating money text where money is made, and the value of a
-## piece the moment it is cut loose. Listens to Wallet and to every VoxelBody in the tree.
+## World-space payoff feedback: floating money text where money is made, and the moment a
+## piece is cut loose, what its part sells for or how much slag is in it. Listens to Wallet and to every VoxelBody in the tree.
 
 @export var earned_color := Color(0.55, 1.0, 0.45)
 @export var part_color := Color(0.55, 0.9, 1.0)
-@export var value_color := Color(1.0, 0.85, 0.35)
+@export var slag_color := Color(1.0, 0.62, 0.25)
 @export var rise := 0.45
 @export var duration := 1.3
 
@@ -55,11 +55,11 @@ func _on_piece_detached(piece: VoxelBody) -> void:
 		show_text(center + Vector3.UP * 0.15, "%s  %s" % [Appraisal.label(piece), Wallet.format(part_value)],
 				part_color, 1.4)
 		return
-	var value := Wallet.sale_price(Appraisal.melt_value(piece))
-	if value < 0.01:
+	var slag := Appraisal.slag_in(piece)
+	if slag < 0.1:
 		return
-	var size := clampf(0.9 + log(1.0 + value) * 0.12, 0.9, 1.8)
-	show_text(center + Vector3.UP * 0.1, Wallet.format(value), value_color, size)
+	var size := clampf(0.9 + log(1.0 + slag) * 0.12, 0.9, 1.6)
+	show_text(center + Vector3.UP * 0.1, "%.1f slag" % slag, slag_color, size)
 
 
 func _on_earned(amount: float, world_position: Vector3) -> void:

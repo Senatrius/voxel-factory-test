@@ -94,7 +94,7 @@ func get_progress(index: int) -> float:
 
 ## Slag the current section still takes.
 func get_slag_left() -> int:
-	return get_section().cost - _price_of(_built) if not is_restored() else 0
+	return ceili(get_section().cost - _price_of(_built)) if not is_restored() else 0
 
 
 ## One line for the player: what it is doing or waiting for.
@@ -158,18 +158,18 @@ func _build(delta: float) -> bool:
 
 
 ## Slag that the first `count` voxels of the current section cost.
-func _price_of(count: int) -> int:
+func _price_of(count: int) -> float:
 	var total := (cells[current] as PackedInt32Array).size()
-	return ceili(float(get_section().cost) * count / total) if total > 0 else 0
+	return float(get_section().cost) * count / total if total > 0 else 0.0
 
 
 ## How many more voxels, up to `count`, there is slag for.
 func _affordable(count: int) -> int:
 	var paid := _price_of(_built)
-	if _price_of(_built + count) - paid <= Slag.amount:
+	if _price_of(_built + count) - paid <= Slag.amount + Slag.TOLERANCE:
 		return count
 	var total := (cells[current] as PackedInt32Array).size()
-	return clampi(floori(float(paid + Slag.amount) * total / get_section().cost) - _built, 0, count)
+	return clampi(floori((paid + Slag.amount) * total / get_section().cost) - _built, 0, count)
 
 
 func _finish_section() -> void:

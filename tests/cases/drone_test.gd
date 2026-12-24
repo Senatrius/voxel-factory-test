@@ -130,7 +130,6 @@ func _haul_run() -> void:
 	drone.locked_on.connect(func(b: VoxelBody) -> void: locked.append(b))
 	drone.delivered.connect(func(b: VoxelBody) -> void:
 		released_ok[0] = released_ok[0] and b.collision_layer & PhysicsLayers.WORLD != 0 and b.gravity_scale > 0.0)
-	var money := Wallet.money
 	var slag := Slag.amount
 	var carried_layers_off := true
 	var lowest_clearance := INF
@@ -164,10 +163,10 @@ func _haul_run() -> void:
 	check(released_ok[0], "and gets its collision and gravity back when let go")
 	check(lowest_clearance > 1.0, "carried pieces stay well clear of the ground and what is on it")
 	for frame in 20 * 60:
-		if Wallet.money > money and Slag.amount > slag:
+		if Slag.amount > slag:
 			break
 		await frames(1)
-	check(Wallet.money > money and Slag.amount > slag, "the crucible pays for them like for anything dropped in")
+	check(Slag.amount > slag, "the crucible gives slag for them like for anything dropped in")
 	fuel.queue_free()
 	await frames(5)
 

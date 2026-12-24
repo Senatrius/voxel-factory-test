@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_avo2i")
-value_multiplier = 1.5
+slag_yield = 0.03
 display_name = "Stainless steel"
 heat_resistance_multiplier = 1.2
 wear = ExtResource("w_wear")

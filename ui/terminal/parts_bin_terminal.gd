@@ -69,11 +69,11 @@ func _refresh() -> void:
 		for row in _rows.get_children():
 			var body := row.get_meta(&"item") as VoxelBody
 			if is_instance_valid(body):
-				(row.get_node("Price") as Label).text = Wallet.format(PartsBin.price_of(body))
+				_show_price(row, body)
 	_empty.visible = items.is_empty()
 	var total := bin.get_total() if bin != null else 0.0
 	_total.text = "%d %s   ·   %s" % [items.size(), "item" if items.size() == 1 else "items", Wallet.format(total)]
-	_sell_all.disabled = items.is_empty()
+	_sell_all.disabled = total <= 0.0
 
 
 func _make_row(body: VoxelBody) -> HBoxContainer:
@@ -89,7 +89,6 @@ func _make_row(body: VoxelBody) -> HBoxContainer:
 	var price := Label.new()
 	price.name = "Price"
 	price.theme_type_variation = &"TerminalText"
-	price.text = Wallet.format(PartsBin.price_of(body))
 	row.add_child(price)
 	var sell := Button.new()
 	sell.name = "Sell"
@@ -99,4 +98,11 @@ func _make_row(body: VoxelBody) -> HBoxContainer:
 	sell.custom_minimum_size = Vector2(90, 36)
 	sell.pressed.connect(func() -> void: if bin != null: bin.sell(body))
 	row.add_child(sell)
+	_show_price(row, body)
 	return row
+
+
+func _show_price(row: Control, body: VoxelBody) -> void:
+	var amount := PartsBin.price_of(body)
+	(row.get_node("Price") as Label).text = Wallet.format(amount) if amount > 0.0 else "scrap: melt it"
+	(row.get_node("Sell") as Button).disabled = amount <= 0.0

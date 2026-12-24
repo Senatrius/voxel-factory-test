@@ -4,7 +4,7 @@ extends RefCounted
 ## with Upgrades.get_value(). Add a constant here when a new upgrade needs code.
 
 const TORCH_POWER := &"torch_power"
-const FLAME_WIDTH := &"flame_width"
+const PART_CARE := &"part_care"
 const TORCH_RANGE := &"torch_range"
 const CARRY_STRENGTH := &"carry_strength"
 const SLAG_RECOVERY := &"slag_recovery"

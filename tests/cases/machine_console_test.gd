@@ -85,9 +85,9 @@ func selling() -> void:
 	money = Wallet.money
 	await click_on_screen(player, bin_screen, terminal.get_sell_all_button())
 	await frames(2)
-	check(bin.get_items().is_empty() and not is_instance_valid(crate) and not is_instance_valid(toolbox)
-			and is_equal_approx(Wallet.money, money + expected), "SELL ALL empties the bin for the total")
-	check(terminal.get_sell_all_button().disabled, "with the bin empty there is nothing to sell")
+	check(bin.get_items() == [crate] and not is_instance_valid(toolbox)
+			and is_equal_approx(Wallet.money, money + expected), "SELL ALL sells what the bin buys; plain scrap stays")
+	check(terminal.get_sell_all_button().disabled, "with only scrap in it there is nothing to sell")
 
 
 func melting() -> void:
@@ -100,9 +100,9 @@ func melting() -> void:
 	await frames(30)
 	check(crucible.get_piece_count() == 1 and crucible.get_load_kg() > 1.0, "the crucible counts what is in the pool")
 	await frames(240)
-	note("melted %.1f kg at %.2f kg/s, paid %s" % [crucible.total_melted_kg - melted_before,
-			crucible.get_melt_rate(), Wallet.format(crucible.total_earned)])
-	check(crucible.total_melted_kg > melted_before and crucible.get_melt_rate() > 0.0 and crucible.total_earned > 0.0,
+	note("melted %.1f kg at %.2f kg/s, gave %s slag" % [crucible.total_melted_kg - melted_before,
+			crucible.get_melt_rate(), Slag.format_amount(crucible.total_slag)])
+	check(crucible.total_melted_kg > melted_before and crucible.get_melt_rate() > 0.0 and crucible.total_slag > 0.0,
 			"and how much it has melted and paid")
 
 	Upgrades.set_level(UpgradeId.CRUCIBLE_HEAT, 0)

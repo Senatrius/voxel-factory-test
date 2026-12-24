@@ -9,20 +9,19 @@ script = ExtResource("1_def")
 id = &"torch_power"
 display_name = "Torch power"
 description = "Hotter flame. Cuts faster."
-base_cost = 6.0
-cost_growth = 1.65
-per_level = 1.3
-max_level = 12
-
-[sub_resource type="Resource" id="flame_width"]
-script = ExtResource("1_def")
-id = &"flame_width"
-display_name = "Flame width"
-description = "Wider flame. Cuts a wider gap and throws more slag."
 base_cost = 15.0
-cost_growth = 1.9
-mode = 1
-per_level = 0.35
+cost_growth = 1.5
+per_level = 1.12
+max_level = 6
+
+[sub_resource type="Resource" id="part_care"]
+script = ExtResource("1_def")
+id = &"part_care"
+display_name = "Steady flame"
+description = "Parts take less heat, so they sell for more."
+base_cost = 20.0
+cost_growth = 1.6
+per_level = 0.9
 max_level = 5
 
 [sub_resource type="Resource" id="torch_range"]
@@ -31,44 +30,51 @@ id = &"torch_range"
 display_name = "Nozzle reach"
 description = "Full power from further away."
 base_cost = 20.0
-cost_growth = 1.8
-per_level = 1.2
-max_level = 6
+cost_growth = 1.6
+per_level = 1.08
+max_level = 4
 
 [sub_resource type="Resource" id="carry_strength"]
 script = ExtResource("1_def")
 id = &"carry_strength"
 display_name = "Carry strength"
 description = "Lift and drag heavier pieces."
-base_cost = 12.0
-cost_growth = 1.7
-per_level = 1.5
+base_cost = 15.0
+cost_growth = 1.5
+per_level = 1.2
+max_level = 6
 
 [sub_resource type="Resource" id="slag_recovery"]
 script = ExtResource("1_def")
 id = &"slag_recovery"
 display_name = "Slag recovery"
-description = "Slag beads from cutting are worth more."
-per_level = 1.35
-max_level = 12
+description = "Less of the slag from cutting burns off."
+base_cost = 10.0
+cost_growth = 1.5
+mode = 1
+per_level = 0.1
+max_level = 5
+is_share = true
 
 [sub_resource type="Resource" id="crucible_heat"]
 script = ExtResource("1_def")
 id = &"crucible_heat"
 display_name = "Crucible heat"
 description = "The crucible melts scrap faster."
-base_cost = 25.0
-cost_growth = 1.7
-per_level = 1.35
-max_level = 8
+base_cost = 20.0
+cost_growth = 1.5
+per_level = 1.15
+max_level = 5
 
 [sub_resource type="Resource" id="scrap_price"]
 script = ExtResource("1_def")
 id = &"scrap_price"
-display_name = "Scrap buyer"
-description = "Better contracts. Everything pays more."
-base_cost = 60.0
-cost_growth = 2.1
+display_name = "Parts dealer"
+description = "Parts and finds sell for more."
+base_cost = 40.0
+cost_growth = 1.7
+per_level = 1.06
+max_level = 5
 
 [sub_resource type="Resource" id="gas_mix"]
 script = ExtResource("3_boost")
@@ -86,5 +92,5 @@ label = "Large gas tank: torch reach x1.5"
 
 [resource]
 script = ExtResource("2_catalog")
-upgrades = Array[ExtResource("1_def")]([SubResource("torch_power"), SubResource("flame_width"), SubResource("torch_range"), SubResource("carry_strength"), SubResource("slag_recovery"), SubResource("crucible_heat"), SubResource("scrap_price")])
+upgrades = Array[ExtResource("1_def")]([SubResource("torch_power"), SubResource("part_care"), SubResource("torch_range"), SubResource("carry_strength"), SubResource("slag_recovery"), SubResource("crucible_heat"), SubResource("scrap_price")])
 boosts = Array[ExtResource("3_boost")]([SubResource("gas_mix"), SubResource("large_gas_tank")])

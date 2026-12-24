@@ -19,6 +19,8 @@ enum Mode {
 @export var mode := Mode.MULTIPLY
 @export var per_level := 1.25
 @export var max_level := 10
+## The value is a share (0.5 = half): steps are shown as percent.
+@export var is_share := false
 
 
 func cost_for_level(level: int) -> float:
@@ -33,6 +35,8 @@ func apply(base: float, level: int) -> float:
 
 ## Short text for the effect of the next level, e.g. "+30%" or "+0.3".
 func describe_step() -> String:
+	if mode == Mode.ADD and not is_share:
+		return "%+.2f" % per_level
 	if mode == Mode.ADD:
-		return "+%s" % String.num(per_level, 2)
-	return "+%d%%" % roundi((per_level - 1.0) * 100.0)
+		return "%+d%%" % roundi(per_level * 100.0)
+	return "%+d%%" % roundi((per_level - 1.0) * 100.0)

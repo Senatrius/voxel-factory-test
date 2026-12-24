@@ -86,20 +86,22 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
 ## How it fits together
 
 - **Layers.** `voxel/` knows nothing about the game. The game extends its resources:
-  `ScrapPreset extends VoxelBodyPreset` (adds price per kg and contents),
-  `ScrapMaterial extends VoxelMaterial` (adds a value multiplier), `ScrapPart extends VoxelPart`
+  `ScrapPreset extends VoxelBodyPreset` (adds features),
+  `ScrapMaterial extends VoxelMaterial` (adds a slag yield), `ScrapPart extends VoxelPart`
   (adds a price and the damage rule). Bodies keep a reference to their preset, shared by every
   piece cut from them, so game code can always find out what a piece came from.
-- **Prices** are worked out in one place, `game/scrap/appraisal.gd`: melt value by material,
-  part conditions, the "cut free" rule, what the parts bin pays, labels. Everything that pays
-  calls `Wallet.earn(base_price)`, which applies the Scrap buyer upgrade; to show a price, use
+- **Prices** are worked out in one place, `game/scrap/appraisal.gd`: slag by material,
+  part conditions, the "cut free" rule, what the parts bin pays, labels. Metal gives slag, parts
+  and finds give money; melting pays none. Everything that pays calls
+  `Wallet.earn(base_price)`, which applies the Parts dealer upgrade; to show a price, use
   `Wallet.sale_price(base_price)`.
-- **Slag** (autoload `Slag`) is the build material: whole units, one per metal voxel melted
-  (`Appraisal.slag_units`: any material with a melt value; plastic, glass, rubber, wood and the
-  like give none). The torch's beads carry it to the player; the crucible adds it with each
-  payout. For now melting pays money too; that stops once slag can be spent on something.
+- **Slag** (autoload `Slag`) is the build material: a fraction per metal voxel
+  melted (`ScrapMaterial.slag_yield`, 0.02 for steel to 0.05 for copper, given for a 2 cm voxel
+  and scaled by volume; plastic, glass, rubber, wood and the like give none). The crucible gives
+  all of it, the torch's beads half (`SlagBeads.recovery`, raised by Slag recovery). Prices are
+  whole units (`Slag.format`), the stock is a float (`Slag.format_amount`).
   `Slag.add(units)`, `spend(units)`, `collected`/`changed` signals. The HUD's `SlagCounter`
-  ticks up through every unit (any amount in about half a second), stays for the HUD counter
+  runs up to it (any amount in about half a second), stays for the HUD counter
   time and fades.
 - **Fabricator** (`world/fabricator/`, attached to `data/props/fabricator.tres`): a
   PowerDevice on the machine's body (the yard feeds its console from the crucible console, and
@@ -181,13 +183,15 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
 - **The parts bin** keeps loose things dropped in (it polls its zone each physics frame, so a
   body whose collision is rebuilt while cut in the bin isn't lost) and sells them on request:
   `sell(body)`, `sell_all()`, `contents_changed`. The crucible keeps running totals for its
-  screen (`total_melted_kg`, `total_earned`, `total_slag`, `get_melt_rate()`,
+  screen (`total_melted_kg`, `total_slag`, `get_melt_rate()`,
   `get_piece_count()`).
 - **Upgrades** are data (`data/upgrades.tres`). Code reads an effect with
   `Upgrades.get_value(UpgradeId.SOMETHING, base)` and listens to `Upgrades.changed`.
+  Bought levels are small steps (each upgrade about doubles in all); the big jumps are boosts
+  from blueprints. economy_test keeps every upgrade within x3.
 - **Signals between systems.** The torch only cuts and emits `melted(body, cells, point, normal)`;
-  `SlagBeads` turns that into money and slag. Bodies emit `piece_detached`; the feedback layer shows the
-  piece's value. Systems in the gameplay layer find the player through `Player.GROUP`.
+  `SlagBeads` turns that into slag. Bodies emit `piece_detached`; the feedback layer shows the
+  part's price or the slag in the piece. Systems in the gameplay layer find the player through `Player.GROUP`.
 - **Spawning.** `VoxelBodyPreset.spawn(parent, placement)` creates and places a body; a
   `ScrapPreset` then applies its `features` in order. `VoxelSpawner` (a scene marker),
   `JunkField` and contents tables all go through it.

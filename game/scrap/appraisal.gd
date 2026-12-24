@@ -1,73 +1,47 @@
 class_name Appraisal
 extends RefCounted
-## What scrap is worth. The one place prices are worked out, for the crucible, the torch's slag,
-## the parts bin, the HUD and the floating value text.
+## What scrap is worth. The one place it is worked out, for the crucible, the torch's beads, the
+## parts bin, the HUD and the floating text.
 ##
-## All prices here are base prices; Wallet.earn() and Wallet.sale_price() add upgrades.
-## - Melt value: per voxel, the body's value per kg (ScrapPreset) times its material's
-##   multiplier (ScrapMaterial).
-## - Parts (ScrapPart) are worth their price_at(integrity), but only once cut free: part voxels
-##   must make up at least SALVAGED_SHARE of the body. A whole AC unit is not a compressor.
-## - The parts bin pays for freed parts, plus BIN_SCRAP_RATE of the melt value of everything.
+## Two things come out of scrap, and they don't mix:
+## - Metal melts into slag, which builds things. Each voxel gives its material's slag_yield
+##   (ScrapMaterial), plain steel STEEL_YIELD.
+## - Parts (ScrapPart) sell for money in the parts bin, at their price_at(integrity), but only
+##   once cut free: part voxels must make up at least SALVAGED_SHARE of the body. A whole AC unit
+##   is not a compressor. Prices here are base prices; Wallet.earn() and sale_price() add upgrades.
 
 ## Part voxels must be at least this share of a body for its parts to sell as parts.
 const SALVAGED_SHARE := 0.5
-## The parts bin pays this fraction of melt value, so plain scrap belongs in the crucible.
-const BIN_SCRAP_RATE := 0.3
 ## Pieces holding less than this much of a part don't list it.
 const MIN_LISTED_INTEGRITY := 0.05
-## Value per kg for bodies not spawned from a ScrapPreset.
-const DEFAULT_VALUE_PER_KG := 1.0
+## Slag from one 2 cm voxel of a body's own metal (voxels without a ScrapMaterial).
+const STEEL_YIELD := 0.02
+## The voxel size (m) that yields are given for.
+const YIELD_VOXEL_SIZE := 0.02
 
 
-static func value_per_kg(body: VoxelBody) -> float:
-	var scrap := body.preset as ScrapPreset
-	return scrap.value_per_kg if scrap != null else DEFAULT_VALUE_PER_KG
-
-
-## Melt value of one voxel of the given material slot (0 = the body's default material).
-static func voxel_value(body: VoxelBody, material_slot := 0) -> float:
-	return body.get_voxel_mass() * value_per_kg(body) * _material_multipliers(body)[material_slot]
-
-
-## Melt value of the whole body.
-static func melt_value(body: VoxelBody) -> float:
-	var base := body.get_voxel_mass() * value_per_kg(body)
-	var multipliers := _material_multipliers(body)
+## Slag in the whole body.
+static func slag_in(body: VoxelBody) -> float:
+	var yields := _slag_yields(body)
+	if body.tags == null:
+		return body.solid_count * yields[0]
 	var total := 0.0
-	for slot in multipliers.size():
-		total += body.get_material_count(slot) * multipliers[slot]
-	return total * base
+	for slot in yields.size():
+		total += body.get_material_count(slot) * yields[slot]
+	return total
 
 
-## Melt value of the given cells of the body's grid. Works on cells already removed (melted or
-## cut), since their materials stay recorded.
-static func cells_value(body: VoxelBody, cells: PackedInt32Array) -> float:
-	var base := body.get_voxel_mass() * value_per_kg(body)
+## Slag the given cells of the body's grid give. Works on cells already removed (melted or cut),
+## since their materials stay recorded.
+static func slag_from(body: VoxelBody, cells: PackedInt32Array) -> float:
+	var yields := _slag_yields(body)
 	if not body.grid.has_tags():
-		return cells.size() * base
-	var multipliers := _material_multipliers(body)
+		return cells.size() * yields[0]
 	var materials := body.grid.materials
 	var total := 0.0
 	for idx in cells:
-		total += multipliers[materials[idx]]
-	return total * base
-
-
-## Slag the cells give when melted: one unit per metal voxel (a material worth something
-## melted). Plastic, glass, rubber, paper give none.
-static func slag_units(body: VoxelBody, cells: PackedInt32Array) -> int:
-	if value_per_kg(body) <= 0.0:
-		return 0
-	if not body.grid.has_tags():
-		return cells.size()
-	var multipliers := _material_multipliers(body)
-	var materials := body.grid.materials
-	var units := 0
-	for idx in cells:
-		if multipliers[materials[idx]] > 0.0:
-			units += 1
-	return units
+		total += yields[materials[idx]]
+	return total
 
 
 ## Part slots of the body that are salvage (ScrapPart): what careful tools leave intact.
@@ -106,7 +80,8 @@ static func is_salvaged(body: VoxelBody) -> bool:
 	return part_voxels > 0 and part_voxels >= body.solid_count * SALVAGED_SHARE
 
 
-## What the body's parts fetch in the parts bin (0 until they are cut free).
+## What the parts bin pays for the body: its parts, once they are cut free. The rest is metal for
+## the crucible.
 static func salvage_value(body: VoxelBody) -> float:
 	if not is_salvaged(body):
 		return 0.0
@@ -114,11 +89,6 @@ static func salvage_value(body: VoxelBody) -> float:
 	for condition in parts(body):
 		total += condition.price()
 	return total
-
-
-## What the parts bin pays for the body.
-static func bin_value(body: VoxelBody) -> float:
-	return salvage_value(body) + melt_value(body) * BIN_SCRAP_RATE
 
 
 ## The most valuable freed part in the body, or null.
@@ -138,14 +108,15 @@ static func label(body: VoxelBody) -> String:
 	return best.describe() if best != null else body.get_display_name()
 
 
-## Value multiplier per material slot of the body (slot 0, the default material, is 1).
-static func _material_multipliers(body: VoxelBody) -> PackedFloat32Array:
-	var out := PackedFloat32Array([1.0])
+## Slag per voxel for each material slot of the body (slot 0: its own metal).
+static func _slag_yields(body: VoxelBody) -> PackedFloat32Array:
+	var share := pow(body.voxel_size / YIELD_VOXEL_SIZE, 3.0)
+	var out := PackedFloat32Array([STEEL_YIELD * share])
 	if body.tags == null:
 		return out
 	for slot in range(1, body.tags.materials.size()):
 		var material := body.tags.materials[slot] as ScrapMaterial
-		out.append(material.value_multiplier if material != null else 1.0)
+		out.append((material.slag_yield if material != null else STEEL_YIELD) * share)
 	return out
 
 

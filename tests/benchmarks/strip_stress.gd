@@ -44,7 +44,7 @@ func _ready() -> void:
 	add_child(level)
 	for i in 10:
 		await get_tree().physics_frame
-	for id: StringName in [UpgradeId.TORCH_POWER, UpgradeId.FLAME_WIDTH, UpgradeId.TORCH_RANGE]:
+	for id: StringName in [UpgradeId.TORCH_POWER, UpgradeId.TORCH_RANGE]:
 		Upgrades.set_level(id, Upgrades.get_def(id).max_level)
 	Unlocks.grant(UnlockId.WIDE_NOZZLE)
 	var player := get_tree().get_first_node_in_group(Player.GROUP) as Player

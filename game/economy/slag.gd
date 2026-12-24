@@ -1,19 +1,24 @@
 extends Node
-## Autoload "Slag": slag collected from melting, one unit per metal voxel melted (torch beads
-## reaching the player, the crucible). The build material for blueprints and repairs later.
-## Whole units, so the HUD counter can tick through every one (SlagCounter).
+## Autoload "Slag": slag collected from melting metal (torch beads reaching the player, the
+## crucible). What everything is built and repaired with. A voxel gives a few hundredths
+## (Appraisal), so the stock is a fraction; prices are whole units.
 
 ## units: slag added. world_position: where it came from, or Vector3.INF.
-signal collected(units: int, world_position: Vector3)
-signal spent(units: int)
-signal changed(amount: int)
+signal collected(units: float, world_position: Vector3)
+signal spent(units: float)
+signal changed(amount: float)
 
-var amount := 0
-var total_collected := 0
+## Adding up thousands of small fractions drifts by less than this.
+const TOLERANCE := 0.001
+## Saves from when a voxel gave a whole unit have whole numbers: what those are worth now.
+const OLD_UNIT := 0.02
+
+var amount := 0.0
+var total_collected := 0.0
 
 
-func add(units: int, world_position := Vector3.INF) -> void:
-	if units <= 0:
+func add(units: float, world_position := Vector3.INF) -> void:
+	if units <= 0.0:
 		return
 	amount += units
 	total_collected += units
@@ -21,20 +26,20 @@ func add(units: int, world_position := Vector3.INF) -> void:
 	changed.emit(amount)
 
 
-func can_afford(units: int) -> bool:
-	return amount >= units
+func can_afford(units: float) -> bool:
+	return amount + TOLERANCE >= units
 
 
-func spend(units: int) -> bool:
-	if units < 0 or not can_afford(units):
+func spend(units: float) -> bool:
+	if units < 0.0 or not can_afford(units):
 		return false
-	amount -= units
+	amount = maxf(amount - units, 0.0)
 	spent.emit(units)
 	changed.emit(amount)
 	return true
 
 
-## Slag as text, thousands spaced: "12 480".
+## A price as text, thousands spaced: "12 480".
 static func format(units: int) -> String:
 	var digits := str(absi(units))
 	var out := ""
@@ -44,12 +49,27 @@ static func format(units: int) -> String:
 	return ("-" if units < 0 else "") + digits + out
 
 
+## An amount as text: "3.14", "214.6", "1 280". Rounded down, so it never shows more than there is.
+static func format_amount(units: float) -> String:
+	units += TOLERANCE
+	if units >= 1000.0:
+		return format(floori(units))
+	if units >= 100.0:
+		return "%.1f" % (floorf(units * 10.0) / 10.0)
+	return "%.2f" % (floorf(units * 100.0) / 100.0)
+
+
 func save_state() -> Dictionary:
 	return {"amount": amount, "total_collected": total_collected}
 
 
 ## An empty state is a new game.
 func load_state(state: Dictionary) -> void:
-	amount = state.get("amount", 0)
-	total_collected = state.get("total_collected", 0)
+	amount = _read(state, "amount")
+	total_collected = _read(state, "total_collected")
 	changed.emit(amount)
+
+
+static func _read(state: Dictionary, key: String) -> float:
+	var value: Variant = state.get(key, 0.0)
+	return value * OLD_UNIT if value is int else float(value)

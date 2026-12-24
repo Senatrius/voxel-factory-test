@@ -39,7 +39,7 @@ func run() -> void:
 		check(found[0][1] > 0.95, "compressor nearly intact")
 		var piece: VoxelBody = found[0][0]
 		check(Appraisal.is_salvaged(piece), "freed compressor counts as salvaged")
-		note("compressor piece: %d voxels, bin pays %.2f" % [piece.solid_count, Appraisal.bin_value(piece)])
+		note("compressor piece: %d voxels, bin pays %.2f" % [piece.solid_count, Appraisal.salvage_value(piece)])
 	var fan := holders(fan_motor, tags)
 	check(fan.size() == 1 and fan[0][0] != ac, "fan motor came out with its fan")
 
@@ -94,7 +94,7 @@ func run() -> void:
 	var bin := level.get_node("PartsBin") as PartsBin
 	if found.size() == 1:
 		var piece: VoxelBody = found[0][0]
-		var expected := Wallet.sale_price(Appraisal.bin_value(piece))
+		var expected := Wallet.sale_price(Appraisal.salvage_value(piece))
 		var money := Wallet.money
 		piece.global_position = bin.global_position + Vector3(-0.1, 0.9, -0.1)
 		piece.linear_velocity = Vector3.ZERO

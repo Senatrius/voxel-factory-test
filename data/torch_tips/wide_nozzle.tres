@@ -11,4 +11,4 @@ depth_voxels = 0.5
 heat_radius_voxels = 1.5
 heat_spread_voxels = 1.0
 heat_multiplier = 0.5
-part_heat = 0.3
+part_heat = 0.2

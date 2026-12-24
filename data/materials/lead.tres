@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_mat")
-value_multiplier = 1.6
+slag_yield = 0.03
 display_name = "Lead"
 heat_resistance_multiplier = 0.5
 wear = ExtResource("w_wear")

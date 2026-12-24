@@ -109,7 +109,7 @@ func _restart_screen() -> void:
 func _refresh() -> void:
 	if not is_node_ready():
 		return
-	_slag.text = "SLAG %s" % Slag.format(Slag.amount)
+	_slag.text = "SLAG %s" % Slag.format_amount(Slag.amount)
 	if fabricator != null and not fabricator.is_operational():
 		_refresh_repairs(fabricator.get_restoration())
 		return
@@ -186,7 +186,7 @@ func _show_details(blueprint: Blueprint) -> void:
 	_name.text = blueprint.display_name
 	_description.text = blueprint.description
 	var cost := blueprint.get_slag_cost()
-	var short := maxi(0, cost - Slag.amount)
+	var short := maxi(0, ceili(cost - Slag.amount - Slag.TOLERANCE))
 	_cost.text = "Cost  %s slag  (1 per voxel)" % Slag.format(cost)
 	if short > 0 and blueprint.is_available():
 		_cost.text += "   ·   %s short" % Slag.format(short)

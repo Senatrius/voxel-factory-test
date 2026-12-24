@@ -162,7 +162,7 @@ func _describe_target() -> String:
 	if body.indestructible:
 		return body.get_display_name()
 	if body.freeze:
-		return "%s  ·  %s of scrap  ·  fixed in place" % [body.get_display_name(), _worth(body)]
+		return "%s  ·  %s  ·  fixed in place" % [body.get_display_name(), _worth(body)]
 	var danger := "  ·  explosive!" if Hazard.find_on(body) != null else ""
 	var action := "[hold RMB]"
 	if not grab.can_drag(body):
@@ -174,7 +174,7 @@ func _describe_target() -> String:
 
 
 func _worth(body: VoxelBody) -> String:
-	return Wallet.format(Wallet.sale_price(Appraisal.melt_value(body)))
+	return "%s slag" % Slag.format_amount(Appraisal.slag_in(body))
 
 
 ## Second line listing the parts inside: their names while still inside, their condition and

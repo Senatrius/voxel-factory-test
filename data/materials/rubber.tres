@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_820ei")
-value_multiplier = 0.0
+slag_yield = 0.0
 display_name = "Rubber"
 heat_resistance_multiplier = 0.4
 wear = ExtResource("w_wear")
