@@ -40,7 +40,7 @@
 [ext_resource type="Resource" uid="uid://bikxy8cs8kkkr" path="res://data/props/vending_machine.tres" id="56_vending"]
 [ext_resource type="Script" uid="uid://bnwbw3x4gboyr" path="res://world/environment/day_night_cycle.gd" id="dn_cycle"]
 [ext_resource type="Resource" uid="uid://dg87e81ahn7vt" path="res://data/props/fabricator_console.tres" id="fab_console"]
-[ext_resource type="Resource" uid="uid://b4vgtiyovvspv" path="res://data/props/fabricator_table.tres" id="fab_table"]
+[ext_resource type="Resource" uid="uid://bf4br1cat0r1m" path="res://data/props/fabricator.tres" id="fab_table"]
 [ext_resource type="Resource" uid="uid://pshrhxhpti4v" path="res://data/props/kit/catwalk_corner.tres" id="kit_catwalk_corner"]
 [ext_resource type="Resource" uid="uid://c2jj5jt1280t4" path="res://data/props/kit/catwalk_cross.tres" id="kit_catwalk_cross"]
 [ext_resource type="Resource" uid="uid://bda2ulahcnusu" path="res://data/props/kit/catwalk_end.tres" id="kit_catwalk_end"]
@@ -126,14 +126,14 @@ point_count = 5
 
 [sub_resource type="Curve3D" id="Curve3D_fabricator_feed"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 3.09, 0.13, 1.29, 0, 0, 0, 0, 0, 0, 3.09, -0.1, 1.29, 0, 0, 0, 0, 0, 0, 3.09, -0.1, -2.3, 0, 0, 0, 0, 0, 0, 8.4, -0.1, -2.3, 0, 0, 0, 0, 0, 0, 8.4, -0.1, -1.6, 0, 0, 0, 0, 0, 0, 8.4, 0.09, -1.6),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 3.09, 0.13, 1.29, 0, 0, 0, 0, 0, 0, 3.09, -0.1, 1.29, 0, 0, 0, 0, 0, 0, 3.09, -0.1, -3.27, 0, 0, 0, 0, 0, 0, 9.16, -0.1, -3.27, 0, 0, 0, 0, 0, 0, 9.16, 0.12, -3.27),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
-point_count = 6
+point_count = 5
 
 [sub_resource type="Curve3D" id="Curve3D_fabricator_console_feed"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 8.4, 0.09, -0.4, 0, 0, 0, 0, 0, 0, 8.4, -0.1, -0.4, 0, 0, 0, 0, 0, 0, 8.4, -0.1, 0.31, 0, 0, 0, 0, 0, 0, 8.23, -0.1, 0.31, 0, 0, 0, 0, 0, 0, 8.23, 0.13, 0.31),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 9.36, 0.14, -1.93, 0, 0, 0, 0, 0, 0, 9.36, -0.1, -1.93, 0, 0, 0, 0, 0, 0, 9.36, -0.1, -1.84, 0, 0, 0, 0, 0, 0, 9.6, -0.1, -1.84, 0, 0, 0, 0, 0, 0, 9.6, 0.12, -1.84),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -356,24 +356,24 @@ curve = SubResource("Curve3D_crucible_console_feed")
 script = ExtResource("21_8uvjw")
 preset = ExtResource("46_armoured")
 
-[node name="FabricatorTable" type="Marker3D" parent="Terminals" unique_id=1659036413]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.4, 0, -1)
+[node name="Fabricator" type="Marker3D" parent="Terminals" unique_id=1659036413]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.6, 0, -0.4)
 script = ExtResource("2_spawner")
 preset = ExtResource("fab_table")
 anchored = true
 
-[node name="FabricatorConsole" type="Marker3D" parent="Terminals" unique_id=1239718840]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.22, 0, 0.05)
+[node name="FabricatorTerminal" type="Marker3D" parent="Terminals" unique_id=1239718840]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.3, 0, -2.6)
 script = ExtResource("2_spawner")
 preset = ExtResource("fab_console")
 anchored = true
 
-[node name="CableCrucibleConsoleFabricator" type="Path3D" parent="Terminals" unique_id=1525877716]
+[node name="CableCrucibleFabricator" type="Path3D" parent="Terminals" unique_id=1525877716]
 curve = SubResource("Curve3D_fabricator_feed")
 script = ExtResource("21_8uvjw")
 preset = ExtResource("46_armoured")
 
-[node name="CableFabricatorConsole" type="Path3D" parent="Terminals" unique_id=1048311306]
+[node name="CableTerminalFabricator" type="Path3D" parent="Terminals" unique_id=1048311306]
 curve = SubResource("Curve3D_fabricator_console_feed")
 script = ExtResource("21_8uvjw")
 preset = ExtResource("46_armoured")

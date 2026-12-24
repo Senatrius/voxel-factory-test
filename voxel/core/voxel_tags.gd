@@ -28,15 +28,28 @@ static func tag(grid: VoxelGrid, source: VoxelSource) -> VoxelTags:
 	mats.resize(source_cells.size())
 	var parts := PackedByteArray()
 	parts.resize(source_cells.size())
-	for i in source_cells.size():
-		var c := source_cells[i]
-		if c == VoxelGrid.EMPTY:
+	# Slot per palette index, and whole empty rows skipped: big machines are mostly air.
+	var material_of := PackedByteArray()
+	material_of.resize(256)
+	for index in material_slot:
+		material_of[index] = material_slot[index]
+	var part_of := PackedByteArray()
+	part_of.resize(256)
+	for index in part_slot:
+		part_of[index] = part_slot[index]
+	var width := grid.size.x
+	for row in range(0, source_cells.size(), width):
+		if source_cells.slice(row, row + width).count(VoxelGrid.EMPTY) == width:
 			continue
-		mats[i] = material_slot.get(c, 0)
-		var p: int = part_slot.get(c, 0)
-		parts[i] = p
-		if p != 0:
-			tags.part_original[p] += 1
+		for i in range(row, row + width):
+			var c := source_cells[i]
+			if c == VoxelGrid.EMPTY:
+				continue
+			mats[i] = material_of[c]
+			var p := part_of[c]
+			parts[i] = p
+			if p != 0:
+				tags.part_original[p] += 1
 	grid.materials = mats
 	grid.parts = parts
 	return tags

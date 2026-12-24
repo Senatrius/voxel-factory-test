@@ -65,6 +65,10 @@ func count_solid() -> int:
 ## Builds a grid from an imported VoxelModelData (sparse XYZI list).
 static func from_model_data(data: VoxelModelData) -> VoxelGrid:
 	var grid := VoxelGrid.new(data.size)
-	for i in data.get_voxel_count():
-		grid.set_cell(data.get_voxel_position(i), data.get_palette_index(i))
+	# Four bytes per voxel: x, y, z, palette index.
+	var voxels := data.voxels
+	var out := grid.cells
+	for i in range(0, voxels.size(), 4):
+		out[voxels[i] + voxels[i + 1] * grid.stride_y + voxels[i + 2] * grid.stride_z] = voxels[i + 3]
+	grid.cells = out
 	return grid

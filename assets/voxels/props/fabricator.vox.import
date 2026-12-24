@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bnjbb7rxfo7se"
+path="res://.godot/imported/fabricator.vox-0462baf7f88101864643e66f5891418a.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/fabricator.vox"
+dest_files=["res://.godot/imported/fabricator.vox-0462baf7f88101864643e66f5891418a.res"]
+
+[params]
+

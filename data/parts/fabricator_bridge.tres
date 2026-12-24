@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://d221r6fyehk21"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_part.gd" id="1_m3h2p"]
+
+[resource]
+script = ExtResource("1_m3h2p")
+display_name = "Fabricator bridge"

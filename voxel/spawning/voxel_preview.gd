@@ -39,19 +39,8 @@ static func get_worn(preset: VoxelBodyPreset, variant: int) -> VoxelWeathering.R
 
 ## The mesh of a grid with its material, or null if it is empty.
 static func build(grid: VoxelGrid, palette: PackedColorArray) -> ArrayMesh:
-	const STEP := 16
-	var parts: Array[Array] = []
-	for z in range(0, grid.size.z, STEP):
-		for y in range(0, grid.size.y, STEP):
-			for x in range(0, grid.size.x, STEP):
-				var origin := Vector3i(x, y, z)
-				var arrays := VoxelChunkMesher.build(grid, origin, (grid.size - origin).min(Vector3i.ONE * STEP))
-				if not arrays.is_empty():
-					parts.append(arrays)
-	var joined := VoxelChunkMesher.join(parts)
-	if joined.is_empty():
+	var mesh := VoxelChunkMesher.build_mesh(grid)
+	if mesh == null:
 		return null
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined, [], {}, VoxelChunkMesher.FORMAT)
 	mesh.surface_set_material(0, VoxelColors.build(grid, palette).material_for(Vector3i.ZERO))
 	return mesh

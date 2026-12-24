@@ -19,7 +19,7 @@ func run() -> void:
 	await load_level()
 	Slag.spend(Slag.amount)
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
-	fabricator = get_tree().get_first_node_in_group(Fabricator.GROUP) as Fabricator
+	fabricator = get_fabricator()
 	crucible = get_tree().get_first_node_in_group(Crucible.GROUP) as Crucible
 	await frames(20)
 	await _build_and_activate()

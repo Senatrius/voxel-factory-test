@@ -333,6 +333,27 @@ func set_raw(p: Vector3i, h0: float, t0: float) -> void:
 	_note_peak(ci, h0, t0)
 
 
+## Sets voxels (grid indices) to a heat, as of now.
+func set_many(indices: PackedInt32Array, h: float) -> void:
+	var t := now()
+	var by_chunk: Dictionary[int, PackedInt32Array] = {}
+	for idx in indices:
+		var p := _body.grid.position_of(idx)
+		var ci := _body.chunks.index_of_cell(p)
+		if not by_chunk.has(ci):
+			by_chunk[ci] = PackedInt32Array()
+		by_chunk[ci].append(_local_index(p))
+	for ci in by_chunk:
+		var data := _take(ci)
+		for li in by_chunk[ci]:
+			data[li] = h
+			data[li + 1] = t
+		_data[ci] = data
+		_needs_upload[ci] = true
+		_last_heated[ci] = t
+		_note_peak(ci, h, t)
+
+
 ## Copies heat of voxels now belonging to `piece` (whose grid starts at lo in this grid).
 func transfer_to(piece: VoxelBody, lo: Vector3i) -> void:
 	var t := now()

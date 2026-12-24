@@ -29,6 +29,8 @@ const SHADER := preload("res://ui/world_screen/world_screen.gdshader")
 ## Seconds the picture takes to open up when power comes, and to collapse when it goes.
 @export var power_on_time := 0.45
 @export var power_off_time := 0.2
+## A single-colour tube: the picture shows in shades of this colour. White: as drawn.
+@export var phosphor := Color.WHITE
 
 ## Whether the screen is on. Setting it plays the power on/off effect (see set_powered).
 var powered: bool:
@@ -71,6 +73,8 @@ func _ready() -> void:
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"content", _viewport.get_texture())
 	_material.set_shader_parameter(&"resolution", Vector2(resolution))
+	_material.set_shader_parameter(&"phosphor", phosphor)
+	_material.set_shader_parameter(&"monochrome", phosphor != Color.WHITE)
 	_surface.material_override = _material
 
 	var box := BoxShape3D.new()

@@ -44,6 +44,7 @@ game/                  Game rules that are not tied to one scene:
   fabrication/           Blueprint: what the fabricator can build.
   progression/           Unlocks autoload (things owned for good) and UnlockId.
   tools/                 TorchTip: how the torch cuts (round flame or a strip).
+  restoration/           Restoration: wrecked machines rebuilt in place with slag.
   save/                  SaveGame autoload (when to save), WorldSave (a level as data and
                          back), SaveFile (the file), SaveContext (see Saving).
   settings/              GameSettings autoload: player settings in user://settings.cfg.
@@ -100,9 +101,10 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   `Slag.add(units)`, `spend(units)`, `collected`/`changed` signals. The HUD's `SlagCounter`
   ticks up through every unit (any amount in about half a second), stays for the HUD counter
   time and fades.
-- **Fabricator** (`world/fabricator/`, attached to `data/props/fabricator_table.tres`): a
-  PowerDevice on its table (the yard feeds it from the crucible console; its own console
-  chains off it). `Blueprint`s (`data/blueprints/`) are a voxel source + voxel size + what
+- **Fabricator** (`world/fabricator/`, attached to `data/props/fabricator.tres`): a
+  PowerDevice on the machine's body (the yard feeds its console from the crucible console, and
+  it chains off its console). It starts as a wreck (see Restoration) and powers up by itself
+  when the last section is in; until then `is_operational()` is false. `Blueprint`s (`data/blueprints/`) are a voxel source + voxel size + what
   taking the result grants (`grants`, an UnlockId; `once` = never twice). Cost = voxels, one
   slag each, spent as each voxel goes down (`Slag.spend(1)`): no slag or no power pauses it.
   `seconds_per_voxel` (0.2, exported on fabricator.tscn) sets the speed, so time grows with
@@ -110,10 +112,18 @@ Scripts sit next to the scene that uses them. Files and folders are `snake_case`
   `cancel()` (refunds what was spent), `take(by)`. Visuals are two MultiMeshes in build order
   (bottom layer up, rows back and forth): the ghost (`fabricator_ghost.gdshader`, hides
   instances below `built_count`) and the built voxels (`fabricated_voxel.gdshader`, instance
-  colour = palette colour, custom data = build time: white-hot, cooling to the colour), plus a
-  print head on a bridge riding the gantry rails. The finished item has no physics: only a
+  colour = palette colour, custom data = build time: white-hot, cooling to the colour). The
+  gantry is painted in the machine's model as three parts (bridge, head, tool) that move as
+  `VoxelMovingPart`s: lifted out of the body and drawn as meshes, same colours and wear. The finished item has no physics: only a
   box on `PhysicsLayers.PICKUPS` (layer 4, nothing collides with it; the InteractTool's mask
   includes it) with an Interactable "Take ...". `FabricatorTerminal` is its console screen.
+- **Restoration** (`game/restoration/`): a prop with a `RestorationFeature` (first in its
+  features) starts out wrecked. Each `RestorationSection` is a set of boxes in voxels, a slag
+  price, a time and how ragged a stump it leaves. Sections are rebuilt in order, started with E
+  on the wreck or from a console: voxels return to the real body (`VoxelBody.restore_cells`),
+  white-hot, paid as they go; it waits for slag, and for whoever stands in the way. Saved as
+  what it is, a body with voxels missing. Tests get the finished machine with
+  `get_fabricator()`; `finish_now()` / `Fabricator.restore_now()` skip the work.
 - **Blueprints that deploy**: `deploys` (a scene put where the finished item stood, then
   `activate(blueprint)`), `active_group` + `max_active` (0 = no limit; the fabricator won't
   start another while that many exist: `get_active_count()`, `get_unavailable_reason()`

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="VoxelPart" format=3 uid="uid://bm5j8qhqv4owb"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_part.gd" id="1_vxgow"]
+
+[resource]
+script = ExtResource("1_vxgow")
+display_name = "Print nozzle"

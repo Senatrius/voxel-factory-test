@@ -17,6 +17,9 @@ uniform float scanline_pixels = 3.0;
 uniform float vignette : hint_range(0.0, 1.0) = 0.3;
 // Brightness wobble over time (fraction).
 uniform float flicker : hint_range(0.0, 0.1) = 0.012;
+// Shows the content in shades of one colour, by its brightest channel.
+uniform bool monochrome = false;
+uniform vec3 phosphor : source_color = vec3(1.0);
 uniform vec3 glass_color : source_color = vec3(0.02, 0.024, 0.022);
 uniform float glass_roughness : hint_range(0.0, 1.0) = 0.12;
 
@@ -29,7 +32,12 @@ void fragment() {
 	float inside = step(abs(centered.x), width * 0.5) * step(abs(centered.y), half_height);
 	vec2 source_uv = vec2(UV.x, 0.5 + centered.y / max(height, 0.001));
 	vec3 picture = texture(content, source_uv).rgb;
-	vec3 color = mix(vec3(1.0, 0.94, 0.82), picture, height) * inside;
+	vec3 flash = vec3(1.0, 0.94, 0.82);
+	if (monochrome) {
+		picture = max(picture.r, max(picture.g, picture.b)) * phosphor;
+		flash = mix(phosphor, vec3(1.0), 0.5);
+	}
+	vec3 color = mix(flash, picture, height) * inside;
 
 	// Scanlines, faded out once a line period covers less than ~3 screen pixels.
 	float lines = UV.y * resolution.y / scanline_pixels;

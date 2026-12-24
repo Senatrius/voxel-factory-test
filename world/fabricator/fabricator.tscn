@@ -8,59 +8,29 @@
 [ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="6_interact"]
 [ext_resource type="Script" uid="uid://dh5lq8sp8rj1d" path="res://game/fabrication/blueprint.gd" id="7_bp_script"]
 [ext_resource type="Resource" uid="uid://cvepg31wy5rpf" path="res://data/blueprints/hauler_drone.tres" id="8_drone"]
+[ext_resource type="Resource" uid="uid://d221r6fyehk21" path="res://data/parts/fabricator_bridge.tres" id="9_bridge"]
+[ext_resource type="Resource" uid="uid://cyi78i7luji2s" path="res://data/parts/fabricator_head.tres" id="10_head"]
+[ext_resource type="Resource" uid="uid://bm5j8qhqv4owb" path="res://data/parts/fabricator_tool.tres" id="11_tool"]
 
 [sub_resource type="ShaderMaterial" id="GhostMaterial"]
 render_priority = 1
 shader = ExtResource("2_ghost")
-shader_parameter/tint = null
-shader_parameter/strength = null
-shader_parameter/edge_boost = null
-shader_parameter/scan_speed = null
 
 [sub_resource type="ShaderMaterial" id="VoxelMaterial"]
 render_priority = 0
 shader = ExtResource("3_voxel")
-shader_parameter/metallic_amount = null
-shader_parameter/roughness_amount = null
-shader_parameter/glow_strength = null
 
-[sub_resource type="StandardMaterial3D" id="BridgeMaterial"]
-albedo_color = Color(0.78, 0.62, 0.15, 1)
-metallic = 0.4
-roughness = 0.6
-
-[sub_resource type="BoxMesh" id="BridgeMesh"]
-material = SubResource("BridgeMaterial")
-size = Vector3(1.14, 0.04, 0.06)
-
-[sub_resource type="StandardMaterial3D" id="HeadMaterial"]
-albedo_color = Color(0.2, 0.21, 0.22, 1)
-metallic = 0.7
-roughness = 0.4
-
-[sub_resource type="BoxMesh" id="CarriageMesh"]
-material = SubResource("HeadMaterial")
-size = Vector3(0.09, 0.06, 0.09)
+[sub_resource type="StandardMaterial3D" id="RodMaterial"]
+albedo_color = Color(0.62, 0.63, 0.66, 1)
+metallic = 0.9
+roughness = 0.3
 
 [sub_resource type="CylinderMesh" id="RodMesh"]
-material = SubResource("HeadMaterial")
-top_radius = 0.008
-bottom_radius = 0.008
+material = SubResource("RodMaterial")
+top_radius = 0.045
+bottom_radius = 0.045
 height = 1.0
-radial_segments = 8
-rings = 1
-
-[sub_resource type="StandardMaterial3D" id="NozzleMaterial"]
-albedo_color = Color(0.72, 0.56, 0.24, 1)
-metallic = 0.8
-roughness = 0.35
-
-[sub_resource type="CylinderMesh" id="NozzleMesh"]
-material = SubResource("NozzleMaterial")
-top_radius = 0.02
-bottom_radius = 0.006
-height = 0.05
-radial_segments = 10
+radial_segments = 12
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="SparkMaterial"]
@@ -79,6 +49,9 @@ rings = 3
 [node name="Fabricator" type="Node3D" unique_id=1170453321]
 script = ExtResource("1_fab")
 blueprints = Array[ExtResource("7_bp_script")]([ExtResource("4_nozzle"), ExtResource("8_drone")])
+bridge_part = ExtResource("9_bridge")
+head_part = ExtResource("10_head")
+tool_part = ExtResource("11_tool")
 
 [node name="Ghost" type="MultiMeshInstance3D" parent="." unique_id=1581903664]
 material_override = SubResource("GhostMaterial")
@@ -87,22 +60,17 @@ cast_shadow = 0
 [node name="Voxels" type="MultiMeshInstance3D" parent="." unique_id=290541780]
 material_override = SubResource("VoxelMaterial")
 
-[node name="Bridge" type="MeshInstance3D" parent="." unique_id=1902655184]
-mesh = SubResource("BridgeMesh")
+[node name="Bridge" type="Node3D" parent="." unique_id=1902655184]
 
 [node name="Head" type="Node3D" parent="Bridge" unique_id=1310557093]
-
-[node name="Carriage" type="MeshInstance3D" parent="Bridge/Head" unique_id=1764002313]
-mesh = SubResource("CarriageMesh")
 
 [node name="Rod" type="MeshInstance3D" parent="Bridge/Head" unique_id=1007118874]
 mesh = SubResource("RodMesh")
 
-[node name="Nozzle" type="MeshInstance3D" parent="Bridge/Head" unique_id=372140998]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
-mesh = SubResource("NozzleMesh")
+[node name="Tool" type="Node3D" parent="Bridge/Head" unique_id=372140998]
 
-[node name="Sparks" type="CPUParticles3D" parent="Bridge/Head" unique_id=1393102507]
+[node name="Sparks" type="CPUParticles3D" parent="Bridge/Head/Tool" unique_id=1393102507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0.27)
 emitting = false
 amount = 24
 lifetime = 0.35
@@ -113,10 +81,11 @@ gravity = Vector3(0, -6, 0)
 initial_velocity_min = 0.3
 initial_velocity_max = 1.2
 
-[node name="Light" type="OmniLight3D" parent="Bridge/Head" unique_id=1946215108]
+[node name="Light" type="OmniLight3D" parent="Bridge/Head/Tool" unique_id=1946215108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0.27)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 0.0
-omni_range = 0.8
+omni_range = 1.2
 
 [node name="Pickup" type="StaticBody3D" parent="." unique_id=1457780036]
 collision_layer = 8
@@ -131,9 +100,9 @@ script = ExtResource("6_interact")
 prompt = "Take"
 
 [node name="SocketIn" type="Marker3D" parent="." unique_id=1823407157]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -0.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.41, -0.74, 0.01)
 script = ExtResource("5_socket")
 
 [node name="SocketOut" type="Marker3D" parent="." unique_id=1003550982]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -0.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.41, -0.74, 0.01)
 script = ExtResource("5_socket")

@@ -17,14 +17,15 @@ func run() -> void:
 	Unlocks.reset()
 	Slag.spend(Slag.amount)
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
-	fabricator = get_tree().get_first_node_in_group(Fabricator.GROUP) as Fabricator
+	fabricator = get_fabricator()
 	var found := level.find_children("*", "FabricatorTerminal", true, false)
 	terminal = found.front() as FabricatorTerminal if not found.is_empty() else null
 	check(fabricator != null and terminal != null, "the yard has a fabricator and its console")
 	if fabricator == null or terminal == null:
 		return
 	screen = WorldScreen.of(terminal)
-	await frames(30)
+	# Its console restarts when it comes to life.
+	await frames(130)
 	check(fabricator.powered and screen.powered, "both run on the yard's power")
 	await _choose()
 	await _pay_as_you_go()

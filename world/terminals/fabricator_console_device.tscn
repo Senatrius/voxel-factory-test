@@ -6,4 +6,23 @@
 [node name="FabricatorConsoleDevice" unique_id=1325946401 instance=ExtResource("1_base")]
 
 [node name="Screen" parent="." index="0" unique_id=1106407910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.43, 0.642)
 content = ExtResource("2_content")
+screen_size = Vector2(0.6, 0.48)
+resolution = Vector2i(600, 480)
+phosphor = Color(0.25, 1, 0.62, 1)
+
+[node name="MainsSwitch" parent="." index="1" unique_id=431998771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 0.42, 0.1)
+
+[node name="Handle" parent="MainsSwitch" index="2" unique_id=1800446876]
+reach = 0.3
+
+[node name="Indicator" parent="." index="2" unique_id=1026504277]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, 0.5, 0.11)
+
+[node name="SocketIn" parent="." index="3" unique_id=2061797442]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.12, 0.52)
+
+[node name="SocketOut" parent="." index="4" unique_id=236949832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 0.14, 0.32)

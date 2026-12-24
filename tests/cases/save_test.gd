@@ -101,7 +101,7 @@ func _test_yard() -> void:
 	var fridge := level.get_node("ShowcaseAppliances/Fridge") as VoxelBody
 	var fridge_contents := fridge.get_node("Contents") as ContainerContents
 	# A half-built nozzle (while there is power), and a drone at work.
-	var fabricator := level.find_children("*", "Fabricator", true, false)[0] as Fabricator
+	var fabricator := get_fabricator()
 	fabricator.seconds_per_voxel = 0.01
 	fabricator.select(fabricator.blueprints[1])
 	fabricator.start()

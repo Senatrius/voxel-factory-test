@@ -198,6 +198,25 @@ static func build(grid: VoxelGrid, origin: Vector3i, extent: Vector3i) -> Array:
 	return arrays
 
 
+## One mesh of a whole grid, in voxel units and without a material; null if the grid is empty.
+static func build_mesh(grid: VoxelGrid) -> ArrayMesh:
+	const STEP := VoxelChunkLayout.SIZE
+	var parts: Array[Array] = []
+	for z in range(0, grid.size.z, STEP):
+		for y in range(0, grid.size.y, STEP):
+			for x in range(0, grid.size.x, STEP):
+				var origin := Vector3i(x, y, z)
+				var arrays := build(grid, origin, (grid.size - origin).min(Vector3i.ONE * STEP))
+				if not arrays.is_empty():
+					parts.append(arrays)
+	var joined := join(parts)
+	if joined.is_empty():
+		return null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined, [], {}, FORMAT)
+	return mesh
+
+
 ## Joins chunk meshes (as returned by build) into one, for drawing several chunks at once.
 static func join(parts: Array[Array]) -> Array:
 	var vertices := PackedVector3Array()

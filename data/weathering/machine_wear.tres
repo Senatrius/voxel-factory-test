@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VoxelWeathering" format=3 uid="uid://cjhanmfajtbx3"]
+
+[ext_resource type="Script" uid="uid://ci82b427dp2vu" path="res://voxel/weathering/voxel_weathering.gd" id="1_tcg2j"]
+
+[resource]
+resource_name = "Machine wear"
+script = ExtResource("1_tcg2j")
+seed = 23
+variants = 1
+rust_amount = 0.3
+crevice_bias = 0.657
+seam_bias = 0.408
+bottom_bias = 0.301
+edge_bias = 0.121
+streaks = 0.685
+roughness = 0.615
+pitting = 0.044
+feather = 0.18
+chip_amount = 0.198
+bare_metal = Color(0.21676746, 0.21216246, 0.20065743, 1)
+grime_amount = 0.45
+protected_indices = PackedInt32Array()

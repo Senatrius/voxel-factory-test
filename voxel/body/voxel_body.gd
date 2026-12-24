@@ -675,6 +675,84 @@ func remove_cells(indices: PackedInt32Array) -> int:
 	return solid.size()
 
 
+## Takes voxels out without treating it as damage: nothing breaks off, nobody is told but
+## shape_changed. For parts something else draws from now on (VoxelMovingPart), and for leaving
+## out what is yet to be built (Restoration). Returns how many there were.
+func lift_cells(indices: PackedInt32Array) -> int:
+	if grid == null:
+		return 0
+	var solid := _cells_where(indices, true)
+	if solid.is_empty():
+		return 0
+	_clear_cells(solid)
+	if solid.size() * 4 > solid_count and coarse == null and not _collision.is_paving():
+		# A good part of the body: counting what is left is quicker than taking off each one.
+		_recount()
+	else:
+		_apply_removed(solid)
+	_rebuild_dirty_chunks()
+	_update_mass()
+	_announce_shape(solid)
+	return solid.size()
+
+
+## Starts the counts over from the grid, and marks every chunk that had or has something.
+func _recount() -> void:
+	revision += 1
+	mark_all_dirty()
+	_chunk_counts.fill(0)
+	_material_counts.fill(0)
+	_part_counts.fill(0)
+	_sum = Vector3i.ZERO
+	solid_count = 0
+	_count_cells()
+
+
+## Puts voxels back as they were in `original` (grid indices; those still there are skipped),
+## glowing at `heat_level` (0 cold .. 1 melting) and cooling from there. Repairs, and things
+## built in place. Returns how many came back; none while the body is breaking up.
+func restore_cells(indices: PackedInt32Array, heat_level := 0.0) -> int:
+	if grid == null or original == null or color_offset != Vector3i.ZERO \
+			or grid.size != original.grid.size or is_fracturing():
+		return 0
+	var from := original.grid
+	var missing := _cells_where(indices, false)
+	var cells := grid.cells
+	var tagged := grid.has_tags()
+	var restored := PackedInt32Array()
+	for idx in missing:
+		if from.cells[idx] == VoxelGrid.EMPTY:
+			continue
+		cells[idx] = from.cells[idx]
+		restored.append(idx)
+		var p := grid.position_of(idx)
+		count_cell(p, grid.materials[idx] if tagged else 0, grid.parts[idx] if tagged else 0)
+		chunks.add_chunks_around(p, _mesh_dirty)
+		_dirty[chunks.index_of_cell(p)] = true
+	if restored.is_empty():
+		return 0
+	grid.cells = cells
+	revision += 1
+	_rebuild_dirty_chunks()
+	_update_mass()
+	if heat_level > 0.0:
+		heat.set_many(restored, heat_level)
+		heat.flush()
+		set_process(true)
+	_announce_shape(restored)
+	return restored.size()
+
+
+## Those of `indices` that are solid (or empty) now.
+func _cells_where(indices: PackedInt32Array, solid: bool) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var cells := grid.cells
+	for idx in indices:
+		if (cells[idx] != VoxelGrid.EMPTY) == solid:
+			out.append(idx)
+	return out
+
+
 ## Takes the voxels of `other` into this body, at `offset` in this grid (e.g. a door split off
 ## this body put back where it was). `other` must share this body's tags and voxel size (pieces
 ## cut from it do), and its colours are read from this body's textures, so only put back what
@@ -930,16 +1008,19 @@ func _copy_counts() -> void:
 
 ## Clears the given cells in the grid, then runs the shared removal tail.
 func _remove_cells(indices: PackedInt32Array, t0: int, immediate: bool) -> void:
+	_clear_cells(indices)
+	_finish_removal(indices, t0, immediate)
+
+
+func _clear_cells(indices: PackedInt32Array) -> void:
 	var native := VoxelNativeBridge.get_native()
 	if native != null:
 		grid.cells = native.cleared(grid.cells, indices)
-		_finish_removal(indices, t0, immediate)
 		return
 	var cells := grid.cells
 	for idx in indices:
 		cells[idx] = VoxelGrid.EMPTY
 	grid.cells = cells
-	_finish_removal(indices, t0, immediate)
 
 
 ## Counts every voxel of the grid (bookkeeping starts from zero). For pieces filled in bulk.

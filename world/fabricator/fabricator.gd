@@ -1,8 +1,16 @@
 class_name Fabricator
 extends PowerDevice
-## The fabricator on its table: builds a Blueprint voxel by voxel on the build plate, one slag
-## per voxel taken as each one goes down, so running out of slag pauses it and bringing more
-## resumes it. Needs power (it is a PowerDevice on the table; its console chains off it).
+## The fabricator: builds a Blueprint voxel by voxel on the build plate, one slag per voxel taken
+## as each one goes down, so running out of slag pauses it and bringing more resumes it. Needs
+## power (it is a PowerDevice on the machine's body).
+##
+## The player finds it wrecked: while its body has a Restoration with something missing it does
+## nothing. When the last section is in, it cools, powers up (lights flicker on, the gantry runs
+## round the plate) and is ready.
+##
+## The gantry is painted in the machine's model (the bridge, head and tool parts) and moves as
+## VoxelMovingParts: the bridge along z on the side rails, the head along the bridge in x, the
+## tool up and down below the head.
 ##
 ## Choosing a blueprint shows its ghost on the plate; building replaces the ghost with real
 ## voxels that arrive white-hot and cool to their colour, under a print head on a bridge over the
@@ -17,6 +25,8 @@ signal state_changed(state: State)
 signal voxel_built(count: int)
 signal finished(blueprint: Blueprint)
 signal taken(blueprint: Blueprint, by: Node)
+## Restored and powered up: it can be used from now on.
+signal became_operational
 
 enum State { IDLE, PREVIEW, BUILDING, DONE }
 
@@ -27,6 +37,10 @@ const DEPLOYED_GROUP := &"deployed"
 const BLUEPRINT_META := &"blueprint"
 ## Seconds the print head waits over the plate after the last voxel before parking.
 const PARK_DELAY := 0.6
+## After the last section: seconds of quiet while the metal cools (the gantry's glow goes with
+## its voxels when it starts to move), then how the lights come on: seconds on, off, on...
+const COOL_DOWN := 5.0
+const LIGHTS_ON: Array[float] = [0.06, 0.3, 0.05, 0.12, 0.1, 0.5]
 
 @export var blueprints: Array[Blueprint] = []
 ## Build time per voxel: a small part is done quickly, a big one takes a while.
@@ -35,10 +49,17 @@ const PARK_DELAY := 0.6
 @export_range(0.1, 10.0, 0.1) var cool_seconds := 1.5
 ## How fast the print head moves to the next voxel (m/s).
 @export var head_speed := 1.5
-## Where the head waits when not printing (local to the plate centre).
-@export var head_rest := Vector3(0.0, 0.4, 0.28)
-## Height of the bridge the head hangs from (top of the gantry rails, local).
-@export var bridge_height := 0.64
+## The moving parts of the machine's model.
+@export var bridge_part: VoxelPart
+@export var head_part: VoxelPart
+@export var tool_part: VoxelPart
+## Where the tool's tip is painted in the model, which is where it waits when not printing (local
+## to the plate centre).
+@export var tool_rest := Vector3(0.0, 0.74, 0.27)
+## The corner of the plate the gantry visits when it powers up (local; mirrored for the others).
+@export var plate_corner := Vector3(0.6, 0.06, 0.36)
+## Underside of the head, where the rod to the tool comes out (local height).
+@export var rod_top := 1.15
 
 var state := State.IDLE
 
@@ -50,15 +71,21 @@ var _waiting := false
 var _positions := PackedVector3Array()
 var _park_timer := 0.0
 var _deployed: Node3D
+var _restoration: Restoration
+var _operational := false
+var _lights_out := false
+## Tip of the tool now, and places it still has to visit (power-up).
+var _tip := Vector3.ZERO
+var _tour: Array[Vector3] = []
 
 @onready var _ghost: MultiMeshInstance3D = $Ghost
 @onready var _voxels: MultiMeshInstance3D = $Voxels
 @onready var _bridge: Node3D = $Bridge
 @onready var _head: Node3D = $Bridge/Head
-@onready var _rod: Node3D = $Bridge/Head/Rod
-@onready var _carriage: Node3D = $Bridge/Head/Carriage
-@onready var _spark: CPUParticles3D = $Bridge/Head/Sparks
-@onready var _light: OmniLight3D = $Bridge/Head/Light
+@onready var _tool: Node3D = $Bridge/Head/Tool
+@onready var _rod: MeshInstance3D = $Bridge/Head/Rod
+@onready var _spark: CPUParticles3D = $Bridge/Head/Tool/Sparks
+@onready var _light: OmniLight3D = $Bridge/Head/Tool/Light
 @onready var _pickup: StaticBody3D = $Pickup
 @onready var _pickup_shape: CollisionShape3D = $Pickup/Shape
 
@@ -71,9 +98,95 @@ func _ready() -> void:
 	_pickup_shape.disabled = true
 	(_pickup.get_node("Take") as Interactable).interacted.connect(func(by: Node) -> void: take(by))
 	_clear_visuals()
-	_head.position = Vector3(head_rest.x, head_rest.y - bridge_height, 0.0)
-	_bridge.position = Vector3(0.0, bridge_height, head_rest.z)
-	_update_rod()
+	_tip = tool_rest
+	_pose_gantry()
+	_restoration = Restoration.find_on(body) if body != null else null
+	if _restoration == null or _restoration.is_restored():
+		_assemble()
+		_operational = true
+	else:
+		_rod.visible = false
+		_restoration.restored.connect(_power_up)
+	update_body_lights()
+
+
+## Whether it is whole and running: false for a wreck, and until it has powered up.
+func is_operational() -> bool:
+	return _operational
+
+
+## What is left to rebuild, or null if it never was a wreck.
+func get_restoration() -> Restoration:
+	return _restoration
+
+
+## Whole and running at once, without slag or ceremony (tests, debugging).
+func restore_now() -> void:
+	if _operational:
+		return
+	if not _restoration.is_restored():
+		_restoration.restored.disconnect(_power_up)
+		_restoration.finish_now()
+	_assemble()
+	_operational = true
+	update_body_lights()
+	became_operational.emit()
+
+
+func is_lit() -> bool:
+	return super() and not _lights_out and (_restoration == null or _restoration.is_restored())
+
+
+## Takes the gantry out of the body, to be moved by this.
+func _assemble() -> void:
+	# The moving parts are measured from the body's corner.
+	var corner := global_transform.affine_inverse() * body.global_transform if body != null else Transform3D.IDENTITY
+	var homes: Array[Node3D] = [_bridge, _head, _tool]
+	var painted: Array[VoxelPart] = [bridge_part, head_part, tool_part]
+	for i in homes.size():
+		var part := VoxelMovingPart.take(body, painted[i]) if body != null else null
+		if part != null:
+			homes[i].add_child(part)
+			part.transform = corner * part.transform
+	_rod.visible = true
+
+
+## Quiet while it cools, the lights flicker on, then the gantry makes its round
+## (_update_head), and it is ready.
+func _power_up() -> void:
+	_set_lights_out(true)
+	var tween := create_tween()
+	tween.tween_interval(COOL_DOWN)
+	tween.tween_callback(_assemble)
+	for i in LIGHTS_ON.size():
+		tween.tween_callback(_set_lights_out.bind(i % 2 == 1))
+		tween.tween_interval(LIGHTS_ON[i])
+	tween.tween_callback(_set_lights_out.bind(false))
+	tween.tween_callback(_start_round)
+
+
+func _set_lights_out(value: bool) -> void:
+	_lights_out = value
+	update_body_lights()
+
+
+func _start_round() -> void:
+	for side: Vector2 in [Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1)]:
+		_tour.append(Vector3(plate_corner.x * side.x, plate_corner.y, plate_corner.z * side.y))
+	_tour.append(tool_rest)
+
+
+func _finish_power_up() -> void:
+	_operational = true
+	became_operational.emit()
+	_show_first_blueprint()
+
+
+## Something to make, on the plate right away.
+func _show_first_blueprint() -> void:
+	for blueprint in blueprints:
+		if state == State.IDLE and blueprint != null and blueprint.is_available():
+			select(blueprint)
 
 
 ## The blueprint chosen (shown as a ghost, being built, or done), or null.
@@ -112,6 +225,8 @@ func get_spent() -> int:
 
 ## One line for the console.
 func get_status() -> String:
+	if not _operational:
+		return _restoration.get_status() if not _restoration.is_restored() else "Starting up..."
 	match state:
 		State.IDLE:
 			return "Choose a blueprint."
@@ -129,13 +244,13 @@ func get_status() -> String:
 				return "Waiting for slag: bring more to continue."
 			return "Building %d%%" % floori(get_progress() * 100.0)
 		State.DONE:
-			return "Done: take it from the table."
+			return "Done: take it from the plate."
 	return ""
 
 
 ## Shows `blueprint` as a ghost on the plate (null clears). Only while not building or done.
 func select(blueprint: Blueprint) -> bool:
-	if state == State.BUILDING or state == State.DONE:
+	if not _operational or state == State.BUILDING or state == State.DONE:
 		return false
 	if blueprint == _blueprint:
 		return true
@@ -323,32 +438,40 @@ func _clear_visuals() -> void:
 	_spent = 0
 
 
-## The head goes over the voxel being printed (a little above it), along the bridge in x while
-## the bridge rides the rails in z; it parks once nothing is printing.
+## The tool goes to just above the voxel being printed; the gantry parks once nothing is
+## printing. When powering up it makes its round first.
 func _update_head(delta: float) -> void:
 	var printing := state == State.BUILDING and powered and not _waiting and _built < _positions.size()
 	if not printing:
 		_park_timer -= delta
-	var target := head_rest
-	if printing or (_park_timer > 0.0 and _built > 0 and _built <= _positions.size()):
+	var target := tool_rest
+	if not _tour.is_empty():
+		target = _tour[0]
+	elif printing or (_park_timer > 0.0 and _built > 0 and _built <= _positions.size()):
 		var i := mini(_built, _positions.size() - 1)
 		target = _positions[i] + Vector3(0.0, _blueprint.voxel_size * 0.5 + 0.03, 0.0)
-	var current := Vector3(_head.position.x, _head.position.y + bridge_height, _bridge.position.z)
-	current = current.move_toward(target, head_speed * delta)
-	_bridge.position = Vector3(0.0, bridge_height, current.z)
-	_head.position = Vector3(current.x, current.y - bridge_height, 0.0)
-	_update_rod()
-	var working := printing and current.distance_to(target) < 0.02
+	if _tip != target and powered:
+		_tip = _tip.move_toward(target, head_speed * delta)
+		_pose_gantry()
+	if not _tour.is_empty() and _tip == target:
+		_tour.remove_at(0)
+		if _tour.is_empty():
+			_finish_power_up()
+	var working := printing and _tip.distance_to(target) < 0.02
 	_spark.emitting = working
 	_light.light_energy = randf_range(0.8, 1.4) if working else 0.0
 
 
-## The carriage stays on the bridge; the rod runs from it down to the nozzle.
-func _update_rod() -> void:
-	var length := maxf(0.01, -_head.position.y)
-	_rod.position = Vector3(0.0, length * 0.5, 0.0)
+## Moves each part by how far the tip is from where it was painted, in the axis it runs along.
+## The rod shows between the head and the lowered tool.
+func _pose_gantry() -> void:
+	var moved := _tip - tool_rest
+	_bridge.position = Vector3(0.0, 0.0, moved.z)
+	_head.position = Vector3(moved.x, 0.0, 0.0)
+	_tool.position = Vector3(0.0, moved.y, 0.0)
+	var length := maxf(0.001, -moved.y)
+	_rod.position = Vector3(tool_rest.x, rod_top - length * 0.5, tool_rest.z)
 	_rod.scale = Vector3(1.0, length, 1.0)
-	_carriage.position = Vector3(0.0, length, 0.0)
 
 
 static func _now() -> float:

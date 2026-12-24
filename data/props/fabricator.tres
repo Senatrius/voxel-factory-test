@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bf4br1cat0r1m"]
+
+[ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="1_feat"]
+[ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="2_attach"]
+[ext_resource type="PackedScene" uid="uid://ce8ckec17cvdo" path="res://world/fabricator/fabricator.tscn" id="3_fab"]
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_preset"]
+[ext_resource type="Resource" uid="uid://bnjbb7rxfo7se" path="res://assets/voxels/props/fabricator.vox" id="5_vox"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_src"]
+[ext_resource type="Resource" uid="uid://cjhanmfajtbx3" path="res://data/weathering/machine_wear.tres" id="7_weather"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="8_part"]
+[ext_resource type="Script" uid="uid://bsqst40g6dy18" path="res://game/restoration/restoration_feature.gd" id="9_rest"]
+[ext_resource type="Script" uid="uid://0y0t46dwoi75" path="res://game/restoration/restoration_section.gd" id="10_sect"]
+[ext_resource type="Resource" uid="uid://d221r6fyehk21" path="res://data/parts/fabricator_bridge.tres" id="11_bridge"]
+[ext_resource type="Resource" uid="uid://cyi78i7luji2s" path="res://data/parts/fabricator_head.tres" id="12_head"]
+[ext_resource type="Resource" uid="uid://bm5j8qhqv4owb" path="res://data/parts/fabricator_tool.tres" id="13_tool"]
+
+[sub_resource type="Resource" id="Bed"]
+script = ExtResource("10_sect")
+title = "Print bed"
+description = "The plate everything is printed on, and the drives under it."
+boxes = Array[AABB]([AABB(22, 14, 0, 96, 40, 68)])
+cost = 4000
+seconds = 12.0
+ragged = 14
+
+[sub_resource type="Resource" id="Left"]
+script = ExtResource("10_sect")
+title = "Left frame"
+description = "Carries one end of the gantry."
+boxes = Array[AABB]([AABB(0, 40, 0, 22, 79, 68)])
+cost = 4500
+seconds = 12.0
+ragged = 18
+
+[sub_resource type="Resource" id="Right"]
+script = ExtResource("10_sect")
+title = "Right frame"
+description = "Carries the other end of the gantry. Not much of it is left."
+boxes = Array[AABB]([AABB(118, 12, 0, 22, 107, 68)])
+cost = 5500
+seconds = 14.0
+ragged = 22
+
+[sub_resource type="Resource" id="Gantry"]
+script = ExtResource("10_sect")
+title = "Gantry and print head"
+description = "Moves over the bed and lays the metal down."
+boxes = Array[AABB]([AABB(0, 116, 31, 140, 37, 26), AABB(57, 80, 31, 43, 73, 27)])
+cost = 6000
+seconds = 14.0
+ragged = 0
+
+[sub_resource type="Resource" id="Restoration"]
+script = ExtResource("9_rest")
+sections = Array[ExtResource("10_sect")]([SubResource("Bed"), SubResource("Left"), SubResource("Right"), SubResource("Gantry")])
+
+[sub_resource type="Resource" id="Device"]
+script = ExtResource("2_attach")
+scene = ExtResource("3_fab")
+position_voxels = Vector3(70, 43, 33.5)
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("6_src")
+model = ExtResource("5_vox")
+parts = Dictionary[int, ExtResource("8_part")]({
+167: ExtResource("11_bridge"),
+157: ExtResource("11_bridge"),
+151: ExtResource("11_bridge"),
+240: ExtResource("11_bridge"),
+164: ExtResource("11_bridge"),
+173: ExtResource("11_bridge"),
+225: ExtResource("11_bridge"),
+40: ExtResource("12_head"),
+28: ExtResource("12_head"),
+61: ExtResource("12_head"),
+47: ExtResource("12_head"),
+95: ExtResource("13_tool"),
+53: ExtResource("13_tool"),
+104: ExtResource("13_tool")
+})
+
+[resource]
+script = ExtResource("4_preset")
+features = Array[ExtResource("1_feat")]([SubResource("Restoration"), SubResource("Device")])
+display_name = "Fabricator"
+source = SubResource("Source")
+weathering = ExtResource("7_weather")
+indestructible = true

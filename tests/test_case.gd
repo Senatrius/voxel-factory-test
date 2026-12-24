@@ -81,6 +81,14 @@ func load_level(path := DEFAULT_LEVEL, junk := false) -> Node:
 	return level
 
 
+## The yard's fabricator, restored: a level starts with it wrecked.
+func get_fabricator() -> Fabricator:
+	var fabricator := get_tree().get_first_node_in_group(Fabricator.GROUP) as Fabricator
+	if fabricator != null:
+		fabricator.restore_now()
+	return fabricator
+
+
 ## Spawns a preset by path at a world position (bottom-centre pivot).
 func spawn(preset_path: String, at: Vector3, yaw := 0.0) -> VoxelBody:
 	var preset: VoxelBodyPreset = load(preset_path)

@@ -3,11 +3,16 @@ extends PanelContainer
 ## Content of the fabricator's console: slag in stock, the blueprints (choosing one shows its
 ## ghost on the plate), what the chosen one costs and how long it takes, the build's progress,
 ## and Build / Cancel. Finds the nearest Fabricator to its screen.
+##
+## While the fabricator is a wreck it is the repair page instead: the sections with what they
+## cost, how far each one is, and Rebuild / Pause. The screen restarts when it is whole.
 
 ## How far the fabricator may be from the screen (meters).
 const FABRICATOR_REACH := 4.0
 ## Seconds between updates of the readings.
 const UPDATE_INTERVAL := 0.1
+## Seconds the screen is dark when the fabricator comes back to life.
+const RESTART_SECONDS := 1.2
 
 var fabricator: Fabricator
 var _timer := 0.0
@@ -29,8 +34,8 @@ var _group := ButtonGroup.new()
 
 func _ready() -> void:
 	_group.allow_unpress = false
-	_build.pressed.connect(func() -> void: if fabricator != null: fabricator.start())
-	_cancel.pressed.connect(func() -> void: if fabricator != null: fabricator.cancel())
+	_build.pressed.connect(_on_build)
+	_cancel.pressed.connect(_on_cancel)
 	_refresh()
 
 
@@ -39,6 +44,8 @@ func _process(delta: float) -> void:
 		var screen := WorldScreen.of(self)
 		if screen != null and screen.is_inside_tree():
 			fabricator = screen.find_nearest(Fabricator.GROUP, FABRICATOR_REACH) as Fabricator
+			if fabricator != null and not fabricator.is_operational():
+				fabricator.became_operational.connect(_restart_screen)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -70,10 +77,44 @@ func get_cost_text() -> String:
 	return _cost.text
 
 
+func _on_build() -> void:
+	if fabricator == null:
+		return
+	if fabricator.is_operational():
+		fabricator.start()
+	else:
+		fabricator.get_restoration().running = true
+
+
+func _on_cancel() -> void:
+	if fabricator == null:
+		return
+	if fabricator.is_operational():
+		fabricator.cancel()
+	else:
+		fabricator.get_restoration().running = false
+
+
+## Off and on again: the CRT shows the machine is live.
+func _restart_screen() -> void:
+	var screen := WorldScreen.of(self)
+	if screen == null or not screen.powered:
+		return
+	screen.set_powered(false)
+	var tween := create_tween()
+	tween.tween_interval(RESTART_SECONDS)
+	tween.tween_callback(func() -> void: screen.set_powered(fabricator.powered))
+
+
 func _refresh() -> void:
 	if not is_node_ready():
 		return
 	_slag.text = "SLAG %s" % Slag.format(Slag.amount)
+	if fabricator != null and not fabricator.is_operational():
+		_refresh_repairs(fabricator.get_restoration())
+		return
+	_build.text = "BUILD"
+	_cancel.text = "CANCEL"
 	_update_rows()
 	var blueprint := fabricator.get_blueprint() if fabricator != null else null
 	if fabricator == null:
@@ -95,10 +136,48 @@ func _refresh() -> void:
 		_time.text = "Time left  %s" % _format_time(fabricator.get_time_left())
 
 
+## The repair page.
+func _refresh_repairs(restoration: Restoration) -> void:
+	var key := "repairs:%d" % restoration.current
+	if key != _shown_key:
+		_shown_key = key
+		for row in _rows.get_children():
+			row.queue_free()
+		for i in restoration.sections.size():
+			_rows.add_child(_make_repair_row(restoration, i))
+	var section := restoration.get_section()
+	_build.text = "REBUILD"
+	_cancel.text = "PAUSE"
+	_build.visible = not restoration.running
+	_cancel.visible = restoration.running
+	_build.disabled = section == null
+	_cancel.disabled = section == null
+	_status.text = fabricator.get_status()
+	if section == null:
+		_name.text = "All sections in place"
+		_description.text = "Stand clear of the gantry."
+		_cost.text = ""
+		_time.text = ""
+		return
+	_name.text = section.title
+	_description.text = section.description
+	_cost.text = "Needs  %s slag" % Slag.format(restoration.get_slag_left())
+	_time.text = "Done  %d%%" % floori(restoration.get_progress(restoration.current) * 100.0)
+
+
+func _make_repair_row(restoration: Restoration, index: int) -> Label:
+	var row := Label.new()
+	var done := index < restoration.current
+	row.theme_type_variation = &"TerminalText" if index == restoration.current else &"TerminalDim"
+	row.text = "%s %s" % ["[x]" if done else "[ ]", restoration.sections[index].title]
+	row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return row
+
+
 func _show_details(blueprint: Blueprint) -> void:
 	if blueprint == null:
 		_name.text = "No blueprint chosen"
-		_description.text = "Pick one on the left to see it on the table."
+		_description.text = "Pick one on the left to see it on the plate."
 		_cost.text = ""
 		_time.text = ""
 		return
@@ -130,7 +209,7 @@ func _update_rows() -> void:
 			_rows.add_child(_make_row(blueprint, locked))
 	var chosen := fabricator.get_blueprint() if fabricator != null else null
 	for row in _rows.get_children():
-		if row.is_queued_for_deletion():
+		if row.is_queued_for_deletion() or not row is Button:
 			continue
 		(row as Button).set_pressed_no_signal(row.get_meta(&"blueprint") == chosen)
 
