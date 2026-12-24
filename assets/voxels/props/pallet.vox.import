@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://bjw7mqbepi2em"
+path="res://.godot/imported/pallet.vox-e28e08212d08e49ff0ff91f4dab96521.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/pallet.vox"
+dest_files=["res://.godot/imported/pallet.vox-e28e08212d08e49ff0ff91f4dab96521.res"]
+
+[params]
+

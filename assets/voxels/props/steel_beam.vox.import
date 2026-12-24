@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dvhq0dm1fi4su"
+path="res://.godot/imported/steel_beam.vox-f7bb542e71fe148c354936ed03e9d209.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/steel_beam.vox"
+dest_files=["res://.godot/imported/steel_beam.vox-f7bb542e71fe148c354936ed03e9d209.res"]
+
+[params]
+

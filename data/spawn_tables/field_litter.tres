@@ -1,0 +1,104 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://crgmoeqsmtp0l"]
+
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="2_entry"]
+[ext_resource type="Resource" uid="uid://bxn0t6e6wy0pg" path="res://data/props/car_wreck.tres" id="p0"]
+[ext_resource type="Resource" uid="uid://bhvyflhect35k" path="res://data/props/car_crushed.tres" id="p1"]
+[ext_resource type="Resource" uid="uid://hv6st2gckkmx" path="res://data/props/storage_tank.tres" id="p2"]
+[ext_resource type="Resource" uid="uid://1jwhtlypxvpf" path="res://data/props/steel_beam.tres" id="p3"]
+[ext_resource type="Resource" uid="uid://cbg2stmwfgq41" path="res://data/props/concrete_barrier.tres" id="p4"]
+[ext_resource type="Resource" uid="uid://bfe0bpai111s0" path="res://data/props/big_pipe.tres" id="p5"]
+[ext_resource type="Resource" uid="uid://gh8qvmll52rk" path="res://data/props/tyre.tres" id="p6"]
+[ext_resource type="Resource" uid="uid://djbotmbjlr73" path="res://data/props/pallet.tres" id="p7"]
+[ext_resource type="Resource" uid="uid://bfoyykffuh13y" path="res://data/props/cable_drum.tres" id="p8"]
+[ext_resource type="Resource" uid="uid://dy2i1276l4d30" path="res://data/props/oil_drum.tres" id="p9"]
+[ext_resource type="Resource" uid="uid://63supxdbb0y4" path="res://data/props/fuel_can.tres" id="p10"]
+[ext_resource type="Resource" uid="uid://bae4eouqsxhs1" path="res://data/props/gas_cylinder.tres" id="p11"]
+[ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="p12"]
+[ext_resource type="Resource" uid="uid://ccq78fvhl2yj5" path="res://data/props/fridge.tres" id="p13"]
+[ext_resource type="Resource" uid="uid://bikxy8cs8kkkr" path="res://data/props/vending_machine.tres" id="p14"]
+[ext_resource type="Resource" uid="uid://ch8fyxn5kosnc" path="res://data/props/scrap/sheet_corrugated.tres" id="p15"]
+
+[sub_resource type="Resource" id="Entry0"]
+script = ExtResource("2_entry")
+preset = ExtResource("p0")
+weight = 0.9
+
+[sub_resource type="Resource" id="Entry1"]
+script = ExtResource("2_entry")
+preset = ExtResource("p1")
+weight = 0.6
+
+[sub_resource type="Resource" id="Entry2"]
+script = ExtResource("2_entry")
+preset = ExtResource("p2")
+weight = 0.8
+
+[sub_resource type="Resource" id="Entry3"]
+script = ExtResource("2_entry")
+preset = ExtResource("p3")
+weight = 1.1
+
+[sub_resource type="Resource" id="Entry4"]
+script = ExtResource("2_entry")
+preset = ExtResource("p4")
+weight = 1.4
+
+[sub_resource type="Resource" id="Entry5"]
+script = ExtResource("2_entry")
+preset = ExtResource("p5")
+weight = 1.1
+
+[sub_resource type="Resource" id="Entry6"]
+script = ExtResource("2_entry")
+preset = ExtResource("p6")
+weight = 1.8
+
+[sub_resource type="Resource" id="Entry7"]
+script = ExtResource("2_entry")
+preset = ExtResource("p7")
+weight = 1.2
+
+[sub_resource type="Resource" id="Entry8"]
+script = ExtResource("2_entry")
+preset = ExtResource("p8")
+weight = 1.0
+
+[sub_resource type="Resource" id="Entry9"]
+script = ExtResource("2_entry")
+preset = ExtResource("p9")
+weight = 1.6
+
+[sub_resource type="Resource" id="Entry10"]
+script = ExtResource("2_entry")
+preset = ExtResource("p10")
+weight = 0.8
+
+[sub_resource type="Resource" id="Entry11"]
+script = ExtResource("2_entry")
+preset = ExtResource("p11")
+weight = 0.8
+
+[sub_resource type="Resource" id="Entry12"]
+script = ExtResource("2_entry")
+preset = ExtResource("p12")
+weight = 0.8
+
+[sub_resource type="Resource" id="Entry13"]
+script = ExtResource("2_entry")
+preset = ExtResource("p13")
+weight = 0.6
+
+[sub_resource type="Resource" id="Entry14"]
+script = ExtResource("2_entry")
+preset = ExtResource("p14")
+weight = 0.5
+
+[sub_resource type="Resource" id="Entry15"]
+script = ExtResource("2_entry")
+preset = ExtResource("p15")
+weight = 0.8
+
+[resource]
+script = ExtResource("1_table")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry0"), SubResource("Entry1"), SubResource("Entry2"), SubResource("Entry3"), SubResource("Entry4"), SubResource("Entry5"), SubResource("Entry6"), SubResource("Entry7"), SubResource("Entry8"), SubResource("Entry9"), SubResource("Entry10"), SubResource("Entry11"), SubResource("Entry12"), SubResource("Entry13"), SubResource("Entry14"), SubResource("Entry15")])

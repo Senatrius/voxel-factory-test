@@ -3,39 +3,12 @@
 
   python3 tools/terrain/make_yard.py
 
-A map is a picture, one pixel per column: red = kind of ground, green = tone (128 = plain),
-blue = height in steps (128 = the node's height). Kinds are numbered as in
-data/terrain/yard_ground.tres. Everything is in metres, +x east, +z south, 0,0 the middle.
+See terrain_lib.py for what a map is; make_field.py draws the junk field's ground.
 """
-import numpy as np, os, re
-from PIL import Image
-from scipy.ndimage import gaussian_filter, distance_transform_edt as edt, map_coordinates
+import numpy as np
+from terrain_lib import *
 
-OUT = os.path.join(os.path.dirname(__file__), '../../levels/yard/terrain/')
-ASPHALT, TAR, SLAB, PALE, DIRT, GRAVEL, GAP, PAINT, PUDDLE, MOSS, ROCK, GRASS, SCREE, RUBBLE = range(14)
 R = np.random.default_rng(12)
-
-def noise(shape, size, octaves=3, seed=0):
-    """Smooth noise, 0..1, features about `size` pixels wide."""
-    r = np.random.default_rng(seed); out = np.zeros(shape); a = 1.0
-    for _ in range(octaves):
-        g = r.random((int(shape[0] / size) + 3, int(shape[1] / size) + 3))
-        z, x = np.mgrid[0:shape[0], 0:shape[1]] / size
-        out += a * map_coordinates(g, [z, x], order=1); a *= .5; size = max(size / 2, 1)
-    return (out - out.min()) / (out.max() - out.min())
-
-def write_points(name, points):
-    """x, y, z, size of each copy, as a VoxelScatterPoints resource (its uid is kept)."""
-    path = OUT + name; uid = re.search(r' uid="[^"]+"', open(path).readline()) if os.path.exists(path) else None
-    flat = ', '.join(str(round(float(v), 3)) for p in points for v in p)
-    open(path, 'w').write(f'''[gd_resource type="Resource" script_class="VoxelScatterPoints" format=3{uid[0] if uid else ''}]
-
-[ext_resource type="Script" path="res://voxel/spawning/voxel_scatter_points.gd" id="1"]
-
-[resource]
-script = ExtResource("1")
-points = PackedVector4Array({flat})
-''')
 
 # ---------------------------------------------------------------- the yard's floor
 CELL = .08; W, D = 66.0, 60.0
@@ -45,12 +18,6 @@ kind = np.full((d, w), ASPHALT, np.uint8); tone = np.full((d, w), 128.); high = 
 jx = (noise((d, w), 9, 3, 1) - .5) * .5; jz = (noise((d, w), 9, 3, 2) - .5) * .5     # ragged edges
 chipped = noise((d, w), 10, 3, 6); rough = noise((d, w), 60, 4, 3); fine = noise((d, w), 14, 3, 4)
 
-def road_distance(x, z, pts):
-    best = np.full(x.shape, 1e9)
-    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
-        t = np.clip(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1)
-        best = np.minimum(best, np.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)))
-    return best
 ROAD = [(-3, 34), (-3, 8), (2, -8), (4, -34)]
 road = road_distance(X + jx * 1.5, Z + jz * 1.5, ROAD)
 
@@ -135,7 +102,6 @@ for cx, cz, rx, rz in ((-6.5, -2.5, 3.4, 1.7), (3.2, 5.2, 1.8, 1.1), (-9.5, 9.5,
     m = f < .8; kind[m] = PUDDLE; tone[m] = 128; high[m] = -1
     damp = (f < 1.15) & ~m; tone[damp] = tone[damp] * .72
 high += 128
-def write(name, k, t, h): Image.fromarray(np.stack([k.astype(np.uint8), np.clip(t, 0, 255).astype(np.uint8), np.clip(h, 0, 255).astype(np.uint8)], -1)).save(OUT + name)
 write('ground.png', kind, tone, high)
 
 # Where weeds grow, for the scatter: x, z (m), size.
@@ -148,35 +114,40 @@ for z, x in spots:
     if len(weeds) < 2600 and R.random() < chance * .16: weeds.append((X[z, x], Z[z, x], R.uniform(.7, 1.35)))
 write_points('weeds.tres', [(x, 0, z, s) for x, z, s in weeds]); print('weeds', len(weeds))
 
-# ---------------------------------------------------------------- cliffs and hills around it
-CELL = .4; STEP = .2; W, D = 176.0, 168.0
-w, d = round(W / CELL), round(D / CELL)
-Z, X = np.mgrid[0:d, 0:w]; X = (X + .5) * CELL - W / 2; Z = (Z + .5) * CELL - D / 2
+# ---------------------------------------------------------------- cliffs and hills around it and the field
+CELL = .4; STEP = .2; MAP = (-88.0, 88.0, -156.0, 84.0)          # x0, x1, z0, z1; the node stands at its middle
+X, Z = grid(CELL, *MAP); d, w = X.shape
 big = noise((d, w), 40, 4, 21); mid = noise((d, w), 10, 3, 22); small = noise((d, w), 3, 2, 23)
 wob = (big - .5) * 20 + (mid - .5) * 6
-west = -26.5 - X + np.minimum(wob * .6, 2.5); north = -26.5 - Z + np.minimum(wob * .6, 2.5); east = X - 34 + wob; south = Z - 30 + wob
+ragged = np.minimum(wob * .6, 2.5)
+yard_edge = np.maximum(-26.5 - X, -26.5 - Z)                    # the yard's cliffs are west and north
+field_edge = box_distance(X, Z, *FIELD) - 9 * np.clip(noise((d, w), 26, 2, 24) - .42, 0, 1)      # bays bitten into the cliffs
+edge = np.minimum(yard_edge, field_edge) + ragged
 def cliff(dist, tall):                       # ledges: steep, flat, steep
     t = np.clip(dist / 11, 0, 1) * 3; f = np.floor(t); s = np.clip((t - f) * 3.2, 0, 1)
     return (f + s) / 3 * tall
-h = np.zeros((d, w))
-h = np.maximum(h, cliff(west, 15 + (big - .5) * 9)); h = np.maximum(h, cliff(north, 11 + (big - .5) * 8))
-h = np.maximum(h, np.clip(east - 4, 0, 30) * .16 + (np.clip(east - 4, 0, 1)) * (mid - .4) * 1.2)
+# The ridge between the two stays low enough to see the plant over it.
+tall = 14 + (big - .5) * 9; ridge = np.clip((Z - FIELD[1]) / 12, 0, 1) * np.clip((FIELD[3] + 14 - Z) / 6, 0, 1) * (X > -30) * (X < 38)
+tall = np.where(ridge > 0, np.minimum(tall, 14 - 3 * ridge), tall)
+h = cliff(edge, tall)
+yardside = np.clip((Z + 34) / 6, 0, 1); east = X - 34 + wob; south = Z - 30 + wob
+h = np.maximum(h, yardside * (np.clip(east - 4, 0, 30) * .16 + (np.clip(east - 4, 0, 1)) * (mid - .4) * 1.2))
 h = np.maximum(h, np.clip(south - 4, 0, 40) * .10 + (np.clip(south - 4, 0, 1)) * (mid - .4) * 1.0)
 h += np.where(h > .6, (small - .5) * 1.1 + (mid - .5) * 1.6, 0)
-# The cutting the north gate opens into, and the road south.
+# The cutting between the yard and the field, and the road south.
 def cut(dist, width, soft): return np.clip((dist - width) / soft, 0, 1)
-gate = cut(np.abs(X - 4 - np.clip(-Z - 40, 0, 99) * .10), 6.0, 2.2); h = np.where(Z < -10, h * gate, h)
+h = np.where((Z < -10) & (Z > FIELD[3] - 4), h * cut(np.abs(X - GATE_X), 6.0, 2.2), h)
 h = np.where(Z > 10, h * cut(np.abs(X + 3), 5.0, 8.0), h)
-plateau = (X > 11) & (X < 44) & (Z < -26.5) & (Z > -52); h = np.where(plateau, np.clip(h, 5.0, 5.0), h)     # the plant stands here
-outside = np.maximum.reduce([-25 - X, X - 30, -25 - Z, Z - 24])
-h = np.where(outside > 26, np.round(h / 1.0), h)       # far off, broad steps: fewer faces
-steps = np.round(np.clip(h, 0, 25) / STEP); inside = (X > -24.6) & (X < 32.8) & (Z > -24.6) & (Z < 29.8) & (steps < 2)
+plateau = (X > -6) & (X < 32) & (Z < FIELD[1] - 6) & (Z > FIELD[1] - 36); h = np.where(plateau, 6.0, h)     # the plant stands here
+out_yard = box_distance(X, Z, -25, -25, 30, 24); outside = np.minimum(out_yard, field_edge)
+h = np.where(outside > 26, np.round(h), h)             # far off, broad steps: fewer faces
+steps = np.round(np.clip(h, 0, 25) / STEP)
+inside = ((X > -24.6) & (X < 32.8) & (Z > -24.6) & (Z < 29.8) | (X > -33.6) & (X < 41.6) & (Z > -87.6) & (Z < -24.6)) & (steps < 2)
 slope = np.maximum.reduce([np.abs(steps - np.roll(steps, s, a)) for s in (1, -1) for a in (0, 1)])
 k = np.where(slope > 5, ROCK, np.where(slope > 2, SCREE, GRASS)); k = np.where((steps < 3) & (slope <= 2), np.where(mid > .55, GRASS, DIRT), k)
-r = road_distance(X, Z, [(-3, 24), (-3, 90)]) < 3.6; k = np.where(r, ASPHALT, k); r2 = (np.abs(X - 4) < 4) & (Z < -20); k = np.where(r2, ASPHALT, k)
+k = np.where(road_distance(X, Z, [(-3, 24), (-3, 90)]) < 3.6, ASPHALT, k)
 t = 128 + (mid - .5) * 70 + (small - .5) * 40
-steps = steps + 60; steps[inside] = 59                 # under the yard's own floor
-steps[(steps == 60)] = 60
+steps = steps + 60; steps[inside] = 59                 # under the finer ground
 write('hills.png', k, t, steps)
 # Pines: on the grass above the cliffs, none in the yard's face.
 trees = []; ok = (k == GRASS) & (steps > 60 + 12) & (outside < 34) & ((X < 0) | (Z < -20))
@@ -184,9 +155,9 @@ cand = np.argwhere(ok); R.shuffle(cand)
 for z, x in cand:
     p = (X[z, x], Z[z, x])
     if plateau[max(z-6,0):z+7, max(x-6,0):x+7].any(): continue
-    if noise.__name__ and all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > 2.6 ** 2 for q in trees[-400:]) and R.random() < .25 + big[z, x] * .7:
+    if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > 2.6 ** 2 for q in trees) and R.random() < .25 + big[z, x] * .7:
         trees.append((p[0], p[1], (steps[z, x] - 60) * STEP, R.uniform(.75, 1.3)))
-    if len(trees) >= 230: break
+    if len(trees) >= 380: break
 write_points('trees.tres', [(x, y, z, s) for x, z, y, s in trees]); print('trees', len(trees), 'ground', kind.shape, 'hills', k.shape)
 
 # ---------------------------------------------------------------- the mounds under the scrap heaps

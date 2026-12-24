@@ -3,9 +3,41 @@
 [ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
 [ext_resource type="Resource" uid="uid://bq5k8tmkdog1m" path="res://data/props/structures/gantry_far.tres" id="2_preset"]
 
+[sub_resource type="BoxShape3D" id="Truck"]
+size = Vector3(1.4, 2, 6)
+
+[sub_resource type="BoxShape3D" id="Leg"]
+size = Vector3(1, 9, 0.9)
+
 [node name="GantryFar" type="Node3D" unique_id=1018247487]
 
 [node name="Model" type="MeshInstance3D" parent="." unique_id=1769086092]
 transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, 0)
 script = ExtResource("1_model")
 preset = ExtResource("2_preset")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Truck1" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1, 3)
+shape = SubResource("Truck")
+
+[node name="Leg1" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 6.5, 0.6)
+shape = SubResource("Leg")
+
+[node name="Leg2" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 6.5, 5.3)
+shape = SubResource("Leg")
+
+[node name="Truck2" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 1, 3)
+shape = SubResource("Truck")
+
+[node name="Leg3" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.45, 6.5, 0.6)
+shape = SubResource("Leg")
+
+[node name="Leg4" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.45, 6.5, 5.3)
+shape = SubResource("Leg")

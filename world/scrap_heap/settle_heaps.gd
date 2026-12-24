@@ -1,30 +1,41 @@
 extends Node
-## Builds every ScrapHeap of a level anew: drops target_count pieces from its table one after
+## Builds the ScrapHeaps of a level anew: drops target_count pieces from its table one after
 ## another, lets them settle, and saves how they lie to the heap's layout.
-##   godot --headless --path . res://world/scrap_heap/settle_heaps.tscn [-- level=res://...]
+##   godot --headless --fixed-fps 60 --path . res://world/scrap_heap/settle_heaps.tscn [-- level=res://... heaps=HeapA,HeapB]
+## With heaps=, only those are built; the others start as they were saved.
 
 const DEFAULT_LEVEL := "res://levels/yard/yard.tscn"
-## Steps between two pieces, and at the end.
+## Steps between two pieces, and at least this many at the end.
 const STEPS_BETWEEN := 30
-const STEPS_AFTER := 600
+const STEPS_AFTER := 300
+## Longest it waits for the last pieces to come to rest.
+const MAX_STEPS_AFTER := 6000
 
 
 func _ready() -> void:
 	var path := DEFAULT_LEVEL
+	var only := PackedStringArray()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("level="):
 			path = argument.trim_prefix("level=")
+		elif argument.begins_with("heaps="):
+			only = argument.trim_prefix("heaps=").split(",")
 	seed(5)
 	var level: Node = (load(path) as PackedScene).instantiate()
 	var heaps: Array[ScrapHeap] = []
 	for heap: ScrapHeap in level.find_children("*", "ScrapHeap", true, false):
-		heap.set_physics_process(false)
-		heaps.append(heap)
+		if only.is_empty() or heap.name in only:
+			heaps.append(heap)
 	for field in level.find_children("*", "JunkField", true, false):
 		field.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(level)
+	for heap in heaps:
+		heap.set_physics_process(false)
 	# What stands about must be where the level puts it, not where a rolling drum pushed it.
 	await _steps(5)
+	for heap: ScrapHeap in get_tree().get_nodes_in_group(ScrapHeap.GROUP):
+		while heap not in heaps and not heap.is_stocked():
+			await _steps(1)
 	for node in get_tree().get_nodes_in_group(VoxelBody.GROUP):
 		(node as VoxelBody).freeze = true
 	for heap in heaps:
@@ -38,6 +49,10 @@ func _settle(heap: ScrapHeap) -> void:
 		bodies.append(heap.drop(heap.table.pick()))
 		await _steps(STEPS_BETWEEN)
 	await _steps(STEPS_AFTER)
+	var waited := STEPS_AFTER
+	while waited < MAX_STEPS_AFTER and bodies.any(func(body: VoxelBody) -> bool: return not body.sleeping):
+		await _steps(30)
+		waited += 30
 	bodies.sort_custom(func(a: VoxelBody, b: VoxelBody) -> bool: return a.global_position.y < b.global_position.y)
 	var layout := heap.layout if heap.layout != null else ScrapHeapLayout.new()
 	layout.presets.clear()
@@ -45,7 +60,7 @@ func _settle(heap: ScrapHeap) -> void:
 	var rolled := 0
 	for body in bodies:
 		var at := heap.to_local(body.global_transform * body.center_of_mass)
-		if at.x > heap.reach - 1.0 or at.y < 0.0:
+		if Vector2(at.x, at.z).length() > heap.reach - 1.0 or at.y < 0.0:
 			rolled += 1
 			continue
 		layout.presets.append(body.preset)

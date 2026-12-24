@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://wveujdlfwhwa"
+path="res://.godot/imported/cable_drum.vox-367a295e38575ccc603a9e86c19b377c.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/cable_drum.vox"
+dest_files=["res://.godot/imported/cable_drum.vox-367a295e38575ccc603a9e86c19b377c.res"]
+
+[params]
+

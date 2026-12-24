@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://dyw7cvff5utp3"
+path="res://.godot/imported/big_pipe.vox-0e752c7b5ff19ce2649cb2559e454c2e.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/big_pipe.vox"
+dest_files=["res://.godot/imported/big_pipe.vox-0e752c7b5ff19ce2649cb2559e454c2e.res"]
+
+[params]
+

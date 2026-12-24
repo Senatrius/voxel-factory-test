@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://cjx5sshqtae2p"
+path="res://.godot/imported/concrete_barrier.vox-a8be17aa24eb09904056cff069e0b56e.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/concrete_barrier.vox"
+dest_files=["res://.godot/imported/concrete_barrier.vox-a8be17aa24eb09904056cff069e0b56e.res"]
+
+[params]
+

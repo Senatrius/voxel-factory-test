@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://gh8qvmll52rk"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
+[ext_resource type="Resource" uid="uid://btt2oosh14o4q" path="res://assets/voxels/props/tyre.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="5_weather"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_model")
+model = ExtResource("3_vox")
+
+[resource]
+script = ExtResource("1_preset")
+display_name = "Tyre"
+source = SubResource("Source")
+weathering = ExtResource("5_weather")
+voxel_size = 0.03
+density = 350.0

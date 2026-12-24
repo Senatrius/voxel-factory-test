@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://btt2oosh14o4q"
+path="res://.godot/imported/tyre.vox-663070f4a3f0d5a16e781e549925b417.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/tyre.vox"
+dest_files=["res://.godot/imported/tyre.vox-663070f4a3f0d5a16e781e549925b417.res"]
+
+[params]
+

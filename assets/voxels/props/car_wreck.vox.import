@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://5pfrfw520372"
+path="res://.godot/imported/car_wreck.vox-952ab12d0692a56bf09ec80445778bed.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/car_wreck.vox"
+dest_files=["res://.godot/imported/car_wreck.vox-952ab12d0692a56bf09ec80445778bed.res"]
+
+[params]
+

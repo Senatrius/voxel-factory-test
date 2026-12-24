@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://563uta3rd2sy"
+path="res://.godot/imported/yard_gate_leaf_left.vox-335b5d403ff72d28d4b34046fcd64b69.res"
+
+[deps]
+
+source_file="res://assets/voxels/structures/yard_gate_leaf_left.vox"
+dest_files=["res://.godot/imported/yard_gate_leaf_left.vox-335b5d403ff72d28d4b34046fcd64b69.res"]
+
+[params]
+

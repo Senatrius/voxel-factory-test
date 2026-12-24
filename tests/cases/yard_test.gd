@@ -6,6 +6,8 @@ extends TestCase
 const YARD := "res://levels/yard/yard.tscn"
 ## The ground inside the walls and cliffs.
 const INSIDE := Rect2(-24, -24, 53, 47)
+## The junk field beyond the north gate.
+const FIELD := Rect2(-34, -88, 76, 54)
 const TICKETS := 8
 
 var player: Player
@@ -26,6 +28,7 @@ func run() -> void:
 	await _check_heaps()
 	await _check_power()
 	_check_tickets()
+	await _check_gate()
 	_check_fence()
 	await _check_reach()
 	await _check_drone()
@@ -44,7 +47,8 @@ func _check_settled(starts: Array[Array]) -> void:
 	var out := PackedStringArray()
 	for body in bodies():
 		var at := body.global_transform * body.center_of_mass
-		if at.y < -0.05 or not INSIDE.grow(3.0).has_point(Vector2(at.x, at.z)):
+		var flat := Vector2(at.x, at.z)
+		if at.y < -0.05 or not (INSIDE.grow(3.0).has_point(flat) or FIELD.has_point(flat)):
 			out.append("%s %s" % [body.name, at])
 	check(out.is_empty(), "and everything is inside the walls, above the ground %s" % out)
 	check(player.is_on_floor(), "the player stands on the ground")
@@ -113,13 +117,49 @@ func _check_tickets() -> void:
 	check(found.size() == TICKETS, "%d tickets are hidden here (%d)" % [TICKETS, found.size()])
 
 
+## The gate to the field is shut, opens with the interact action, and then there is a way through.
+func _check_gate() -> void:
+	var gate := level.find_child("GateNorth", true, false) as SwingGate
+	var through := func() -> bool:
+		for x: float in [3.0, 4.0, 5.0]:
+			var clear := true
+			for step in 20:
+				clear = clear and not player.test_move(Transform3D(Basis.IDENTITY, Vector3(x, 0.1, -21.0 - step * 0.5)), Vector3(0, 0, -0.5))
+			if clear:
+				return true
+		return false
+	check(not through.call(), "the north gate is shut")
+	var handle := Interactable.find(gate.left, gate.left.global_position)
+	check(handle != null, "a leaf can be used")
+	handle.interact(player)
+	await frames(roundi((gate.open_time + 0.2) * Engine.physics_ticks_per_second))
+	check(through.call(), "and once open there is a way through to the junk field")
+	check(Interactable.find(gate.left, gate.left.global_position) == null, "an open gate offers nothing more")
+	var state := gate.save_state(null)
+	gate.load_state({}, null)
+	await frames(3)
+	check(is_zero_approx(gate.left.rotation.y), "a save made before it was opened loads shut")
+	gate.load_state(state, null)
+	await frames(3)
+	check(gate.left.rotation.y > 1.4 and gate.right.rotation.y < -1.4, "one made after loads open")
+
+
 ## Walks the player's shape outwards all along the edge: it always meets something.
 func _check_fence() -> void:
 	var gaps := PackedStringArray()
 	var spots: Array[Array] = []
 	for x in range(-22, 29):
 		spots.append([Vector3(x, 0.1, 22.0), Vector3(0, 0, 8)])
-		spots.append([Vector3(x, 0.1, -18.5), Vector3(0, 0, -14)])
+		if absf(x - 4.0) > 7.5:
+			spots.append([Vector3(x, 0.1, -18.5), Vector3(0, 0, -14)])
+	# The field: north, west, east, and back towards the yard beside the cutting.
+	for x in range(-26, 35):
+		spots.append([Vector3(x, 0.1, -76.0), Vector3(0, 0, -20)])
+		if absf(x - 4.0) > 9.0:
+			spots.append([Vector3(x, 0.1, -42.0), Vector3(0, 0, 14)])
+	for z in range(-80, -37):
+		spots.append([Vector3(-20.0, 0.1, z), Vector3(-20, 0, 0)])
+		spots.append([Vector3(30.0, 0.1, z), Vector3(18, 0, 0)])
 	for z in range(-18, 22):
 		spots.append([Vector3(27.5, 0.1, z), Vector3(8, 0, 0)])
 		spots.append([Vector3(-15.0, 0.1, z), Vector3(-18, 0, 0)])

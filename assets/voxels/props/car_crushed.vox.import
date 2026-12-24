@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://be5x5sbtal2ld"
+path="res://.godot/imported/car_crushed.vox-3cd01290fda6c31913d47776ae26d533.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/car_crushed.vox"
+dest_files=["res://.godot/imported/car_crushed.vox-3cd01290fda6c31913d47776ae26d533.res"]
+
+[params]
+

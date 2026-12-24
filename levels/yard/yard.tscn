@@ -82,7 +82,6 @@
 [ext_resource type="PackedScene" uid="uid://b0p8m8on0c7ef" path="res://world/structures/shed_end_south.tscn" id="s_shed_end_south"]
 [ext_resource type="PackedScene" uid="uid://d1qnlpxkmdrj7" path="res://world/structures/bay_wall.tscn" id="s_bay_wall"]
 [ext_resource type="PackedScene" uid="uid://ct3ewinbd638j" path="res://world/structures/yard_wall.tscn" id="s_yard_wall"]
-[ext_resource type="PackedScene" uid="uid://np0p1td47oya" path="res://world/structures/yard_gate.tscn" id="s_yard_gate"]
 [ext_resource type="PackedScene" uid="uid://t00yv7ih0jqg" path="res://world/structures/yard_gate_plain.tscn" id="s_yard_gate_plain"]
 [ext_resource type="PackedScene" uid="uid://db8oglqdyps6k" path="res://world/structures/conveyor_bridge.tscn" id="s_conveyor_bridge"]
 [ext_resource type="PackedScene" uid="uid://ddiylmwis38yy" path="res://world/structures/transfer_tower.tscn" id="s_transfer_tower"]
@@ -96,15 +95,34 @@
 [ext_resource type="Resource" uid="uid://0bd22nxotmwn" path="res://levels/yard/heaps/heap_1.tres" id="heap_1"]
 [ext_resource type="Resource" uid="uid://vb8hmpfo51bu" path="res://levels/yard/heaps/heap_2.tres" id="heap_2"]
 [ext_resource type="Resource" uid="uid://dnuwhjn4lxufx" path="res://levels/yard/heaps/heap_3.tres" id="heap_3"]
+[ext_resource type="PackedScene" uid="uid://d4fvcrxv8dclw" path="res://world/swing_gate/swing_gate.tscn" id="s_swing_gate"]
+[ext_resource type="Texture2D" uid="uid://c3sgy6l3h3ii3" path="res://levels/yard/terrain/field.png" id="map_field"]
+[ext_resource type="Resource" uid="uid://brm8ssyf6h33t" path="res://levels/yard/terrain/field_weeds.tres" id="pts_field_weeds"]
+[ext_resource type="PackedScene" uid="uid://c3hmrcejmdsh4" path="res://world/scrap_heap/field_mound.tscn" id="field_mound"]
+[ext_resource type="Resource" uid="uid://c0xjnmn3ammr4" path="res://data/spawn_tables/field_heap.tres" id="field_heap"]
+[ext_resource type="Resource" uid="uid://crgmoeqsmtp0l" path="res://data/spawn_tables/field_litter.tres" id="field_litter"]
+[ext_resource type="Resource" uid="uid://bqfmb062d0vfn" path="res://levels/yard/heaps/field_hill.tres" id="l_field_hill"]
+[ext_resource type="Resource" uid="uid://uvp62y8mpmos" path="res://levels/yard/heaps/field_west_1.tres" id="l_field_west_1"]
+[ext_resource type="Resource" uid="uid://s5pvv4yb18yh" path="res://levels/yard/heaps/field_west_2.tres" id="l_field_west_2"]
+[ext_resource type="Resource" uid="uid://d1r24c6p8up22" path="res://levels/yard/heaps/field_east_1.tres" id="l_field_east_1"]
+[ext_resource type="Resource" uid="uid://bdt3h15icgor6" path="res://levels/yard/heaps/field_east_2.tres" id="l_field_east_2"]
+[ext_resource type="Resource" uid="uid://cht8pfi5qatds" path="res://levels/yard/heaps/field_north.tres" id="l_field_north"]
+[ext_resource type="Resource" uid="uid://cb6h61pihf2s2" path="res://levels/yard/heaps/field_litter.tres" id="l_field_litter"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
-size = Vector3(180, 1, 180)
+size = Vector3(180, 1, 244)
 
 [sub_resource type="BoxShape3D" id="Bound_x"]
 size = Vector3(70, 20, 1)
 
 [sub_resource type="BoxShape3D" id="Bound_z"]
 size = Vector3(1, 20, 70)
+
+[sub_resource type="BoxShape3D" id="Bound_ridge"]
+size = Vector3(40, 20, 6)
+
+[sub_resource type="BoxShape3D" id="Bound_field_x"]
+size = Vector3(90, 20, 1)
 
 [sub_resource type="Curve3D" id="Curve_CableGeneratorJunction"]
 _data = {
@@ -219,8 +237,15 @@ map = ExtResource("map_ground")
 palette = ExtResource("ground_kinds")
 cast_shadow = false
 
+[node name="FieldGround" type="Node3D" parent="Terrain" unique_id=1293766472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -59)
+script = ExtResource("terrain")
+map = ExtResource("map_field")
+palette = ExtResource("ground_kinds")
+cast_shadow = false
+
 [node name="Hills" type="Node3D" parent="Terrain" unique_id=744780074]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -36)
 script = ExtResource("terrain")
 map = ExtResource("map_hills")
 palette = ExtResource("ground_kinds")
@@ -239,6 +264,15 @@ patch_size = 8.0
 max_distance = 32.0
 cast_shadow = false
 
+[node name="FieldWeeds" type="Node3D" parent="Terrain" unique_id=1454311809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
+script = ExtResource("scatter")
+presets = [ExtResource("p_weeds_a"), ExtResource("p_weeds_b")]
+points = ExtResource("pts_field_weeds")
+patch_size = 8.0
+max_distance = 32.0
+cast_shadow = false
+
 [node name="Trees" type="Node3D" parent="Terrain" unique_id=1163254275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 script = ExtResource("scatter")
@@ -249,7 +283,7 @@ patch_size = 24.0
 [node name="Floor" type="StaticBody3D" parent="Terrain" unique_id=1979343459]
 
 [node name="Shape" type="CollisionShape3D" parent="Terrain/Floor" unique_id=837608422]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -34)
 shape = SubResource("Floor_shape")
 
 [node name="Bounds" type="StaticBody3D" parent="Terrain" unique_id=1666471824]
@@ -264,9 +298,25 @@ shape = SubResource("Bound_z")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.6, 10, 0)
 shape = SubResource("Bound_z")
 
-[node name="North" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=1407729534]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 10, -27.2)
-shape = SubResource("Bound_x")
+[node name="RidgeWest" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=1519745620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 10, -30.2)
+shape = SubResource("Bound_ridge")
+
+[node name="RidgeEast" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=1175072793]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 10, -30.2)
+shape = SubResource("Bound_ridge")
+
+[node name="FieldNorth" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=105210123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 10, -90)
+shape = SubResource("Bound_field_x")
+
+[node name="FieldWest" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=1927763782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 10, -62)
+shape = SubResource("Bound_z")
+
+[node name="FieldEast" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=701167581]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 10, -62)
+shape = SubResource("Bound_z")
 
 [node name="South" type="CollisionShape3D" parent="Terrain/Bounds" unique_id=257197671]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 10, 24.7)
@@ -373,7 +423,7 @@ transform = Transform3D(-1, 0, 1.2246e-16, 0, 1, 0, -1.2246e-16, 0, -1, -25, 0, 
 [node name="GateSouth" parent="Structures" unique_id=1670152711 instance=ExtResource("s_yard_gate_plain")]
 transform = Transform3D(-1, 0, 1.2246e-16, 0, 1, 0, -1.2246e-16, 0, -1, -3, 0, 24)
 
-[node name="GateNorth" parent="Structures" unique_id=1606442651 instance=ExtResource("s_yard_gate")]
+[node name="GateNorth" parent="Structures" unique_id=1606442651 instance=ExtResource("s_swing_gate")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 0, -24.6)
 
 [node name="WallNorth1" parent="Structures" unique_id=764876773 instance=ExtResource("s_yard_wall")]
@@ -398,13 +448,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.4, 0, -21.3)
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 9.6, 0, -21.3)
 
 [node name="Plant" parent="Structures" unique_id=1638946473 instance=ExtResource("s_plant")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 13, 4.9, -41)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 5.9, -104)
 
 [node name="Gantry" parent="Structures" unique_id=928480807 instance=ExtResource("s_gantry_far")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -6, 0, -52)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -65)
 
 [node name="FactoryFar" parent="Structures" unique_id=1535920783 instance=ExtResource("s_factory_far")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 2, -84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 7, -140)
 
 [node name="Machines" type="Node3D" parent="." unique_id=845188126]
 
@@ -582,6 +632,89 @@ script = ExtResource("heap")
 layout = ExtResource("heap_3")
 table = ExtResource("heap_table")
 target_count = 58
+
+[node name="FieldHeaps" type="Node3D" parent="." unique_id=1816087198]
+
+[node name="FieldHillMound" parent="FieldHeaps" unique_id=642730241 instance=ExtResource("field_mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -60)
+
+[node name="FieldHill" type="Node3D" parent="FieldHeaps" unique_id=799878127]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -60)
+script = ExtResource("heap")
+layout = ExtResource("l_field_hill")
+table = ExtResource("field_heap")
+target_count = 110
+restock_distance = 16.0
+drop_from = Vector3(-5.2, 3.5, -5.2)
+drop_to = Vector3(5.2, 4.5, 5.2)
+reach = 12.5
+
+[node name="FieldWest1Mound" parent="FieldHeaps" unique_id=523729283 instance=ExtResource("mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.8, 0, -46)
+
+[node name="FieldWest1" type="Node3D" parent="FieldHeaps" unique_id=616455894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.8, 0, -46)
+script = ExtResource("heap")
+layout = ExtResource("l_field_west_1")
+table = ExtResource("field_heap")
+target_count = 34
+reach = 8.0
+
+[node name="FieldWest2Mound" parent="FieldHeaps" unique_id=514743897 instance=ExtResource("mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -74)
+
+[node name="FieldWest2" type="Node3D" parent="FieldHeaps" unique_id=1866425269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -74)
+script = ExtResource("heap")
+layout = ExtResource("l_field_west_2")
+table = ExtResource("field_heap")
+target_count = 34
+reach = 8.0
+
+[node name="FieldEast1Mound" parent="FieldHeaps" unique_id=347094926 instance=ExtResource("mound")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 35.8, 0, -43)
+
+[node name="FieldEast1" type="Node3D" parent="FieldHeaps" unique_id=727763166]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 35.8, 0, -43)
+script = ExtResource("heap")
+layout = ExtResource("l_field_east_1")
+table = ExtResource("field_heap")
+target_count = 34
+reach = 8.0
+
+[node name="FieldEast2Mound" parent="FieldHeaps" unique_id=1122710673 instance=ExtResource("mound")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 35.8, 0, -69)
+
+[node name="FieldEast2" type="Node3D" parent="FieldHeaps" unique_id=1298069806]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 35.8, 0, -69)
+script = ExtResource("heap")
+layout = ExtResource("l_field_east_2")
+table = ExtResource("field_heap")
+target_count = 34
+reach = 8.0
+
+[node name="FieldNorthMound" parent="FieldHeaps" unique_id=1412827761 instance=ExtResource("mound")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, -82)
+
+[node name="FieldNorth" type="Node3D" parent="FieldHeaps" unique_id=610694214]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20, 0, -82)
+script = ExtResource("heap")
+layout = ExtResource("l_field_north")
+table = ExtResource("field_heap")
+target_count = 34
+reach = 8.0
+
+[node name="FieldLitter" type="Node3D" parent="FieldHeaps" unique_id=412397592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -59)
+script = ExtResource("heap")
+layout = ExtResource("l_field_litter")
+table = ExtResource("field_litter")
+target_count = 70
+restock_interval = 0.0
+tumble = false
+drop_from = Vector3(-28, 1.6, -19.5)
+drop_to = Vector3(28, 2.4, 17.5)
+reach = 40.0
 
 [node name="Scrap" type="Node3D" parent="." unique_id=1281587503]
 

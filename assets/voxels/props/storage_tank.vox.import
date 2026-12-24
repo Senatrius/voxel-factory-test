@@ -1,0 +1,14 @@
+[remap]
+
+importer="combustion.vox_data"
+type="Resource"
+uid="uid://w15l12ovhhbc"
+path="res://.godot/imported/storage_tank.vox-9e30bb0fa7fefe38fb299c47113a1458.res"
+
+[deps]
+
+source_file="res://assets/voxels/props/storage_tank.vox"
+dest_files=["res://.godot/imported/storage_tank.vox-9e30bb0fa7fefe38fb299c47113a1458.res"]
+
+[params]
+

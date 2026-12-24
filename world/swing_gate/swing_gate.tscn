@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://d4fvcrxv8dclw"]
+
+[ext_resource type="Script" uid="uid://c1fj0g475u7oy" path="res://voxel/spawning/voxel_model_instance.gd" id="1_model"]
+[ext_resource type="Resource" uid="uid://de4axnkrsloy" path="res://data/props/structures/yard_gate_frame.tres" id="2_frame"]
+[ext_resource type="Resource" uid="uid://c55y3hofpqa0h" path="res://data/props/structures/yard_gate_leaf_left.tres" id="3_left"]
+[ext_resource type="Resource" uid="uid://dougx52owc86b" path="res://data/props/structures/yard_gate_leaf_right.tres" id="4_right"]
+[ext_resource type="Script" uid="uid://c15h8ypqre2aw" path="res://world/swing_gate/swing_gate.gd" id="5_gate"]
+[ext_resource type="Script" uid="uid://bl6h1uxqbd8u8" path="res://game/interaction/interactable.gd" id="6_interactable"]
+[ext_resource type="Resource" uid="uid://b1irsuewqn4h0" path="res://data/sounds/door_open.tres" id="7_sound"]
+
+[sub_resource type="BoxShape3D" id="Tower"]
+size = Vector3(0.96, 4.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="Beam"]
+size = Vector3(6.08, 0.5, 0.3)
+
+[sub_resource type="BoxShape3D" id="Leaf"]
+size = Vector3(3.02, 3.3, 0.24)
+
+[node name="SwingGate" type="Node3D" node_paths=PackedStringArray("left", "right")]
+script = ExtResource("5_gate")
+left = NodePath("Left")
+right = NodePath("Right")
+sound = ExtResource("7_sound")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.04, 0, 0, 0, 0.04, 0, 0, 0, 0.04, -4, 0, -0.44)
+script = ExtResource("1_model")
+preset = ExtResource("2_frame")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="TowerLeft" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.52, 2.2, 0)
+shape = SubResource("Tower")
+
+[node name="TowerRight" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.52, 2.2, 0)
+shape = SubResource("Tower")
+
+[node name="Beam" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.53, -0.02)
+shape = SubResource("Beam")
+
+[node name="Left" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.04, 0, -0.12)
+
+[node name="Model" type="MeshInstance3D" parent="Left"]
+transform = Transform3D(0.04, 0, 0, 0, 0.04, 0, 0, 0, 0.04, 0, 0.12, 0)
+script = ExtResource("1_model")
+preset = ExtResource("3_left")
+
+[node name="Shape" type="CollisionShape3D" parent="Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.52, 1.7, 0.14)
+shape = SubResource("Leaf")
+
+[node name="Handle" type="Node3D" parent="Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.2, 0.3)
+script = ExtResource("6_interactable")
+prompt = "Open the gate"
+
+[node name="Right" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.04, 0, -0.12)
+
+[node name="Model" type="MeshInstance3D" parent="Right"]
+transform = Transform3D(0.04, 0, 0, 0, 0.04, 0, 0, 0, 0.04, -3.04, 0.12, 0)
+script = ExtResource("1_model")
+preset = ExtResource("4_right")
+
+[node name="Shape" type="CollisionShape3D" parent="Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.52, 1.7, 0.14)
+shape = SubResource("Leaf")
+
+[node name="Handle" type="Node3D" parent="Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 1.2, 0.3)
+script = ExtResource("6_interactable")
+prompt = "Open the gate"

@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://bhgsjqrbgnpef"]
+[gd_resource type="Resource" script_class="VoxelBodyPreset" format=3 uid="uid://de4axnkrsloy"]
 
 [ext_resource type="Script" uid="uid://bpubhk2ftdwo" path="res://voxel/spawning/voxel_body_preset.gd" id="1_preset"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_src"]
-[ext_resource type="Resource" uid="uid://dtwkesn3p4ruw" path="res://assets/voxels/structures/yard_gate.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://dlr8g5lynb32y" path="res://assets/voxels/structures/yard_gate_frame.vox" id="3_vox"]
 [ext_resource type="Resource" uid="uid://cjhanmfajtbx3" path="res://data/weathering/machine_wear.tres" id="4_weather"]
 
 [sub_resource type="Resource" id="Source"]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ScrapPreset" format=3 uid="uid://bfe0bpai111s0"]
+
+[ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="2_model"]
+[ext_resource type="Resource" uid="uid://dyw7cvff5utp3" path="res://assets/voxels/props/big_pipe.vox" id="3_vox"]
+[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="5_weather"]
+
+[sub_resource type="Resource" id="Source"]
+script = ExtResource("2_model")
+model = ExtResource("3_vox")
+
+[resource]
+script = ExtResource("1_preset")
+display_name = "Large pipe"
+source = SubResource("Source")
+weathering = ExtResource("5_weather")
+voxel_size = 0.03
+density = 900.0
