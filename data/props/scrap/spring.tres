@@ -11,7 +11,7 @@
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")
 model = ExtResource("vox")
-protected_indices = PackedInt32Array(2)
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("s_preset")

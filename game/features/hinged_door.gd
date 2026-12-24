@@ -129,11 +129,19 @@ func wake() -> bool:
 		return false
 	door = split
 	_merged = false
+	if not cabinet.lit_changed.is_connected(_on_cabinet_lit):
+		cabinet.lit_changed.connect(_on_cabinet_lit)
 	_hang(cabinet)
 	woke.emit(door)
 	# A hinge already cut through while the door was merged gives way at once.
 	_check_hinge()
 	return is_attached()
+
+
+## Lights painted on the door go with the machine's, while it hangs on it.
+func _on_cabinet_lit(lit: bool) -> void:
+	if door != null and is_instance_valid(door) and is_attached():
+		door.set_lit(lit)
 
 
 func _enter_merged(cabinet: VoxelBody) -> void:

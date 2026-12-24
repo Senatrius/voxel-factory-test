@@ -14,7 +14,7 @@ counts bodies keep.
 | `body/` | `VoxelBody` (the RigidBody3D), `VoxelBodyCollision` (per-chunk shapes), `VoxelSplitter` (finds loose pieces), `VoxelPieceBuild` (prepares a piece over several frames). |
 | `meshing/` | `VoxelChunkMesher` (greedy mesher per chunk, merges by shape), `VoxelColors` (colour textures), `VoxelBoxBuilder` (box decomposition for collision). |
 | `heat/` | `VoxelHeatField` (per-voxel heat, glow textures), `VoxelBath` (settings for liquid-bath heating, e.g. a crucible). |
-| `materials/` | `VoxelMaterial` (heat resistance, rusts) and `VoxelPart` (a named group of voxels). |
+| `materials/` | `VoxelPalette` (the project's palette: what each slot means, in `VoxelPaletteGroup`s), `VoxelMaterial` (heat resistance), `VoxelWear` (how a surface ages), `VoxelPart` (a named group of voxels). |
 | `sources/` | Where voxels come from: a `.vox` model, an assembly of modules, procedural boxes and cylinders, a face-connected line along points (`VoxelPathSource`, for cables). |
 | `spawning/` | `VoxelBodyPreset` (one kind of object) and `VoxelSpawner` (scene marker that becomes a body). |
 | `weathering/` | `VoxelWeathering`: rust, grime and chipped paint, applied when an object spawns. |
@@ -49,7 +49,8 @@ valid, and they travel with the cells into pieces. Objects without maps keep emp
 cost nothing extra.
 
 - `VoxelMaterial.heat_resistance_multiplier` scales cutting and melting per voxel.
-- `VoxelMaterial.rusts = false` keeps weathering off its colours.
+- A slot's material comes from the project's `VoxelPalette`; the source's own `materials` only
+  hold exceptions (null: back to the body's default).
 - Bodies count voxels per material and part slot; `get_part_integrity(slot)` is the fraction of
   the part's original voxels still in this body.
 
@@ -202,9 +203,19 @@ adds isolated pits; patch edges are dithered per voxel (`feather`). On top: chip
 edges, grime low down and in crevices, shade variation, and bare metal inside thick parts so
 cuts show clean steel.
 
-Colours that must not weather go in the source's `protected_indices`, or get a material with
-`rusts = false`. Each weathering resource makes `variants` looks per model; copies pick one at
+What wear does depends on the slot's `VoxelWear`: paint chips and shows bare metal in cuts, and
+rusts; other materials keep their colour all through, may corrode in their own way (`patina`:
+green copper, white zinc) and take rust stains and grime to their own degree. Groups marked
+`clean` (glass, labels, lights) and the source's `protected_indices` are left alone. A seam is
+where two surfaces (palette groups or parts) meet and both are open on the same side: two paints
+next to each other, or what lies behind a thin panel, are none. Each weathering resource makes `variants` looks per model; copies pick one at
 random.
+
+### Lights
+
+A palette group's `glow` travels in the colours' alpha (1 + glow; `VoxelSource.add_glow`) through
+weathering and bakes into the palette texture. `VoxelBody.set_lit(false)` swaps to an unlit copy
+of the material. Pieces cut loose start unlit; parts taken off whole (`split_off`) keep theirs.
 
 ### Baking and spawn templates
 

@@ -4,7 +4,6 @@
 [ext_resource type="Script" uid="uid://wlu6jcrg1lu6" path="res://game/features/collectible_feature.gd" id="2_coll"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="3_preset"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="4_mat"]
-[ext_resource type="Resource" uid="uid://cp1m62tc5dj11" path="res://data/materials/paper.tres" id="5_paper"]
 [ext_resource type="Resource" uid="uid://cc5c3pdpgqks" path="res://assets/voxels/props/cash_wad.vox" id="6_vox"]
 [ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_part"]
 [ext_resource type="Resource" uid="uid://d8fiaq8a3qav" path="res://data/parts/cash.tres" id="8_cash"]
@@ -16,17 +15,11 @@ script = ExtResource("2_coll")
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("9_src")
 model = ExtResource("6_vox")
-protected_indices = PackedInt32Array()
-materials = Dictionary[int, ExtResource("4_mat")]({
-1: ExtResource("5_paper"),
-2: ExtResource("5_paper"),
-3: ExtResource("5_paper")
-})
 parts = Dictionary[int, ExtResource("7_part")]({
-1: ExtResource("8_cash"),
-2: ExtResource("8_cash"),
-3: ExtResource("8_cash")
+86: ExtResource("8_cash"),
+87: ExtResource("8_cash")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("3_preset")

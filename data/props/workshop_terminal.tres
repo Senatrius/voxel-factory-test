@@ -11,7 +11,6 @@
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="8_yxv3q"]
 [ext_resource type="Resource" uid="uid://3cup2dhyul5d" path="res://data/parts/terminal_door_left.tres" id="9_door_part"]
 [ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="10_part"]
-[ext_resource type="Resource" uid="uid://c27fnowfgycdc" path="res://data/parts/terminal_door_right.tres" id="11_door_right"]
 
 [sub_resource type="Resource" id="Device"]
 script = ExtResource("2_attach")
@@ -20,22 +19,19 @@ scene = ExtResource("3_device")
 [sub_resource type="Resource" id="DoorLeft"]
 script = ExtResource("8_door")
 door_part = ExtResource("9_door_part")
-hinge_voxels = Vector3(5, 0, 22)
+hinge_voxels = Vector3(6, 0, 28)
 open_degrees = 95.0
 hinge_friction = 0.5
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")
 model = ExtResource("5_vox")
-protected_indices = PackedInt32Array()
 parts = Dictionary[int, ExtResource("10_part")]({
-8: ExtResource("9_door_part"),
-9: ExtResource("9_door_part"),
-10: ExtResource("9_door_part"),
-15: ExtResource("11_door_right"),
-16: ExtResource("11_door_right"),
-17: ExtResource("11_door_right")
+165: ExtResource("9_door_part"),
+166: ExtResource("9_door_part"),
+168: ExtResource("9_door_part")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("4_preset")

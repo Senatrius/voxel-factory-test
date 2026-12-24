@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="VoxelWear" format=3 uid="uid://avetwt5ul55ld"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_wear.gd" id="1_wear"]
+
+[resource]
+resource_name = "Aluminium"
+script = ExtResource("1_wear")
+painted = false
+rust = 0.0
+patina = 0.35
+patina_color = Color(0.8, 0.81, 0.8, 1)
+stain = 0.5
+grime = 0.9

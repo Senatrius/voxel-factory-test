@@ -30,9 +30,10 @@ the crucible into it with a tractor beam (one drone at a time for now).
 
 ```
 addons/vox_importer/   Imports MagicaVoxel .vox files as VoxelModelData (editor plugin).
-addons/voxel_tools/    Project > Tools > Bake Voxel Weathering.
+addons/voxel_tools/    Editor tools: the Voxel Prop panel, and in Project > Tools: bake the weathering,
+                       convert models to the project palette, write the palette image.
 baked/                 Baked weathering of every preset (generated; commit it).
-assets/voxels/         Raw art: props/ (junk, loot) and structures/ (container modules).
+assets/voxels/         Raw art: props/ (junk, loot) and structures/ (fence, pylon).
 voxel/                 The voxel engine: destructible bodies, heat, weathering. Game-agnostic;
                        see voxel/README.md. voxel/native/ holds the native module's libraries.
 native/                The voxel engine's native module (C++ GDExtension) source and build;
@@ -396,18 +397,32 @@ HaulerDrone._make_visuals). A scene can't refer back to its own blueprint (cycli
 **A torch tip.** A `TorchTip` resource in `data/torch_tips/` added to the torch's `tips` on
 `player/tools/torch_tool.tscn`; `unlock` empty means always available.
 
-**A new piece of junk.** Model it in MagicaVoxel with flat colours, drop the `.vox` into
+**A new piece of junk.** Model it in MagicaVoxel with the project palette
+(`tools/palette/PALETTE.md`: slots are materials), drop the `.vox` into
 `assets/voxels/props/`, then make a `ScrapPreset` in `data/props/`: a `VoxelModelSource` with the
 model, a weathering style, density, heat resistance and value per kg. Add it to
 `data/spawn_tables/yard_junk.tres` with a weight, or place a `VoxelSpawner` with it in a level.
 Its weathering is baked the first time you run the game from the editor (or with Project >
 Tools > Bake Voxel Weathering); commit the new file in `baked/` with it.
 
-**Materials and salvageable parts.** Give each material and each part its own palette colours
-in the model. In the preset's source, map palette indices to `ScrapMaterial`s (`materials`) and
-`ScrapPart`s (`parts`). New materials and parts are resources in `data/materials/` and
-`data/parts/`. A part sells once cut free (part voxels at least half the piece) for
+**Materials and salvageable parts.** Materials come from the palette: each slot means one
+material in every model (`data/palette/scrap_palette.tres`, a `VoxelPalette`; the project setting
+`voxel/palette/project_palette` names it). A preset only lists exceptions (`materials` on its
+source). A part (`ScrapPart`, a door, a lid) needs slots nothing else in the model uses, mapped
+in `parts`; to look like the body around it, it uses their twins (slot + 128). The Voxel Prop
+panel does this for a region you pick. New materials and parts are resources in
+`data/materials/` and `data/parts/`. A part sells once cut free (part voxels at least half the piece) for
 `value * integrity²`, and for nothing below `min_integrity`.
+
+**Doors, screens, devices: the Voxel Prop panel.** Select a preset and the panel (bottom of the
+editor) shows it: worn, as painted, by material or by part. Click a voxel to see its slot,
+material and part. "Place on the model" lists what the preset's features put on it (hinges,
+attached scenes): click where it goes, or type it. For a door, the slider swings it and the line
+below says whether it cuts into the frame. A feature shows up there by overriding
+`PropFeature.get_placements()`. Spawners show the real model in the 3D editor.
+
+**Lights.** Paint them in the palette's light slots (97-104). `PowerDevice.is_lit()` switches the
+lights of its body (`VoxelBody.set_lit`); without a device they are always on.
 
 **Things to find.** Make a `SpawnTable` in `data/spawn_tables/` and add a `ContentsFeature`
 with it to the container preset's `features`. It rolls `rolls` times per surface
@@ -422,8 +437,7 @@ the parts bin. Set `enclosed` off for open shelving, so it spills when tipped ov
 
 **Small scrap.** `data/props/scrap/` holds simple, recognizable junk for lying around in
 numbers (rod, flat bar, angle, channel, coil spring, pipe flange, bent, folded and corrugated
-sheet, pipe elbow), all in `data/spawn_tables/small_scrap.tres`. Models come from
-`tools/make_placeholder_props.py` (`scrap_*`): 2 cm voxels, bare steel or old paint, rusted by
+sheet, pipe elbow), all in `data/spawn_tables/small_scrap.tres`. Models `scrap_*`: 2 cm voxels, bare steel or old paint, rusted by
 `rusty_metal`; solid where a hollow would only add collision boxes (the spring's gaps and the
 elbow's bore are a dark colour kept out of weathering with `protected_indices`). At most 33
 collision boxes each. As ordinary bodies, 1000 of them cost (this machine, headless):
@@ -463,8 +477,8 @@ prop rather than standing on its edge against it. It doesn't go back on.
 
 **A structure** (fence, pylon, anything big or built from modules). Model the modules in
 MagicaVoxel with one shared palette, then make a preset with a `VoxelAssemblySource` placing
-them (see `data/props/fence.tres`, modules from `tools/make_placeholder_props.py`). Moving
-modules (gates) get their own colours, mapped to a part in `part_map`, plus a
+them (see `data/props/fence.tres`, modules in `assets/voxels/structures/`). Moving
+modules (gates) get their own slots, mapped to a part in `part_map`, plus a
 `HingedDoorFeature`. Lattices and mesh (chain-link, pylons) should set `collision_cell` to 2 or
 4 on the preset, or exact collision costs thousands of boxes and slows the player near them.
 

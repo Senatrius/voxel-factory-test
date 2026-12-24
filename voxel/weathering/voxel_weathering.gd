@@ -6,7 +6,8 @@ extends Resource
 ## Rust starts where real rust starts, and nowhere else:
 ## - crevices: inside corners, gaps, recesses, where something sits on the ground (water and
 ##   dirt collect there),
-## - seams: where two colours of the model meet (panels, doors, trims usually join there),
+## - seams: where two different surfaces of the model meet in the open (a door in its frame, a
+##   steel strap on a wood panel). Two paints on one panel are no seam,
 ## - the bottom of the object,
 ## - a little on exposed edges.
 ## From there it runs downward as streaks. Noise does not create rust; it only breaks the
@@ -15,7 +16,11 @@ extends Resource
 ## On top: chipped paint on edges, grime low down and in crevices, per-voxel shade variation,
 ## and bare metal inside thick parts so cuts show clean steel.
 ##
-## weather() is a pure function of the grid, the palette and the settings. Presets bake its
+## What wear does depends on the material (VoxelWear, from the project's VoxelPalette): paint
+## chips and rusts, bare steel rusts, copper goes green, plastic only gets dirty, glass and
+## lights stay clean. The settings here say how worn the object is as a whole.
+##
+## weather() is a pure function of the grid, the palette, the slots' wear and the settings. Presets bake its
 ## results to disk in the editor (VoxelBodyPreset.bake), so the game only loads them;
 ## fingerprint() tells when a bake is out of date.
 
@@ -28,7 +33,7 @@ extends Resource
 @export_range(0.0, 1.0) var rust_amount := 0.42
 ## Rust in crevices: inside corners, gaps, recesses, ground contact.
 @export_range(0.0, 1.0) var crevice_bias := 0.6
-## Rust along seams, where two colours of the model meet.
+## Rust along seams, where two different surfaces meet.
 @export_range(0.0, 1.0) var seam_bias := 0.5
 ## Rust along the bottom of the object.
 @export_range(0.0, 1.0) var bottom_bias := 0.5
@@ -75,7 +80,7 @@ const _RUST_SHADES := 8
 const _CREVICE_REACH := 3
 
 ## Bump when weather() changes what it produces, so every bake is redone.
-const VERSION := 1
+const VERSION := 2
 
 
 ## The seed weather() uses for a variant.
@@ -84,7 +89,7 @@ func seed_for(variant: int) -> int:
 
 
 ## Hash of everything weathering `source` depends on: this algorithm's VERSION, these settings,
-## and the source's voxels, palette and protected colours. Equal fingerprints, equal results.
+## and the source's voxels, palette and how its slots wear. Equal fingerprints, equal results.
 func fingerprint(source: VoxelSource) -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
@@ -100,13 +105,21 @@ func fingerprint(source: VoxelSource) -> String:
 	ctx.update(var_to_str(grid.size).to_utf8_buffer())
 	ctx.update(grid.cells)
 	ctx.update(var_to_str(source.get_palette()).to_utf8_buffer())
-	ctx.update(var_to_str(source.get_protected_indices()).to_utf8_buffer())
+	var used := PackedInt32Array()
+	for slot in range(1, 256):
+		if grid.cells.has(slot):
+			used.append(slot)
+	ctx.update(source.get_slot_info().describe(used).to_utf8_buffer())
 	return ctx.finish().hex_encode()
 
 
-## Weathers a grid. Pure function of its inputs and the given seed.
+## Weathers a grid. Pure function of its inputs and the given seed. slots: how each palette slot
+## ages (VoxelSource.get_slot_info); without it every slot is painted steel of its own.
 func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
-		extra_protected := PackedInt32Array()) -> Result:
+		slots: VoxelSlotInfo = null) -> Result:
+	if slots == null:
+		slots = VoxelSlotInfo.new()
+	var default_wear := VoxelWear.new()
 	var gradient := rust_gradient if rust_gradient != null else _default_rust()
 	var noise := FastNoiseLite.new()
 	noise.seed = variant_seed
@@ -120,11 +133,10 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 	var out_cells := PackedByteArray()
 	out_cells.resize(cells.size())
 	var builder := _PaletteBuilder.new()
-	var protected: Dictionary[int, bool] = {}
+	var clean := slots.clean.duplicate()
 	for i in protected_indices:
-		protected[i] = true
-	for i in extra_protected:
-		protected[i] = true
+		clean[i] = 1
+	var surface := slots.surface
 	var height := float(maxi(size.y - 1, 1))
 	var stride_y := grid.stride_y
 	var stride_z := grid.stride_z
@@ -144,13 +156,14 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 				var src := cells[idx]
 				if src == 0:
 					continue
-				if protected.has(src):
+				if clean[src] == 1:
 					out_cells[idx] = builder.index_of("p%d" % src, _color(palette, src))
 					continue
+				var wear: VoxelWear = slots.wears[src] if slots.wears[src] != null else default_wear
 				var open_mask := _open_mask(cells, size, stride_y, stride_z, x, y, z, idx)
 				var shade := clampi(int(_hash(x, y, z, variant_seed + 202) * _SHADES), 0, _SHADES - 1)
 				if open_mask == 0:
-					if bare_interior:
+					if bare_interior and wear.painted:
 						out_cells[idx] = builder.index_of("m%d:0" % shade, _shaded(bare_metal, shade))
 					else:
 						out_cells[idx] = builder.index_of("c%d:%d:0" % [src, shade], _shaded(_color(palette, src), shade))
@@ -160,7 +173,7 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 				var hash_b := _hash(x, y, z, variant_seed + 101)
 				var edge := _edge_factor(cells, size, stride_y, stride_z, x, y, z, idx)
 				var crevice := _crevice(cells, size, stride_y, stride_z, x, y, z, open_mask)
-				var seam := _seam(cells, size, stride_y, stride_z, x, y, z, idx, src, protected)
+				var seam := _seam(cells, size, stride_y, stride_z, x, y, z, idx, surface, open_mask)
 
 				# Where rust starts. Noise only modulates it.
 				var source_strength := minf(crevice * crevice_bias * 1.6 + seam * seam_bias * 1.2 \
@@ -172,8 +185,9 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 				var micro := noise.get_noise_3d(x * 1.4 + 37.0, y * 1.4, z * 1.4 - 19.0) * 0.5 + 0.5
 				var combined := macro * 0.65 + micro * 0.35
 				var patch := smoothstep(0.44, 0.76, combined)
-				var rust := source_strength * patch
-				if hash_b < pitting * 0.015:
+				var corrosion := source_strength * patch
+				var rust := corrosion * wear.rust
+				if hash_b < pitting * 0.015 and wear.rust > 0.0:
 					rust = maxf(rust, 1.0)
 
 				# Rust running down from above. Each column drips a little differently.
@@ -182,21 +196,27 @@ func weather(grid: VoxelGrid, palette: PackedColorArray, variant_seed: int,
 					var column := 0.8 + 0.2 * _hash(x, 0, z, variant_seed + 303)
 					from_above = drip[idx + stride_y] * drip_keep * column
 				drip[idx] = maxf(rust, from_above)
-				var stain := from_above * streaks
-				var value := maxf(rust, stain)
+				var stain := from_above * streaks * wear.stain
+				# Rust water only eats into what can rust; on anything else it leaves a stain.
+				var value := maxf(rust, stain if wear.rust > 0.0 else 0.0)
 				value += (hash_a - 0.5) * feather * 2.0
 
 				var grime := (low * 0.8 + crevice * 0.9) * grime_amount + from_above * streaks * 0.35
-				grime += (hash_b - 0.5) * 0.12
+				grime = grime * wear.grime + (hash_b - 0.5) * 0.12
 				var grime_level := 2 if grime > 0.7 else (1 if grime > 0.4 else 0)
 
-				if value > threshold:
+				if value > threshold and wear.rust > 0.0:
 					var depth := clampf((value - threshold) * 2.0, 0.0, 1.0)
 					var rust_shade := clampi(int((1.0 - depth) * (_RUST_SHADES - 1) + (hash_b - 0.5) * 2.5), 0, _RUST_SHADES - 1)
 					out_cells[idx] = builder.index_of("r%d:%d" % [rust_shade, grime_level],
 							_grimed(gradient.sample(float(rust_shade) / (_RUST_SHADES - 1)), grime_level))
-				elif edge > 0.5 and hash_b < chip_amount * edge:
+				elif wear.painted and edge > 0.5 and hash_b < chip_amount * edge:
 					out_cells[idx] = builder.index_of("m%d:%d" % [shade, grime_level], _grimed(_shaded(bare_metal, shade), grime_level))
+				elif corrosion * wear.patina + (hash_a - 0.5) * feather > 0.16:
+					# Corrosion that isn't rust: green copper, white zinc.
+					var strong := 1 if corrosion * wear.patina > 0.3 else 0
+					var tarnished := _color(palette, src).lerp(wear.patina_color, 0.65 if strong == 1 else 0.35)
+					out_cells[idx] = builder.index_of("t%d:%d:%d" % [src, strong, grime_level], _grimed(tarnished, grime_level))
 				elif stain + (hash_a - 0.5) * feather * 2.0 > threshold * 0.45:
 					# Rust-coloured stain running down from a rust source, below the rust itself.
 					var tint := clampi(int(stain / threshold * 3.0), 1, 2)
@@ -264,24 +284,40 @@ static func _crevice(cells: PackedByteArray, size: Vector3i, stride_y: int, stri
 	return clampf(best, 0.0, 1.0)
 
 
-## 1 if a solid neighbour has a different (unprotected-or-not) colour: a seam in the model.
+## 1 if a seam runs along this voxel: a neighbour of another surface that is open on the same
+## side, so the joint shows. What lies behind a thin panel is no seam.
 static func _seam(cells: PackedByteArray, size: Vector3i, stride_y: int, stride_z: int,
-		x: int, y: int, z: int, idx: int, src: int, protected: Dictionary[int, bool]) -> float:
-	var neighbours: Array[int] = []
-	if x > 0:
-		neighbours.append(cells[idx - 1])
-	if x < size.x - 1:
-		neighbours.append(cells[idx + 1])
-	if y > 0:
-		neighbours.append(cells[idx - stride_y])
-	if y < size.y - 1:
-		neighbours.append(cells[idx + stride_y])
-	if z > 0:
-		neighbours.append(cells[idx - stride_z])
-	if z < size.z - 1:
-		neighbours.append(cells[idx + stride_z])
-	for n in neighbours:
-		if n != 0 and n != src:
+		x: int, y: int, z: int, idx: int, surface: PackedInt32Array, open_mask: int) -> float:
+	var own := surface[cells[idx]]
+	for side in 6:
+		var n := idx
+		var nx := x
+		var ny := y
+		var nz := z
+		match side:
+			0:
+				nx -= 1
+				n -= 1
+			1:
+				nx += 1
+				n += 1
+			2:
+				ny -= 1
+				n -= stride_y
+			3:
+				ny += 1
+				n += stride_y
+			4:
+				nz -= 1
+				n -= stride_z
+			5:
+				nz += 1
+				n += stride_z
+		if nx < 0 or ny < 0 or nz < 0 or nx >= size.x or ny >= size.y or nz >= size.z:
+			continue
+		if cells[n] == 0 or surface[cells[n]] == own:
+			continue
+		if open_mask & _open_mask(cells, size, stride_y, stride_z, nx, ny, nz, n) != 0:
 			return 1.0
 	return 0.0
 

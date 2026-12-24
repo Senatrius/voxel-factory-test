@@ -1,3 +1,4 @@
+@tool
 class_name VoxelChunkMesher
 extends RefCounted
 ## Greedy mesher for one chunk of a VoxelGrid.

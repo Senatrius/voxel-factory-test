@@ -19,7 +19,8 @@ func _overrides(body: VoxelBody) -> int:
 
 func run() -> void:
 	await load_level()
-	var container := level.get_node("Container") as VoxelBody
+	var container := spawn_big_box()
+	await frames(2)
 	await frames(5)
 	var chunks := container.get_solid_chunks().size()
 	var instances := container.get_mesh_instances().size()

@@ -30,12 +30,12 @@ open_degrees = 100.0
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("9_src")
 model = ExtResource("7_vox")
-protected_indices = PackedInt32Array()
 parts = Dictionary[int, ExtResource("8_part")]({
-5: ExtResource("5_lid"),
-6: ExtResource("5_lid"),
-7: ExtResource("5_lid")
+41: ExtResource("5_lid"),
+139: ExtResource("5_lid"),
+182: ExtResource("5_lid")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("6_preset")

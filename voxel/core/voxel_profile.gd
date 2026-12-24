@@ -1,3 +1,4 @@
+@tool
 class_name VoxelProfile
 extends RefCounted
 ## Time spent per section of voxel work, summed until read: for benchmarks and the debug HUD.

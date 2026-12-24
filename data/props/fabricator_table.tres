@@ -18,7 +18,7 @@ position_voxels = Vector3(30, 42, 20)
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")
 model = ExtResource("5_vox")
-protected_indices = PackedInt32Array(3, 4)
+protected_indices = PackedInt32Array(45, 40)
 
 [resource]
 script = ExtResource("4_preset")

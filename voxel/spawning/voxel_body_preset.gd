@@ -68,7 +68,7 @@ func create_body(source_override: VoxelSource = null, variant := -1) -> VoxelBod
 		var palette := source_override.get_palette()
 		if weathering != null:
 			var weathered := weathering.weather(grid, palette, weathering.seed_for(0),
-					source_override.get_protected_indices())
+					source_override.get_slot_info())
 			grid = weathered.grid
 			palette = weathered.palette
 		body.setup(grid, palette, VoxelTags.tag(grid, source_override))
@@ -157,7 +157,7 @@ func bake() -> Error:
 	data.size = grid.size
 	for variant in weathering.variants:
 		var weathered := weathering.weather(grid, source.get_palette(), weathering.seed_for(variant),
-				source.get_protected_indices())
+				source.get_slot_info())
 		data.cells.append(weathered.grid.cells)
 		data.palettes.append(weathered.palette)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -187,7 +187,7 @@ func _weathered(variant: int) -> VoxelWeathering.Result:
 	if _bake != null and variant < _bake.get_variant_count():
 		return VoxelWeathering.Result.new(_bake.get_grid(variant), _bake.palettes[variant])
 	return weathering.weather(source.build_grid(), source.get_palette(), weathering.seed_for(variant),
-			source.get_protected_indices())
+			source.get_slot_info())
 
 
 ## Loads the bake once. In editor runs, a missing or out-of-date bake is redone and saved; in

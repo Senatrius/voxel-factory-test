@@ -18,7 +18,7 @@ func run() -> void:
 	cycle.apply()
 	var noon_down := (-cycle.sun.global_basis.z).y
 	var day_energy := cycle.sun.light_energy
-	check(is_equal_approx(cycle.get_sun_elevation(), DayNightCycle.MAX_ELEVATION) and noon_down < -0.4 and noon_down > -0.45,
+	check(is_equal_approx(cycle.get_sun_elevation(), DayNightCycle.MAX_ELEVATION) and is_equal_approx(noon_down, -sin(deg_to_rad(DayNightCycle.MAX_ELEVATION))),
 			"at its highest the sun is %.0f degrees up, no higher" % cycle.get_sun_elevation())
 
 	cycle.time_of_day = 0.5

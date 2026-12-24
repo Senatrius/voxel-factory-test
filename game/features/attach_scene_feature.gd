@@ -11,6 +11,11 @@ extends PropFeature
 @export var yaw_degrees := 0.0
 
 
+func get_placements() -> Array[Dictionary]:
+	var title := scene.resource_path.get_file().get_basename().capitalize() if scene != null else "Scene"
+	return [{"title": title, "property": &"position_voxels", "scene": scene, "yaw_degrees": yaw_degrees}]
+
+
 func apply(body: VoxelBody) -> void:
 	if scene == null:
 		return

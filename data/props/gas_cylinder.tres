@@ -18,11 +18,11 @@ scene = ExtResource("2_763ry")
 [sub_resource type="Resource" id="Resource_y7s7p"]
 script = ExtResource("9_fj2l6")
 model = ExtResource("6_k4bpp")
-protected_indices = PackedInt32Array()
 parts = Dictionary[int, ExtResource("7_j3uqf")]({
-1: ExtResource("8_2snel"),
-2: ExtResource("8_2snel")
+21: ExtResource("8_2snel"),
+27: ExtResource("8_2snel")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("4_0dbcc")

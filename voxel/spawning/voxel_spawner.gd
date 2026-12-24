@@ -51,14 +51,7 @@ func _refresh_preview() -> void:
 	if preset == null or preset.source == null:
 		_preview.mesh = null
 		return
-	# Only the bounds are previewed; building the full mesh in the editor is not worth it here.
+	_preview.mesh = VoxelPreview.of_preset(preset)
+	_preview.scale = Vector3.ONE * preset.voxel_size
 	var extent := Vector3(preset.source.build_grid().size) * preset.voxel_size
-	var box := BoxMesh.new()
-	box.size = extent
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(1.0, 0.6, 0.1, 0.25)
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	box.material = material
-	_preview.mesh = box
-	_preview.position = extent * 0.5 - preset.pivot_offset(extent, pivot)
+	_preview.position = -preset.pivot_offset(extent, pivot)

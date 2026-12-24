@@ -15,7 +15,7 @@ func run() -> void:
 			"the locker's weathering is baked and up to date")
 	if bake != null:
 		var fresh := preset.weathering.weather(preset.source.build_grid(), preset.source.get_palette(),
-				preset.weathering.seed_for(1), preset.source.get_protected_indices())
+				preset.weathering.seed_for(1), preset.source.get_slot_info())
 		check(bake.cells[1] == fresh.grid.cells and bake.palettes[1] == fresh.palette,
 				"a baked variant is exactly what weathering makes")
 	var changed := preset.weathering.duplicate() as VoxelWeathering

@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="3_dxr7c"]
 [ext_resource type="Script" uid="uid://cq2lt7vpnqjhr" path="res://game/scrap/scrap_preset.gd" id="4_xbgpj"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="5_gvrc1"]
-[ext_resource type="Resource" uid="uid://bu5f0v6j6bk4s" path="res://data/materials/glass.tres" id="6_6h7yr"]
 [ext_resource type="Resource" uid="uid://tc5ckvvuhcf0" path="res://assets/voxels/props/lamp_post.vox" id="7_iift4"]
 [ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="8_u8i1s"]
 [ext_resource type="Resource" uid="uid://bvcuy55mgjav2" path="res://data/parts/light_bulb.tres" id="9_r2dvc"]
@@ -19,13 +18,10 @@ scene = ExtResource("2_qll0o")
 [sub_resource type="Resource" id="Resource_loyo2"]
 script = ExtResource("10_210y8")
 model = ExtResource("7_iift4")
-protected_indices = PackedInt32Array()
-materials = Dictionary[int, ExtResource("5_gvrc1")]({
-4: ExtResource("6_6h7yr")
-})
 parts = Dictionary[int, ExtResource("8_u8i1s")]({
-4: ExtResource("9_r2dvc")
+97: ExtResource("9_r2dvc")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("4_xbgpj")

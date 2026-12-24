@@ -1,3 +1,4 @@
+@tool
 class_name VoxelColors
 extends RefCounted
 ## The colours of a voxel grid as GPU textures, so meshes can merge faces by shape alone.
@@ -11,13 +12,19 @@ extends RefCounted
 ## are never read). So the textures are made once and shared: by every body spawned from the
 ## same weathered variant, and by every piece cut from them, each reading at its own offset.
 
+## The brightest glow the palette texture can hold (its alpha is glow / MAX_GLOW).
+const MAX_GLOW := 16.0
 const SHADER := preload("res://voxel/shaders/voxel.gdshader")
 
 var cells_texture: ImageTexture3D
 var palette_texture: ImageTexture
 
-## Shared by every body at offset zero (all spawned copies).
+## Some voxels give off light (VoxelPaletteGroup.glow).
+var has_glow := false
+
+## Shared by every body at offset zero (all spawned copies): lights on, lights off.
 var _base_material: ShaderMaterial
+var _base_material_dark: ShaderMaterial
 var _impostor_material: StandardMaterial3D
 var _counts := PackedInt32Array()
 var _palette := PackedColorArray()
@@ -36,13 +43,18 @@ static func build(grid: VoxelGrid, palette: PackedColorArray) -> VoxelColors:
 	colors.cells_texture.create(Image.FORMAT_R8, size.x, size.y, size.z, false, slices)
 	var image := Image.create_empty(256, 1, false, Image.FORMAT_RGBA8)
 	for i in mini(palette.size(), 256):
-		image.set_pixel(i, 0, palette[i])
+		# Alpha above 1 is light (VoxelSource.add_glow); the texture's alpha holds only that.
+		var c := palette[i]
+		var glow := clampf((c.a - 1.0) / MAX_GLOW, 0.0, 1.0)
+		image.set_pixel(i, 0, Color(c.r, c.g, c.b, glow))
 	colors.palette_texture = ImageTexture.create_from_image(image)
 	# How often each colour occurs, for the average colour (native counts, cheap).
 	colors._palette = palette
 	colors._counts.resize(mini(palette.size(), 256))
 	for i in range(1, colors._counts.size()):
 		colors._counts[i] = grid.cells.count(i)
+		if colors._counts[i] > 0 and palette[i].a > 1.0:
+			colors.has_glow = true
 	return colors
 
 
@@ -73,15 +85,22 @@ func impostor_material() -> StandardMaterial3D:
 
 
 ## The material for a body whose grid starts at `offset` in this grid. Spawned copies (offset
-## zero) share one; each piece gets its own.
-func material_for(offset: Vector3i) -> ShaderMaterial:
-	if offset == Vector3i.ZERO and _base_material != null:
-		return _base_material
+## zero) share one (two if they glow); each piece gets its own. lit: its glowing voxels are on.
+func material_for(offset: Vector3i, lit := true) -> ShaderMaterial:
+	var dark := has_glow and not lit
+	if offset == Vector3i.ZERO:
+		var shared := _base_material_dark if dark else _base_material
+		if shared != null:
+			return shared
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter(&"voxel_colors", cells_texture)
 	material.set_shader_parameter(&"palette", palette_texture)
 	material.set_shader_parameter(&"color_offset", offset)
+	material.set_shader_parameter(&"palette_glow", MAX_GLOW if has_glow and lit else 0.0)
 	if offset == Vector3i.ZERO:
-		_base_material = material
+		if dark:
+			_base_material_dark = material
+		else:
+			_base_material = material
 	return material

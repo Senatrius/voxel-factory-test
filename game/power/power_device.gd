@@ -31,6 +31,7 @@ func _ready() -> void:
 	body = _find_body()
 	for node in find_children("*", "PowerSocket", true, false):
 		sockets.append(node as PowerSocket)
+	update_body_lights()
 
 
 ## True while its body exists and still has its required part.
@@ -58,7 +59,20 @@ func set_powered(value: bool) -> void:
 		return
 	powered = value
 	_on_powered_changed(value)
+	update_body_lights()
 	powered_changed.emit(value)
+
+
+## Whether the lights painted on its body (the palette's glow slots) are on. Override when that
+## takes more than power.
+func is_lit() -> bool:
+	return powered and is_working()
+
+
+## Switches the body's painted lights to is_lit(). Call when what is_lit() depends on changes.
+func update_body_lights() -> void:
+	if body != null and is_instance_valid(body):
+		body.set_lit(is_lit())
 
 
 ## Override to react (light on, motor spinning).

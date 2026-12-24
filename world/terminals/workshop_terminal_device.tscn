@@ -33,7 +33,7 @@ screen_size = Vector2(0.45, 0.58)
 resolution = Vector2i(600, 800)
 
 [node name="MainsSwitch" type="Node3D" parent="." unique_id=166607129]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.38, 0.14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.5, 0.38)
 
 [node name="Base" type="MeshInstance3D" parent="MainsSwitch" unique_id=1079549259]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.006)
@@ -52,7 +52,7 @@ script = ExtResource("4_interact")
 reach = 0.25
 
 [node name="Indicator" type="MeshInstance3D" parent="." unique_id=1808532452]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.49, 0.42, 0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 0.56, 0.39)
 mesh = SubResource("IndicatorMesh")
 
 [node name="Glow" type="OmniLight3D" parent="Indicator" unique_id=878543793]
@@ -61,5 +61,5 @@ light_energy = 0.0
 omni_range = 0.45
 
 [node name="Socket" type="Marker3D" parent="." unique_id=1637811118]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.12, 0.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 0.12, 0.31)
 script = ExtResource("5_socket")

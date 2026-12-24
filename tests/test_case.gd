@@ -87,6 +87,23 @@ func spawn(preset_path: String, at: Vector3, yaw := 0.0) -> VoxelBody:
 	return preset.spawn(level if level != null else self, Transform3D(Basis(Vector3.UP, yaw), at))
 
 
+## A fixed hollow steel box of shipping container size (2.4 x 2.4 x 3.1 m, 3 cm voxels), for
+## tests that need one very big body.
+func spawn_big_box(at := Vector3(-3.0, 0.0, -3.5)) -> VoxelBody:
+	var source := VoxelHollowBoxSource.new()
+	source.size = Vector3i(80, 80, 104)
+	var preset := ScrapPreset.new()
+	preset.display_name = "Big box"
+	preset.source = source
+	preset.weathering = load("res://data/weathering/rusty_metal.tres").duplicate()
+	preset.weathering.variants = 1
+	preset.voxel_size = 0.03
+	preset.density = 1050.0
+	var body := preset.create_body()
+	body.anchored = true
+	return preset.place(body, level, Transform3D(Basis.IDENTITY, at))
+
+
 ## Removes the given grid cells of a body, each with a small sphere.
 func cut(body: VoxelBody, cells: Array, radius := 0.022) -> void:
 	for c: Vector3i in cells:

@@ -8,6 +8,18 @@ class_name VoxelModelData extends Resource
 @export var palette_emission: PackedFloat32Array = PackedFloat32Array()
 @export var static_mesh: ArrayMesh
 
+## The palette slots the model uses, in order.
+func get_used_slots() -> PackedInt32Array:
+	var seen := PackedByteArray()
+	seen.resize(256)
+	for i in range(3, voxels.size(), 4):
+		seen[voxels[i]] = 1
+	var out := PackedInt32Array()
+	for slot in range(1, 256):
+		if seen[slot] == 1:
+			out.append(slot)
+	return out
+
 func get_voxel_count() -> int:
 	return voxels.size() / 4
 

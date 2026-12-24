@@ -27,13 +27,12 @@ hinge_voxels = Vector3(1, 0, 20)
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("2_model")
 model = ExtResource("3_vox")
-protected_indices = PackedInt32Array()
 parts = Dictionary[int, ExtResource("5_6tbf5")]({
-2: ExtResource("4_kr85o"),
-3: ExtResource("4_kr85o"),
-4: ExtResource("4_kr85o"),
-7: ExtResource("4_kr85o")
+10: ExtResource("4_kr85o"),
+44: ExtResource("4_kr85o"),
+137: ExtResource("4_kr85o")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("1_preset")

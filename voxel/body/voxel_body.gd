@@ -34,6 +34,8 @@ signal editing
 ## happened: removed, broken or split off as a piece, or absorbed. For whoever keeps something
 ## worked out from the grid (a container's room for things) and wants to redo only that part.
 signal shape_changed(lo: Vector3i, hi: Vector3i)
+## The glowing voxels were switched on or off (set_lit).
+signal lit_changed(lit: bool)
 
 ## See collision_detail.
 enum CollisionDetail { SIMPLE, DETAILED }
@@ -155,6 +157,7 @@ var _collision: VoxelBodyCollision
 var _lod: VoxelBodyLod
 var _visual: Node3D
 var _render_material: ShaderMaterial
+var _lit := true
 ## Chunks that draw on their own (all of them, or hot chunks of grouped bodies).
 var _chunk_meshes: Array[MeshInstance3D] = []
 ## Grouped bodies: every chunk's latest mesh, the group meshes, and groups to re-join.
@@ -521,7 +524,37 @@ func get_chunk_count(ci: int) -> int:
 
 ## The material every chunk draws with (heat materials start from a copy of it).
 func get_render_material() -> ShaderMaterial:
-	return _render_material
+	return _render_material if _lit or colors == null else colors.material_for(color_offset, false)
+
+
+## Whether its glowing voxels (VoxelPaletteGroup.glow) are on.
+func is_lit() -> bool:
+	return _lit
+
+
+## Switches the glowing voxels on or off: a machine's lights with its power.
+func set_lit(value: bool) -> void:
+	if value == _lit:
+		return
+	_lit = value
+	if colors != null and colors.has_glow and _visual != null:
+		for ci in _chunk_meshes.size():
+			if _chunk_meshes[ci] != null:
+				_chunk_meshes[ci].material_override = _override_for(ci)
+		for instance in _group_meshes:
+			if instance != null:
+				instance.material_override = _override_for(-1)
+	lit_changed.emit(value)
+
+
+## What a chunk draws with instead of its mesh's own (lit) material: its heat material, or the
+## unlit one while the lights are off. -1: a render group.
+func _override_for(ci: int) -> Material:
+	if _chunk_override.has(ci):
+		return _chunk_override[ci]
+	if _lit or colors == null or not colors.has_glow:
+		return null
+	return colors.material_for(color_offset, false)
 
 
 ## Draws chunk ci with this material instead (a hot chunk's heat material), or normally again
@@ -534,7 +567,7 @@ func set_chunk_override(ci: int, material: Material) -> void:
 	if _group_dims == Vector3i.ZERO:
 		var instance := _chunk_meshes[ci]
 		if instance != null:
-			instance.material_override = material
+			instance.material_override = _override_for(ci)
 		return
 	_show_chunk(ci)
 	_group_dirty[_group_of(ci)] = true
@@ -610,6 +643,8 @@ func split_off(indices: PackedInt32Array) -> VoxelBody:
 		return null
 	var body := piece.body
 	_commit_piece(piece, false)
+	# Taken apart, not cut loose: its lights stay as they were.
+	body.set_lit(_lit)
 	_rebuild_dirty_chunks()
 	_after_shrink()
 	# The cells were never cut loose: pieces search for splits from what was removed, which is
@@ -746,6 +781,8 @@ func begin_offline_build(p_grid: VoxelGrid, p_palette: PackedColorArray, p_tags:
 	setup(p_grid, p_palette, p_tags, p_colors)
 	color_offset = p_color_offset
 	tags = p_tags
+	# Cut loose: whatever fed its lights is gone (split_off switches them back on).
+	_lit = false
 	_init_tables()
 	_ensure_visual()
 
@@ -1325,7 +1362,7 @@ func _set_instance_mesh(ci: int, arrays: Array) -> void:
 		instance = _new_instance("Chunk%d" % ci)
 		_chunk_meshes[ci] = instance
 	instance.mesh = _shared_mesh("c%d" % ci, arrays)
-	instance.material_override = _chunk_override.get(ci)
+	instance.material_override = _override_for(ci)
 
 
 ## Re-joins the render groups whose chunks changed.
@@ -1348,6 +1385,7 @@ func _flush_groups() -> void:
 			instance = _new_instance("Group%d" % gi)
 			_group_meshes[gi] = instance
 		instance.mesh = _shared_mesh("g%d" % gi, arrays)
+		instance.material_override = _override_for(-1)
 	_group_dirty.clear()
 
 

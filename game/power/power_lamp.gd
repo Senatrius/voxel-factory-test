@@ -1,7 +1,7 @@
 class_name PowerLamp
 extends PowerDevice
-## Lights up while powered and working. `light` and `glow` (an emissive bulb mesh) are shown only
-## while lit. A dusk-to-dawn lamp also needs it to be dark (DayNightCycle.is_dark; always, where
+## Lights up while powered and working. `light` and `glow` (an emissive mesh, for a bulb that
+## isn't painted in the palette's light slots) are shown only while lit. A dusk-to-dawn lamp also needs it to be dark (DayNightCycle.is_dark; always, where
 ## there is no day-night cycle).
 
 @export var light: Light3D
@@ -40,3 +40,4 @@ func _update() -> void:
 		light.visible = lit
 	if glow != null:
 		glow.visible = lit
+	update_body_lights()

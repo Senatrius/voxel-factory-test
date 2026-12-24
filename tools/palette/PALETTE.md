@@ -1,54 +1,58 @@
-# Scrap palette
+# The palette
 
-The colours the placeholder models use, grouped by what they are, for making new models and
-redoing the old ones in MagicaVoxel with a consistent look.
+Every model is painted with one palette, and each slot means the same thing in all of them.
+MagicaVoxel stores a slot number per voxel, not a colour, so what you paint with decides what it
+is: slot 49 is copper everywhere.
 
-- `scrap_palette.png`: 256 x 1 palette strip. In MagicaVoxel's palette panel, load it with the
-  palette options (pixel 0 is colour 1). Each group starts on a new row of the 8-wide panel;
-  rows past the last group are free for your own colours.
-- `scrap_palette_swatches.png`: every colour with its number, hex, RGB and where it is used.
-- `make_palette.py`: the source for both files. Change a colour there and run
-  `python3 make_palette.py` to write them again.
+- `scrap_palette.png`: load it in MagicaVoxel's palette panel (pixel 0 is slot 1).
+- `scrap_palette_swatches.png`: every slot with its number, twin, colour and use.
+- `data/palette/scrap_palette.tres`: the palette itself. Open it in Godot to change a colour or
+  what a group of slots means (material, wear, light), then Project > Tools > Write Palette Image
+  For MagicaVoxel. `make_swatches.py` redraws the sheet.
 
-| Colours | Group |
+| Slots | What it is |
 |---|---|
-| 1-6 | Painted metal: appliances (enamel whites, cream) |
-| 9-16 | Painted metal: industrial (locker blue-grey, navy, terminal green-grey, greens) |
-| 17-24 | Painted metal: warm and safety (reds, orange, safety yellows, ochre) |
-| 25-30 | Painted metal: olive and dark greys |
-| 33-40 | Bare metal: steel and iron, dark to light |
-| 41-48 | Bare metal: galvanized, stainless, aluminium, chrome |
-| 49-56 | Copper, brass, lead |
-| 57-64 | Plastic and rubber: blacks and greys |
-| 65-72 | Plastic: light and coloured (PCB green, RAM blue, display green) |
-| 73-79 | Glass (dark windows, tinted, shelf glass, bulb) |
-| 81-88 | Wood, paper, ceramic |
-| 89-92 | Concrete, acid, sign white, label yellow |
+| 1-6, 9-16, 17-24, 25-30, 91, 105-112 | Painted metal: enamel, industrial colours, warnings, dark; sign white; drum blue, red oxide, teal, container red, hazard black |
+| 33-40, 113 | Bare steel and iron |
+| 41-44, 48 | Galvanized steel |
+| 45, 47 | Bright steel, chrome |
+| 93, 94 | Stainless steel |
+| 46, 95 | Aluminium |
+| 49-52 | Copper |
+| 53-55 | Brass |
+| 56, 96 | Lead |
+| 57-59, 61-72, 90, 114, 115 | Plastic |
+| 60, 116 | Rubber |
+| 73-79, 117 | Glass |
+| 81-83 | Wood |
+| 84, 86, 87, 118 | Paper, card |
+| 88, 92 | Labels (stay clean) |
+| 85 / 89 | Ceramic / concrete |
+| 97-104 | Lights: warm strip, cool tube, screen green, amber, red, green LED, blue, furnace orange |
+| 7, 8, 31, 32, 80, 119-127 | Free: add them to a group in the .tres when you use them |
+| 129-255 | Twins: slot + 128 is the same colour and material again |
 
-## Rules that matter in the game
+## Parts: paint them in the twins
 
-**Paint clean colours.** Weathering adds rust, grime, chips and drips when the game loads the
-model (styles in `data/weathering/`: `rusty_metal`, `old_appliance`, `light_wear`). Paint the
-object as it was new: weathered colours in the model get weathered again.
+The game finds a part (a door, a lid, a compressor) by its slots, so a part needs slots nothing
+else in that model uses. If it looks like nothing around it, any slot will do. If it should look
+like the body, paint it in the body's twin: body in 9, door in 137.
 
-**A part gets its own colours.** Parts are found by palette index: everything in a part's
-colours is that part (`parts` on the preset's model source: palette index to part). So a door, a lid, a compressor or a RAM stick
-must use colours nothing else in the model uses, even when it should look the same. Use a
-near twin one step off (the placeholders do: locker body `#52707c`, door `#54727e`). Add the
-twins in the free rows rather than reusing a body colour.
+You don't have to do that in MagicaVoxel. In Godot, select the preset; in the Voxel Prop panel
+pick the region's two corners, pick or make the part, and press "Make the region this part": it
+repaints the region in the twins and lists them on the preset.
 
-**Colours pick the material.** `materials` on the model source gives colours a `ScrapMaterial`
-(`data/materials/`: aluminium, brass, ceramic, concrete, copper, glass, lead, paper, plastic,
-rubber, stainless, wood; unmapped colours are steel). The material sets the price per kg and
-how hard it is to cut. Keep each material in its own colours, for example copper wire not in
-the same colour as orange paint.
+## Rules
 
-**Keep a few colours untouched by weathering.** `protected_indices` on the model source keeps
-colours clean (glass, labels, screens, bulbs).
-
-**Voxel size.** Props are 2 cm voxels; small detailed things (PC case, TV, microwave, car
-battery, small items) are 1 cm. One model per object, origin at its minimum corner, front
-facing +Z.
-
-**One connected piece.** Every voxel must touch the rest face to face; a loose bit splits off
-as its own piece when the object spawns.
+- **Paint clean colours.** The game adds rust, chips and dirt, by material: paint chips and
+  rusts, bare steel rusts more, galvanized goes white, copper green, plastic and wood only get
+  dirty; glass, labels and lights stay clean. Rust starts in crevices, along the bottom, on
+  edges, and where two different surfaces or parts meet in the open. Two paints side by side are
+  no seam.
+- **Lights** glow. On a machine that runs on power they follow it; on anything else they are
+  always on. A piece cut loose goes dark.
+- **Voxel size**: 2 cm; small detailed things 1 cm. One model per object, front facing you
+  (+Z in Godot).
+- **One connected piece**: every voxel touches the rest face to face, or it falls off.
+- **A model with another palette**: Project > Tools > Convert Models To Project Palette moves it
+  over (nearest colour of the right material) and updates its preset.

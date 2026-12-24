@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VoxelWear" format=3 uid="uid://tlfjt5kdf80cp"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_wear.gd" id="1_wear"]
+
+[resource]
+resource_name = "Dirt only"
+script = ExtResource("1_wear")
+painted = false
+rust = 0.0
+stain = 0.6
+grime = 1.2

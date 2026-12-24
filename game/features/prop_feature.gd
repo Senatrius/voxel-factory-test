@@ -10,6 +10,13 @@ extends Resource
 @abstract func apply(body: VoxelBody) -> void
 
 
+## What of it sits somewhere on the model, for the Voxel Prop panel to show and move:
+## { title, property (a Vector3 in voxels), and optionally scene and yaw_degrees (what goes
+## there), or part, axis and degrees (a door: its part, hinge line and how far it opens) }.
+func get_placements() -> Array[Dictionary]:
+	return []
+
+
 ## Does slow set-up work now (e.g. while loading). Optional.
 func prewarm() -> void:
 	pass

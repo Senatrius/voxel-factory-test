@@ -1,3 +1,4 @@
+@tool
 class_name VoxelNativeBridge
 extends RefCounted
 ## The voxel engine's native module (res://voxel/native, C++ GDExtension, source in res://native),

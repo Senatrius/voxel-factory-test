@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="VoxelWear" format=3 uid="uid://qw8b4pdkhx5py"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_wear.gd" id="1_wear"]
+
+[resource]
+resource_name = "Painted metal"
+script = ExtResource("1_wear")

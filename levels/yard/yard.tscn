@@ -238,13 +238,13 @@ preset = ExtResource("19_6w0oj")
 anchored = true
 
 [node name="LampWest" type="Marker3D" parent="Power" unique_id=255554550]
-transform = Transform3D(0.52991927, 0, 0.8480481, 0, 1, 0, -0.8480481, 0, 0.52991927, -0.2, 0, -0.2)
+transform = Transform3D(0.52991927, 0, 0.8480481, 0, 1, 0, -0.8480481, 0, 0.52991927, -0.0643, 0, -0.1152)
 script = ExtResource("2_spawner")
 preset = ExtResource("20_0mpif")
 anchored = true
 
 [node name="LampEast" type="Marker3D" parent="Power" unique_id=1838647336]
-transform = Transform3D(0.46019974, 0, -0.8878154, 0, 1, 0, 0.8878154, 0, 0.46019974, 5.4, 0, 0)
+transform = Transform3D(0.46019974, 0, -0.8878154, 0, 1, 0, 0.8878154, 0, 0.46019974, 5.258, 0, 0.0736)
 script = ExtResource("2_spawner")
 preset = ExtResource("20_0mpif")
 anchored = true

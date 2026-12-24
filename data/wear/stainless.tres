@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VoxelWear" format=3 uid="uid://lmytbx1kjqevt"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_wear.gd" id="1_wear"]
+
+[resource]
+resource_name = "Stainless"
+script = ExtResource("1_wear")
+painted = false
+rust = 0.0
+stain = 0.5
+grime = 0.8

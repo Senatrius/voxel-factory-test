@@ -14,7 +14,7 @@ extends Node3D
 ## Drones never chase a piece another one has claimed.
 ##
 ## Visuals come from the blueprint's voxels (the same cubes the fabricator printed): the body,
-## and the rotor blades (palette index BLADE_INDEX) as four spinning rotors. Tilt into the
+## and the rotor blades (the voxels of BLADE_PART) as four spinning rotors. Tilt into the
 ## motion, yaw towards it and a hover bob are done in code on the Visual node.
 
 signal state_changed(state: State)
@@ -25,8 +25,8 @@ enum State { INACTIVE, LIFTING_OFF, IDLE, APPROACH, LOCKING, CARRYING, DROPPING 
 
 const GROUP := &"drones"
 const SCAN_INTERVAL := 0.5
-## Palette index of the rotor blades in the model (spun as rotors).
-const BLADE_INDEX := 8
+## The part the rotor blades belong to in the model (spun as rotors).
+const BLADE_PART := preload("res://data/parts/rotor_blade.tres")
 ## Seconds a piece the drone gave up on is left alone.
 const BLACKLIST_SECONDS := 20.0
 ## Pieces that drones have claimed (instance id -> drone), so two never chase one.
@@ -595,6 +595,8 @@ func _make_visuals() -> void:
 	_rotors.clear()
 	var grid := blueprint.get_grid()
 	var palette := blueprint.get_palette()
+	var parts := blueprint.source.get_part_map()
+	var blade_color := Color.GRAY
 	var size := blueprint.voxel_size
 	var extent := blueprint.get_extent()
 	var offset := Vector3(extent.x * 0.5, 0.0, extent.z * 0.5)
@@ -608,14 +610,14 @@ func _make_visuals() -> void:
 			continue
 		var p := Vector3(grid.position_of(idx))
 		var center := (p + Vector3.ONE * 0.5) * size - offset
-		if cell == BLADE_INDEX:
+		if parts.get(cell) == BLADE_PART:
+			blade_color = palette[cell]
 			var q := (1 if center.x > 0.0 else 0) + (2 if center.z > 0.0 else 0)
 			blades[q].append(center)
 		else:
 			body_cells.append(center)
 			body_colors.append(palette[cell] if cell < palette.size() else Color.GRAY)
 	_body_voxels.multimesh = _multimesh(body_cells, body_colors, Vector3.ZERO, size)
-	var blade_color := palette[BLADE_INDEX] if BLADE_INDEX < palette.size() else Color.GRAY
 	for q in 4:
 		if blades[q].is_empty():
 			continue

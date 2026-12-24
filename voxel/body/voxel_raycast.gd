@@ -1,3 +1,4 @@
+@tool
 class_name VoxelRaycast
 extends RefCounted
 ## Ray queries that see voxel bodies' voxels, not their collision shapes.

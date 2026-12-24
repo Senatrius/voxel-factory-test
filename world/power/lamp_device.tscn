@@ -10,28 +10,19 @@ emission_enabled = true
 emission = Color(1, 0.85, 0.6, 1)
 emission_energy_multiplier = 6.0
 
-[sub_resource type="BoxMesh" id="BoxMesh_d71w3"]
-material = SubResource("StandardMaterial3D_wdmt3")
-size = Vector3(0.08, 0.01, 0.08)
-
-[node name="LampDevice" type="Node3D" unique_id=1164963026 node_paths=PackedStringArray("light", "glow")]
+[node name="LampDevice" type="Node3D" unique_id=1164963026 node_paths=PackedStringArray("light")]
 script = ExtResource("1_lmp2s")
 dusk_to_dawn = true
 light = NodePath("Light")
-glow = NodePath("Glow")
 required_part = ExtResource("2_xv2s0")
 
 [node name="Light" type="SpotLight3D" parent="." unique_id=1768436662]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0.08, 1.96, 0.52)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0.08, 3.28, 0.72)
 light_color = Color(1, 0.82, 0.55, 1)
-light_energy = 4.0
+light_energy = 5.0
 shadow_enabled = true
-spot_range = 8.0
+spot_range = 10.0
 spot_angle = 60.0
-
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=77523512]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 1.975, 0.52)
-mesh = SubResource("BoxMesh_d71w3")
 
 [node name="SocketA" type="Marker3D" parent="." unique_id=1983753197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, 0.03, 0.17)

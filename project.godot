@@ -537,3 +537,7 @@ voxel_time={
 "type": "float",
 "value": 0.0
 }
+
+[voxel]
+
+palette/project_palette="res://data/palette/scrap_palette.tres"

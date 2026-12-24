@@ -48,6 +48,10 @@ func is_on() -> bool:
 	return powered and mains_on
 
 
+func is_lit() -> bool:
+	return is_on() and is_working()
+
+
 func _on_powered_changed(_value: bool) -> void:
 	_update()
 
@@ -55,6 +59,7 @@ func _on_powered_changed(_value: bool) -> void:
 func _update() -> void:
 	if not is_node_ready():
 		return
+	update_body_lights()
 	if screen != null:
 		screen.powered = is_on()
 	if lever != null:

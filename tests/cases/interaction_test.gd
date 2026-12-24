@@ -136,7 +136,7 @@ func _power() -> void:
 
 	# The lit lamp loses its bulb.
 	var lit_lamp: PowerLamp = lamps[0] if lamps[0].is_lit() else lamps[1]
-	var bulb := lit_lamp.body.to_global(Vector3(3.5, 99.5, 25.5) * lit_lamp.body.voxel_size)
+	var bulb := lit_lamp.body.to_global(Vector3(4.0, 165.5, 36.0) * lit_lamp.body.voxel_size)
 	lit_lamp.body.carve_sphere(bulb, 0.06)
 	await frames(10)
 	check(not lit_lamp.is_lit(), "a lamp without its bulb stays dark")

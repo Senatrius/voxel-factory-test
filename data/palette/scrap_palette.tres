@@ -1,0 +1,166 @@
+[gd_resource type="Resource" script_class="VoxelPalette" format=3 uid="uid://wq41jdc6vnii1"]
+
+[ext_resource type="Script" path="res://voxel/materials/voxel_palette.gd" id="1_palette"]
+[ext_resource type="Script" path="res://voxel/materials/voxel_palette_group.gd" id="2_group"]
+[ext_resource type="Resource" uid="uid://dt4hq6rnhu68o" path="res://data/materials/aluminium.tres" id="m_aluminium"]
+[ext_resource type="Resource" uid="uid://cxktob3bv02cp" path="res://data/materials/brass.tres" id="m_brass"]
+[ext_resource type="Resource" uid="uid://6ytiyon6ys78" path="res://data/materials/ceramic.tres" id="m_ceramic"]
+[ext_resource type="Resource" uid="uid://d0hppar16dwc5" path="res://data/materials/concrete.tres" id="m_concrete"]
+[ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://data/materials/copper.tres" id="m_copper"]
+[ext_resource type="Resource" uid="uid://bu5f0v6j6bk4s" path="res://data/materials/glass.tres" id="m_glass"]
+[ext_resource type="Resource" uid="uid://cdf74u1gwuk0u" path="res://data/materials/lead.tres" id="m_lead"]
+[ext_resource type="Resource" uid="uid://cp1m62tc5dj11" path="res://data/materials/paper.tres" id="m_paper"]
+[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="m_plastic"]
+[ext_resource type="Resource" uid="uid://8n4maqo7nuap" path="res://data/materials/rubber.tres" id="m_rubber"]
+[ext_resource type="Resource" uid="uid://be4xld0253en2" path="res://data/materials/stainless.tres" id="m_stainless"]
+[ext_resource type="Resource" uid="uid://coquo5bsgav74" path="res://data/materials/wood.tres" id="m_wood"]
+[ext_resource type="Resource" uid="uid://8gpan1rlykei3" path="res://data/wear/bare_steel.tres" id="w_bare_steel"]
+[ext_resource type="Resource" uid="uid://iiaannkksum8n" path="res://data/wear/galvanized.tres" id="w_galvanized"]
+[ext_resource type="Resource" uid="uid://qw8b4pdkhx5py" path="res://data/wear/painted_metal.tres" id="w_painted_metal"]
+[ext_resource type="Resource" uid="uid://lmytbx1kjqevt" path="res://data/wear/stainless.tres" id="w_stainless"]
+
+[sub_resource type="Resource" id="Group00"]
+resource_name = "Painted metal"
+script = ExtResource("2_group")
+title = "Painted metal"
+slots = PackedInt32Array(1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 91, 105, 106, 107, 108, 109, 110, 111, 112)
+wear = ExtResource("w_painted_metal")
+
+[sub_resource type="Resource" id="Group01"]
+resource_name = "Bare steel and iron"
+script = ExtResource("2_group")
+title = "Bare steel and iron"
+slots = PackedInt32Array(33, 34, 35, 36, 37, 38, 39, 40, 113)
+wear = ExtResource("w_bare_steel")
+
+[sub_resource type="Resource" id="Group02"]
+resource_name = "Galvanized steel"
+script = ExtResource("2_group")
+title = "Galvanized steel"
+slots = PackedInt32Array(41, 42, 43, 44, 48)
+wear = ExtResource("w_galvanized")
+
+[sub_resource type="Resource" id="Group03"]
+resource_name = "Bright steel and chrome"
+script = ExtResource("2_group")
+title = "Bright steel and chrome"
+slots = PackedInt32Array(45, 47)
+wear = ExtResource("w_stainless")
+
+[sub_resource type="Resource" id="Group04"]
+resource_name = "Stainless steel"
+script = ExtResource("2_group")
+title = "Stainless steel"
+slots = PackedInt32Array(93, 94)
+material = ExtResource("m_stainless")
+
+[sub_resource type="Resource" id="Group05"]
+resource_name = "Aluminium"
+script = ExtResource("2_group")
+title = "Aluminium"
+slots = PackedInt32Array(46, 95)
+material = ExtResource("m_aluminium")
+
+[sub_resource type="Resource" id="Group06"]
+resource_name = "Copper"
+script = ExtResource("2_group")
+title = "Copper"
+slots = PackedInt32Array(49, 50, 51, 52)
+material = ExtResource("m_copper")
+
+[sub_resource type="Resource" id="Group07"]
+resource_name = "Brass"
+script = ExtResource("2_group")
+title = "Brass"
+slots = PackedInt32Array(53, 54, 55)
+material = ExtResource("m_brass")
+
+[sub_resource type="Resource" id="Group08"]
+resource_name = "Lead"
+script = ExtResource("2_group")
+title = "Lead"
+slots = PackedInt32Array(56, 96)
+material = ExtResource("m_lead")
+
+[sub_resource type="Resource" id="Group09"]
+resource_name = "Plastic"
+script = ExtResource("2_group")
+title = "Plastic"
+slots = PackedInt32Array(57, 58, 59, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 90, 114, 115)
+material = ExtResource("m_plastic")
+
+[sub_resource type="Resource" id="Group10"]
+resource_name = "Rubber"
+script = ExtResource("2_group")
+title = "Rubber"
+slots = PackedInt32Array(60, 116)
+material = ExtResource("m_rubber")
+
+[sub_resource type="Resource" id="Group11"]
+resource_name = "Glass"
+script = ExtResource("2_group")
+title = "Glass"
+slots = PackedInt32Array(73, 74, 75, 76, 77, 78, 79, 117)
+material = ExtResource("m_glass")
+clean = true
+
+[sub_resource type="Resource" id="Group12"]
+resource_name = "Wood"
+script = ExtResource("2_group")
+title = "Wood"
+slots = PackedInt32Array(81, 82, 83)
+material = ExtResource("m_wood")
+
+[sub_resource type="Resource" id="Group13"]
+resource_name = "Paper and card"
+script = ExtResource("2_group")
+title = "Paper and card"
+slots = PackedInt32Array(84, 86, 87, 118)
+material = ExtResource("m_paper")
+
+[sub_resource type="Resource" id="Group14"]
+resource_name = "Labels"
+script = ExtResource("2_group")
+title = "Labels"
+slots = PackedInt32Array(88, 92)
+material = ExtResource("m_paper")
+clean = true
+
+[sub_resource type="Resource" id="Group15"]
+resource_name = "Ceramic"
+script = ExtResource("2_group")
+title = "Ceramic"
+slots = PackedInt32Array(85)
+material = ExtResource("m_ceramic")
+
+[sub_resource type="Resource" id="Group16"]
+resource_name = "Concrete"
+script = ExtResource("2_group")
+title = "Concrete"
+slots = PackedInt32Array(89)
+material = ExtResource("m_concrete")
+
+[sub_resource type="Resource" id="Group17"]
+resource_name = "Lights"
+script = ExtResource("2_group")
+title = "Lights"
+slots = PackedInt32Array(97, 98, 99, 100)
+material = ExtResource("m_glass")
+clean = true
+glow = 2.2
+
+[sub_resource type="Resource" id="Group18"]
+resource_name = "Lights, small and strong"
+script = ExtResource("2_group")
+title = "Lights, small and strong"
+slots = PackedInt32Array(101, 102, 103, 104)
+material = ExtResource("m_glass")
+clean = true
+glow = 3.2
+
+[resource]
+resource_name = "Scrap palette"
+script = ExtResource("1_palette")
+colors = PackedColorArray(0, 0, 0, 0, 0.886275, 0.870588, 0.831373, 1, 0.901961, 0.886275, 0.823529, 1, 0.92549, 0.92549, 0.909804, 1, 0.815686, 0.776471, 0.690196, 1, 0.690196, 0.65098, 0.572549, 1, 0.235294, 0.235294, 0.243137, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.321569, 0.439216, 0.486275, 1, 0.227451, 0.321569, 0.360784, 1, 0.14902, 0.235294, 0.329412, 1, 0.203922, 0.282353, 0.376471, 1, 0.258824, 0.321569, 0.290196, 1, 0.243137, 0.360784, 0.227451, 1, 0.133333, 0.227451, 0.172549, 1, 0.188235, 0.298039, 0.227451, 1, 0.666667, 0.156863, 0.141176, 1, 0.690196, 0.164706, 0.12549, 1, 0.690196, 0.141176, 0.109804, 1, 0.588235, 0.156863, 0.117647, 1, 0.768627, 0.501961, 0.172549, 1, 0.839216, 0.658824, 0.156863, 1, 0.784314, 0.658824, 0.164706, 1, 0.588235, 0.501961, 0.203922, 1, 0.305882, 0.337255, 0.203922, 1, 0.27451, 0.305882, 0.180392, 1, 0.227451, 0.235294, 0.25098, 1, 0.258824, 0.266667, 0.282353, 1, 0.25098, 0.258824, 0.27451, 1, 0.196078, 0.203922, 0.219608, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.109804, 0.109804, 0.117647, 1, 0.156863, 0.156863, 0.164706, 1, 0.172549, 0.164706, 0.156863, 1, 0.27451, 0.282353, 0.305882, 1, 0.360784, 0.368627, 0.384314, 1, 0.431373, 0.439216, 0.454902, 1, 0.462745, 0.470588, 0.486275, 1, 0.478431, 0.486275, 0.501961, 1, 0.580392, 0.596078, 0.588235, 1, 0.588235, 0.603922, 0.596078, 1, 0.588235, 0.588235, 0.603922, 1, 0.588235, 0.611765, 0.627451, 1, 0.666667, 0.67451, 0.690196, 1, 0.690196, 0.705882, 0.721569, 1, 0.745098, 0.752941, 0.768627, 1, 0.666667, 0.690196, 0.705882, 1, 0.768627, 0.462745, 0.258824, 1, 0.658824, 0.376471, 0.188235, 1, 0.721569, 0.415686, 0.203922, 1, 0.729412, 0.407843, 0.196078, 1, 0.768627, 0.627451, 0.282353, 1, 0.729412, 0.588235, 0.282353, 1, 0.768627, 0.666667, 0.352941, 1, 0.54902, 0.556863, 0.572549, 1, 0.0941176, 0.0941176, 0.101961, 1, 0.117647, 0.117647, 0.12549, 1, 0.133333, 0.133333, 0.141176, 1, 0.141176, 0.141176, 0.14902, 1, 0.156863, 0.156863, 0.172549, 1, 0.156863, 0.164706, 0.180392, 1, 0.27451, 0.282353, 0.298039, 1, 0.313725, 0.321569, 0.337255, 1, 0.823529, 0.831373, 0.839216, 1, 0.933333, 0.933333, 0.909804, 1, 0.133333, 0.360784, 0.203922, 1, 0.109804, 0.27451, 0.470588, 1, 0.141176, 0.235294, 0.54902, 1, 0.666667, 0.156863, 0.141176, 1, 0.235294, 0.54902, 0.352941, 1, 0.862745, 0.784314, 0.235294, 1, 0.117647, 0.133333, 0.141176, 1, 0.14902, 0.203922, 0.258824, 1, 0.156863, 0.203922, 0.227451, 1, 0.180392, 0.227451, 0.211765, 1, 0.588235, 0.705882, 0.745098, 1, 0.705882, 0.784314, 0.784314, 1, 0.921569, 0.901961, 0.784314, 1, 0, 0, 0, 1, 0.478431, 0.305882, 0.172549, 1, 0.337255, 0.203922, 0.109804, 1, 0.470588, 0.329412, 0.203922, 1, 0.27451, 0.227451, 0.180392, 1, 0.431373, 0.25098, 0.141176, 1, 0.462745, 0.572549, 0.407843, 1, 0.768627, 0.729412, 0.588235, 1, 0.823529, 0.823529, 0.784314, 1, 0.611765, 0.596078, 0.564706, 1, 0.588235, 0.666667, 0.470588, 1, 0.941176, 0.941176, 0.941176, 1, 0.784314, 0.745098, 0.235294, 1, 0.67451, 0.682353, 0.698039, 1, 0.541176, 0.552941, 0.568627, 1, 0.372549, 0.376471, 0.392157, 1, 0.305882, 0.313725, 0.329412, 1, 1, 0.85098, 0.627451, 1, 0.862745, 0.917647, 1, 1, 0.239216, 1, 0.627451, 1, 1, 0.682353, 0.164706, 1, 1, 0.227451, 0.141176, 1, 0.321569, 1, 0.352941, 1, 0.27451, 0.666667, 0.901961, 1, 1, 0.478431, 0.117647, 1, 0.203922, 0.329412, 0.54902, 1, 0.862745, 0.431373, 0.117647, 1, 0.478431, 0.247059, 0.164706, 1, 0.45098, 0.298039, 0.2, 1, 0.309804, 0.490196, 0.470588, 1, 0.541176, 0.196078, 0.14902, 1, 0.470588, 0.4, 0.164706, 1, 0.117647, 0.117647, 0.109804, 1, 0.6, 0.4, 0.2, 1, 0.690196, 0.65098, 0.572549, 1, 0.588235, 0.596078, 0.603922, 1, 0.784314, 0.666667, 0.156863, 1, 0.470588, 0.509804, 0.501961, 1, 0.588235, 0.517647, 0.407843, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.894118, 0.878431, 0.839216, 1, 0.909804, 0.894118, 0.831373, 1, 0.933333, 0.933333, 0.917647, 1, 0.823529, 0.784314, 0.698039, 1, 0.698039, 0.658824, 0.580392, 1, 0.243137, 0.243137, 0.25098, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.329412, 0.447059, 0.494118, 1, 0.235294, 0.329412, 0.368627, 1, 0.156863, 0.243137, 0.337255, 1, 0.211765, 0.290196, 0.384314, 1, 0.266667, 0.329412, 0.298039, 1, 0.25098, 0.368627, 0.235294, 1, 0.141176, 0.235294, 0.180392, 1, 0.196078, 0.305882, 0.235294, 1, 0.67451, 0.164706, 0.14902, 1, 0.698039, 0.172549, 0.133333, 1, 0.698039, 0.14902, 0.117647, 1, 0.596078, 0.164706, 0.12549, 1, 0.776471, 0.509804, 0.180392, 1, 0.847059, 0.666667, 0.164706, 1, 0.792157, 0.666667, 0.172549, 1, 0.596078, 0.509804, 0.211765, 1, 0.313725, 0.345098, 0.211765, 1, 0.282353, 0.313725, 0.188235, 1, 0.235294, 0.243137, 0.258824, 1, 0.266667, 0.27451, 0.290196, 1, 0.258824, 0.266667, 0.282353, 1, 0.203922, 0.211765, 0.227451, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.117647, 0.117647, 0.12549, 1, 0.164706, 0.164706, 0.172549, 1, 0.180392, 0.172549, 0.164706, 1, 0.282353, 0.290196, 0.313725, 1, 0.368627, 0.376471, 0.392157, 1, 0.439216, 0.447059, 0.462745, 1, 0.470588, 0.478431, 0.494118, 1, 0.486275, 0.494118, 0.509804, 1, 0.588235, 0.603922, 0.596078, 1, 0.596078, 0.611765, 0.603922, 1, 0.596078, 0.596078, 0.611765, 1, 0.596078, 0.619608, 0.635294, 1, 0.67451, 0.682353, 0.698039, 1, 0.698039, 0.713725, 0.729412, 1, 0.752941, 0.760784, 0.776471, 1, 0.67451, 0.698039, 0.713725, 1, 0.776471, 0.470588, 0.266667, 1, 0.666667, 0.384314, 0.196078, 1, 0.729412, 0.423529, 0.211765, 1, 0.737255, 0.415686, 0.203922, 1, 0.776471, 0.635294, 0.290196, 1, 0.737255, 0.596078, 0.290196, 1, 0.776471, 0.67451, 0.360784, 1, 0.556863, 0.564706, 0.580392, 1, 0.101961, 0.101961, 0.109804, 1, 0.12549, 0.12549, 0.133333, 1, 0.141176, 0.141176, 0.14902, 1, 0.14902, 0.14902, 0.156863, 1, 0.164706, 0.164706, 0.180392, 1, 0.164706, 0.172549, 0.188235, 1, 0.282353, 0.290196, 0.305882, 1, 0.321569, 0.329412, 0.345098, 1, 0.831373, 0.839216, 0.847059, 1, 0.941176, 0.941176, 0.917647, 1, 0.141176, 0.368627, 0.211765, 1, 0.117647, 0.282353, 0.478431, 1, 0.14902, 0.243137, 0.556863, 1, 0.67451, 0.164706, 0.14902, 1, 0.243137, 0.556863, 0.360784, 1, 0.870588, 0.792157, 0.243137, 1, 0.12549, 0.141176, 0.14902, 1, 0.156863, 0.211765, 0.266667, 1, 0.164706, 0.211765, 0.235294, 1, 0.188235, 0.235294, 0.219608, 1, 0.596078, 0.713725, 0.752941, 1, 0.713725, 0.792157, 0.792157, 1, 0.929412, 0.909804, 0.792157, 1, 0, 0, 0, 1, 0.486275, 0.313725, 0.180392, 1, 0.345098, 0.211765, 0.117647, 1, 0.478431, 0.337255, 0.211765, 1, 0.282353, 0.235294, 0.188235, 1, 0.439216, 0.258824, 0.14902, 1, 0.470588, 0.580392, 0.415686, 1, 0.776471, 0.737255, 0.596078, 1, 0.831373, 0.831373, 0.792157, 1, 0.619608, 0.603922, 0.572549, 1, 0.596078, 0.67451, 0.478431, 1, 0.94902, 0.94902, 0.94902, 1, 0.792157, 0.752941, 0.243137, 1, 0.682353, 0.690196, 0.705882, 1, 0.54902, 0.560784, 0.576471, 1, 0.380392, 0.384314, 0.4, 1, 0.313725, 0.321569, 0.337255, 1, 0.992157, 0.858824, 0.635294, 1, 0.870588, 0.92549, 0.992157, 1, 0.247059, 0.992157, 0.635294, 1, 0.992157, 0.690196, 0.172549, 1, 0.992157, 0.235294, 0.14902, 1, 0.329412, 0.992157, 0.360784, 1, 0.282353, 0.67451, 0.909804, 1, 0.992157, 0.486275, 0.12549, 1, 0.211765, 0.337255, 0.556863, 1, 0.870588, 0.439216, 0.12549, 1, 0.486275, 0.254902, 0.172549, 1, 0.458824, 0.305882, 0.207843, 1, 0.317647, 0.498039, 0.478431, 1, 0.54902, 0.203922, 0.156863, 1, 0.478431, 0.407843, 0.172549, 1, 0.12549, 0.12549, 0.117647, 1, 0.607843, 0.407843, 0.207843, 1, 0.698039, 0.658824, 0.580392, 1, 0.596078, 0.603922, 0.611765, 1, 0.792157, 0.67451, 0.164706, 1, 0.478431, 0.517647, 0.509804, 1, 0.596078, 0.52549, 0.415686, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1)
+names = PackedStringArray("", "enamel white (washing machine, stove)", "enamel white, warm (fridge)", "enamel white, cool (microwave)", "cream (AC unit)", "cream, shade (AC slats)", "enamel trim, dark", "", "", "locker blue-grey", "locker seam", "chest navy", "shelving post blue", "terminal green-grey", "generator green", "compressor green", "compressor green, top", "vending red", "toolbox red", "fuel can red", "fuel cap red, dark", "gas cylinder orange", "safety yellow (rails, cage)", "caution stripe yellow", "junction box ochre", "ammo olive", "ammo olive, lid", "dark grey paint (PC frame, motor)", "dark grey panel", "kit frame grey", "panel black-grey", "", "", "black steel / feet", "dark steel (skids, bases)", "cast iron (grates)", "base plate", "steel band, dark", "steel (poles, chassis)", "steel brackets", "steel, light", "galvanized sheet (shelving)", "galvanized grating (catwalk)", "steel bands (chest)", "lattice steel (pylon)", "bright steel (handles, latches)", "aluminium fins", "chrome wire (spirals)", "breaker grey", "copper pipe", "copper coil, dark", "copper winding", "copper wire", "brass", "brass, aged", "brass lock", "lead posts", "black plastic / conduit", "black plastic (battery, feet)", "black plastic, dark", "rubber feet", "knob black", "vent black", "grey plastic", "grey plastic, light (PSU, plate)", "light plastic liner", "fridge liner", "circuit board green", "RAM blue", "battery blue (minus)", "battery red (plus)", "display green", "button yellow", "dark window (microwave)", "dark glass (washer door)", "oven window", "CRT screen", "tinted glass (vending door)", "glass shelf", "lamp bulb", "", "wood (TV cabinet)", "dark wood", "radio case brown", "back board", "ceramic insulator", "banknote green", "paper band", "label cream", "concrete", "battery acid", "sign white", "battery label", "stainless steel", "stainless steel, brushed", "aluminium, dark", "lead plates", "LIGHT: warm strip light", "LIGHT: cool tube", "LIGHT: screen green", "LIGHT: amber", "LIGHT: red", "LIGHT: green LED", "LIGHT: blue", "LIGHT: furnace orange", "drum blue", "guard orange", "red oxide primer (frames, crates)", "brown primer (pipes)", "machine teal", "container red", "ochre, shade", "hazard stripe black", "spring steel, tempered", "aged cream plastic", "mid grey plastic", "yellow cable", "grey glass", "cardboard", "", "", "", "", "", "", "", "", "")
+groups = Array[ExtResource("2_group")]([SubResource("Group00"), SubResource("Group01"), SubResource("Group02"), SubResource("Group03"), SubResource("Group04"), SubResource("Group05"), SubResource("Group06"), SubResource("Group07"), SubResource("Group08"), SubResource("Group09"), SubResource("Group10"), SubResource("Group11"), SubResource("Group12"), SubResource("Group13"), SubResource("Group14"), SubResource("Group15"), SubResource("Group16"), SubResource("Group17"), SubResource("Group18")])

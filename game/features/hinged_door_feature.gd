@@ -27,6 +27,11 @@ extends PropFeature
 @export var merge_when_closed := true
 
 
+func get_placements() -> Array[Dictionary]:
+	var title := "Hinge: %s" % (door_part.display_name if door_part != null else "no part")
+	return [{"title": title, "property": &"hinge_voxels", "part": door_part, "axis": hinge_axis, "degrees": open_degrees}]
+
+
 func apply(body: VoxelBody) -> void:
 	if body.tags == null or door_part == null:
 		return

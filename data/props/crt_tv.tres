@@ -2,11 +2,6 @@
 
 [ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="feat0"]
 [ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="f_base"]
-[ext_resource type="Resource" uid="uid://coquo5bsgav74" path="res://data/materials/wood.tres" id="r0"]
-[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="r1"]
-[ext_resource type="Resource" uid="uid://cp1m62tc5dj11" path="res://data/materials/paper.tres" id="r2"]
-[ext_resource type="Resource" uid="uid://bu5f0v6j6bk4s" path="res://data/materials/glass.tres" id="r3"]
-[ext_resource type="Resource" uid="uid://2t4vemqunfh6" path="res://data/materials/copper.tres" id="r4"]
 [ext_resource type="Resource" uid="uid://bhtl8j5y2u4tv" path="res://data/parts/picture_tube.tres" id="r5"]
 [ext_resource type="PackedScene" uid="uid://r6q24pnic853" path="res://world/hazards/crt_tube_hazard.tscn" id="r6"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="s_mat"]
@@ -42,35 +37,18 @@ display_name = "Vacuum tube"
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")
 model = ExtResource("vox")
-protected_indices = PackedInt32Array()
-materials = Dictionary[int, ExtResource("s_mat")]({
-1: ExtResource("r0"),
-2: ExtResource("r0"),
-3: ExtResource("r0"),
-4: ExtResource("r1"),
-5: ExtResource("r2"),
-6: ExtResource("r3"),
-7: ExtResource("r3"),
-8: ExtResource("r3"),
-9: ExtResource("r4"),
-12: ExtResource("r3"),
-13: ExtResource("r1"),
-14: ExtResource("r3"),
-15: ExtResource("r1"),
-16: ExtResource("r3"),
-17: ExtResource("r1")
-})
 parts = Dictionary[int, ExtResource("s_part")]({
-6: ExtResource("r5"),
-7: ExtResource("r5"),
-8: ExtResource("r5"),
-12: SubResource("TubeA"),
-13: SubResource("TubeA"),
-14: SubResource("TubeB"),
-15: SubResource("TubeB"),
-16: SubResource("TubeC"),
-17: SubResource("TubeC")
+61: SubResource("TubeC"),
+62: SubResource("TubeA"),
+73: ExtResource("r5"),
+76: ExtResource("r5"),
+78: SubResource("TubeA"),
+79: SubResource("TubeC"),
+117: ExtResource("r5"),
+190: SubResource("TubeB"),
+206: SubResource("TubeB")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("s_preset")

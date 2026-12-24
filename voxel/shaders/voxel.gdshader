@@ -19,7 +19,9 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.75;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.25;
 
 uniform sampler3D voxel_colors : filter_nearest;
+// rgb: colour; a: light the voxel gives off, as a fraction of palette_glow.
 uniform sampler2D palette : filter_nearest, source_color;
+uniform float palette_glow = 0.0;
 // Where this body's grid starts in the colour texture (pieces share their source's texture).
 uniform ivec3 color_offset;
 
@@ -79,7 +81,9 @@ void fragment() {
 	vec3 cell = floor(inside);
 	int index = int(texelFetch(voxel_colors, ivec3(cell) + color_offset, 0).r * 255.0 + 0.5);
 	float n = hash13(cell) - 0.5;
-	vec3 albedo = texelFetch(palette, ivec2(index, 0), 0).rgb * (1.0 + n * cell_noise * 2.0);
+	vec4 painted = texelFetch(palette, ivec2(index, 0), 0);
+	vec3 albedo = painted.rgb * (1.0 + n * cell_noise * 2.0);
+	EMISSION = painted.rgb * painted.a * palette_glow;
 
 	if (has_heat) {
 		ivec3 lc = clamp(ivec3(cell - chunk_origin), ivec3(0), ivec3(15));
@@ -90,7 +94,7 @@ void fragment() {
 		// Steel starts to glow visibly around 750-800 K; radiance grows with T^4.
 		float visible = smoothstep(750.0, 1050.0, temperature);
 		float radiance = pow(temperature / melt_temperature, 4.0);
-		EMISSION = blackbody(temperature) * radiance * visible * glow_energy;
+		EMISSION += blackbody(temperature) * radiance * visible * glow_energy;
 		// Heat tint: hot metal darkens as it oxidises.
 		albedo *= mix(1.0, 0.45, smoothstep(0.1, 0.6, h));
 	}

@@ -3,7 +3,7 @@ extends TestCase
 ## its cursor on the screen and slows mouse look; the torch button clicks its buttons (buying an
 ## upgrade) instead of lighting the torch; a press dragged off the screen doesn't click. The
 ## terminal runs on generator power through armoured cables and a junction box, and has its own
-## mains switch behind its cabinet doors. The terminal, its doors, the generator, junction box and
+## mains switch behind its cabinet door. The terminal, its door, the generator, junction box and
 ## armoured cables can't be cut, blasted or grabbed.
 
 var player: Player
@@ -93,7 +93,7 @@ func generator_power() -> void:
 			"starting it again brings the screen back")
 
 
-## The terminal's own switch sits behind its cabinet doors.
+## The terminal's own switch sits behind its cabinet door.
 func mains_switch() -> void:
 	var device := screen.get_parent() as ScreenDevice
 	var terminal := device.get_parent() as VoxelBody
@@ -101,16 +101,17 @@ func mains_switch() -> void:
 	var doors: Array[HingedDoor] = []
 	for node in terminal.find_children("*", "HingedDoor", false, false):
 		doors.append(node)
-	check(doors.size() == 2, "the terminal has two cabinet doors")
-	await stand_in_front(0.75)
+	check(doors.size() == 1, "the terminal has a cabinet door")
+	# Clear of the door: it is 48 cm wide and stops against whoever stands at the screen.
+	await stand_in_front(1.3)
 	# Looking at the screen housing doesn't offer the switch, closed doors hide it.
-	player.head.look_at(terminal.to_global(Vector3(20.0, 84.0, 21.5) * terminal.voxel_size))
+	player.head.look_at(terminal.to_global(Vector3(18.0, 94.0, 21.5) * terminal.voxel_size))
 	await frames(3)
 	check(player.interact.focus == null or player.interact.focus.get_parent() != lever,
 			"the switch isn't offered from elsewhere on the terminal")
 	player.head.look_at(lever.global_position)
 	await frames(3)
-	check(player.interact.get_prompt() == "[E] Open", "with the doors shut you see a door ('%s')" % player.interact.get_prompt())
+	check(player.interact.get_prompt() == "[E] Open", "with the door shut you see the door ('%s')" % player.interact.get_prompt())
 	for door in doors:
 		player.head.look_at(door.door.global_transform * (door.door.get_extent() * 0.5))
 		await frames(3)
@@ -121,11 +122,11 @@ func mains_switch() -> void:
 		angles.append(roundi(rad_to_deg(door.get_angle())))
 	note("doors open to %s degrees" % [angles])
 	check(doors.all(func(door: HingedDoor) -> bool: return door.get_angle() > deg_to_rad(80.0)),
-			"both doors open and stay open")
+			"the door opens and stays open")
 
 	player.head.look_at(lever.global_position)
 	await frames(3)
-	check(player.interact.get_prompt() == "[E] Switch terminal off", "the switch is behind the doors ('%s')" % player.interact.get_prompt())
+	check(player.interact.get_prompt() == "[E] Switch terminal off", "the switch is behind the door ('%s')" % player.interact.get_prompt())
 	await tap(InputActions.INTERACT)
 	await frames(20)
 	check(not device.mains_on and not screen.powered and device.powered,
@@ -164,7 +165,7 @@ func fixtures() -> void:
 		return
 	var mass := terminal.mass
 	# The cabinet door, below the screen.
-	var door := terminal.to_global(Vector3(20.0, 30.0, 23.5) * terminal.voxel_size)
+	var door := terminal.to_global(Vector3(18.0, 30.0, 28.0) * terminal.voxel_size)
 	var spot := door + terminal.global_basis.z * 0.6
 	player.global_position = Vector3(spot.x, 0.05, spot.z)
 	player.rotation = Vector3.ZERO

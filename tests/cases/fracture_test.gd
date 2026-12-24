@@ -8,7 +8,8 @@ extends TestCase
 
 func run() -> void:
 	await load_level()
-	var container := level.get_node("Container") as VoxelBody
+	var container := spawn_big_box()
+	await frames(2)
 	var initial := 0
 	for body in bodies():
 		initial += body.solid_count

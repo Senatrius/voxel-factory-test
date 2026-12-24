@@ -1,11 +1,11 @@
 extends TestCase
-## The appliances: PC case, CRT TV, gas stove, fridge, car battery, microwave and vending machine.
+## The appliances: PC case, CRT TV, fridge, car battery, microwave and vending machine.
 ## Each spawns whole with its parts and materials; every salvageable part, cut free on its own,
 ## is worth its price; doors open (the vending machine's only once its lock is cut); the PC's side
 ## panel slides off with E and falls (and doesn't sink into what it lands on); RAM sticks, when
-## the PC has them, pull out whole with E; the oven, fridge and vending machine hold things on their
-## shelves; and each hazard does its thing when breached: the picture tube implodes, the stove's
-## gas line flares without throwing the stove, the battery leaks acid that eats into what it
+## the PC has them, pull out whole with E; the fridge and vending machine hold things on their
+## shelves; and each hazard does its thing when breached: the picture tube implodes, the
+## battery leaks acid that eats into what it
 ## touches, the microwave's capacitor zaps.
 
 const SPOT := Vector3(13.0, 0.02, -12.0)
@@ -17,13 +17,11 @@ func run() -> void:
 	_set_ram_chance(1.0)
 	await check_prop("pc_case", ["Power supply", "Motherboard", "RAM stick", "RAM stick", "Hard drive"], ["Copper", "Aluminium"], 0)
 	await check_prop("crt_tv", ["Vacuum tube", "Vacuum tube", "Vacuum tube"], ["Copper", "Glass", "Wood"], 0)
-	await check_prop("gas_stove", ["Gas valve"], ["Brass", "Copper"], 1)
 	await check_prop("fridge", ["Compressor", "Condenser coil", "Thermostat"], ["Copper"], 1)
 	await check_prop("car_battery", ["Car battery"], ["Lead"], 0)
 	await check_prop("microwave", ["Magnetron", "Transformer"], ["Copper", "Glass"], 1)
 	await check_prop("vending_machine", ["Coin mechanism", "Coin box", "Control board", "Compressor", "Condenser coil"],
 			["Brass", "Copper"], 1, false)
-	await shelves("gas_stove")
 	await shelves("fridge")
 	await shelves("vending_machine")
 	await side_panel()
@@ -31,7 +29,6 @@ func run() -> void:
 	await ram()
 	await lock()
 	await implosion()
-	await gas_flare()
 	await acid()
 	await zap()
 
@@ -142,26 +139,6 @@ func implosion() -> void:
 	check(hazard != null and hazard.spent, "cutting the picture tube makes it implode")
 	if is_instance_valid(tv):
 		tv.queue_free()
-	await frames(5)
-
-
-func gas_flare() -> void:
-	var stove := await spawn_prop("gas_stove")
-	var hazard := Hazard.find_on(stove) as GasTankHazard
-	# Let it settle first: the implosion above cratered the floor here, and a stove on its simple
-	# shape rests on the crater's rim (its hull spans the gap between its feet), which is not
-	# what this checks.
-	await frames(60)
-	var start := stove.global_position
-	breach(stove, "Gas line", 0.02)
-	await frames(5)
-	check(hazard != null and hazard.is_jetting(), "cutting the gas line lights a flare")
-	await frames(60)
-	note("stove moved %.2f m during the flare" % stove.global_position.distance_to(start))
-	check(stove.global_position.distance_to(start) < 0.1, "the flare doesn't throw the stove around")
-	await frames(60)
-	check(hazard.spent and not hazard.is_jetting(), "and burns out")
-	stove.queue_free()
 	await frames(5)
 
 

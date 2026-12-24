@@ -56,12 +56,12 @@ offset = Vector3i(224, 0, 0)
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")
 parts = Array[ExtResource("5_part")]([SubResource("Part0"), SubResource("Part1"), SubResource("Part2"), SubResource("Part3"), SubResource("Part4"), SubResource("Part5"), SubResource("Part6")])
-protected_indices = PackedInt32Array()
 part_map = Dictionary[int, ExtResource("7_vpart")]({
-4: ExtResource("8_gate_part"),
-5: ExtResource("8_gate_part"),
-6: ExtResource("8_gate_part")
+30: ExtResource("8_gate_part"),
+38: ExtResource("8_gate_part"),
+41: ExtResource("8_gate_part")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("1_preset")

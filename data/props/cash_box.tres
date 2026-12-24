@@ -12,12 +12,12 @@
 [sub_resource type="Resource" id="Resource_n22xg"]
 script = ExtResource("6_fmwr0")
 model = ExtResource("3_uj13w")
-protected_indices = PackedInt32Array()
 parts = Dictionary[int, ExtResource("4_qmwcs")]({
-1: ExtResource("5_nypto"),
-2: ExtResource("5_nypto"),
-3: ExtResource("5_nypto")
+16: ExtResource("5_nypto"),
+55: ExtResource("5_nypto"),
+112: ExtResource("5_nypto")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("1_oebng")

@@ -26,12 +26,12 @@ hinge_friction = 0.5
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("6_src")
 model = ExtResource("5_vox")
-protected_indices = PackedInt32Array()
 parts = Dictionary[int, ExtResource("10_part")]({
-7: ExtResource("9_door_part"),
-8: ExtResource("9_door_part"),
-9: ExtResource("9_door_part")
+43: ExtResource("9_door_part"),
+141: ExtResource("9_door_part"),
+162: ExtResource("9_door_part")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("4_preset")

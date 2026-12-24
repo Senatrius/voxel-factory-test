@@ -4,12 +4,14 @@ extends VoxelSource
 ## A single imported .vox model.
 
 @export var model: VoxelModelData
-## Palette indices (as in MagicaVoxel) that weathering leaves untouched: glass, rubber, lights.
-@export var protected_indices: PackedInt32Array = PackedInt32Array()
-## Palette index (as in MagicaVoxel) -> what those voxels are made of. Unlisted: body default.
-@export var materials: Dictionary[int, VoxelMaterial] = {}
-## Palette index -> part. Give a part's colours their own indices in the model.
+## Palette slot -> part. A part needs slots nothing else in the model uses: paint it in the twins
+## (slot + 128) of the colours around it if it should look the same (see VoxelPalette).
 @export var parts: Dictionary[int, VoxelPart] = {}
+@export_group("Exceptions to the project palette")
+## Palette slot -> what those voxels are made of here, where it isn't what VoxelPalette says.
+@export var materials: Dictionary[int, VoxelMaterial] = {}
+## Slots weathering leaves untouched here, besides the palette's own clean ones.
+@export var protected_indices: PackedInt32Array = PackedInt32Array()
 
 
 func build_grid() -> VoxelGrid:
@@ -20,20 +22,15 @@ func build_grid() -> VoxelGrid:
 
 
 func get_palette() -> PackedColorArray:
-	return model.palette if model != null else PackedColorArray()
+	return add_glow(model.palette) if model != null else PackedColorArray()
 
 
-func get_protected_indices() -> PackedInt32Array:
-	var out := protected_indices.duplicate()
-	for index: int in materials:
-		var material := materials[index]
-		if material != null and not material.rusts and not out.has(index):
-			out.append(index)
-	return out
+func get_slot_info() -> VoxelSlotInfo:
+	return VoxelSlotInfo.build(VoxelPalette.get_project(), materials, parts, protected_indices)
 
 
 func get_material_map() -> Dictionary:
-	return materials
+	return merge_materials(model.get_used_slots(), materials) if model != null else {}
 
 
 func get_part_map() -> Dictionary:

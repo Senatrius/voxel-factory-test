@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="ScrapMaterial" format=3 uid="uid://dt4hq6rnhu68o"]
 
 [ext_resource type="Script" uid="uid://di1bt2ldd7ny4" path="res://game/scrap/scrap_material.gd" id="1_2cxix"]
+[ext_resource type="Resource" uid="uid://avetwt5ul55ld" path="res://data/wear/aluminium.tres" id="w_wear"]
 
 [resource]
 script = ExtResource("1_2cxix")
 value_multiplier = 1.8
 display_name = "Aluminium"
 heat_resistance_multiplier = 0.7
-rusts = false
+wear = ExtResource("w_wear")

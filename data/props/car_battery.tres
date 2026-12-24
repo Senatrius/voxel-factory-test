@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" uid="uid://busdqtse2yw6r" path="res://game/features/attach_scene_feature.gd" id="feat0"]
 [ext_resource type="Script" uid="uid://c28mff7x0f688" path="res://game/features/prop_feature.gd" id="f_base"]
-[ext_resource type="Resource" uid="uid://dr3vqxy4b20je" path="res://data/materials/plastic.tres" id="r0"]
-[ext_resource type="Resource" uid="uid://cdf74u1gwuk0u" path="res://data/materials/lead.tres" id="r1"]
 [ext_resource type="Resource" uid="uid://b2scj33dbj47o" path="res://data/parts/car_battery.tres" id="r2"]
 [ext_resource type="Resource" uid="uid://k1icafqj6305" path="res://data/parts/battery_acid.tres" id="r3"]
 [ext_resource type="PackedScene" uid="uid://edi3raimvw06" path="res://world/hazards/battery_acid_hazard.tscn" id="r4"]
@@ -21,31 +19,19 @@ scene = ExtResource("r4")
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("s_model")
 model = ExtResource("vox")
-protected_indices = PackedInt32Array()
-materials = Dictionary[int, ExtResource("s_mat")]({
-1: ExtResource("r0"),
-2: ExtResource("r0"),
-3: ExtResource("r0"),
-4: ExtResource("r1"),
-5: ExtResource("r0"),
-6: ExtResource("r0"),
-7: ExtResource("r1"),
-8: ExtResource("r0"),
-9: ExtResource("r0"),
-10: ExtResource("r0")
-})
 parts = Dictionary[int, ExtResource("s_part")]({
-1: ExtResource("r2"),
-2: ExtResource("r2"),
-3: ExtResource("r2"),
-4: ExtResource("r2"),
-5: ExtResource("r2"),
-6: ExtResource("r2"),
-7: ExtResource("r2"),
-8: ExtResource("r2"),
-9: ExtResource("r3"),
-10: ExtResource("r2")
+56: ExtResource("r2"),
+58: ExtResource("r2"),
+59: ExtResource("r2"),
+61: ExtResource("r2"),
+63: ExtResource("r2"),
+69: ExtResource("r2"),
+70: ExtResource("r2"),
+72: ExtResource("r2"),
+90: ExtResource("r3"),
+96: ExtResource("r2")
 })
+protected_indices = PackedInt32Array()
 
 [resource]
 script = ExtResource("s_preset")

@@ -5,11 +5,15 @@
 [ext_resource type="Resource" uid="uid://df2j4de08kn84" path="res://assets/voxels/props/hauler_drone.vox" id="3_vox"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="3_xl0u7"]
 [ext_resource type="PackedScene" uid="uid://bnio786gfo854" path="res://world/drone/hauler_drone.tscn" id="4_drone"]
-[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="5_oth4v"]
+[ext_resource type="Resource" uid="uid://b7rotorblade01" path="res://data/parts/rotor_blade.tres" id="p_blade"]
+[ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="p_script"]
 
 [sub_resource type="Resource" id="Source"]
 script = ExtResource("2_src")
 model = ExtResource("3_vox")
+parts = Dictionary[int, ExtResource("p_script")]({
+48: ExtResource("p_blade")
+})
 protected_indices = PackedInt32Array()
 
 [resource]
