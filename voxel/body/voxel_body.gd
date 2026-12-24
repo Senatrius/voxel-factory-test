@@ -1106,9 +1106,28 @@ func end_edits() -> void:
 ## Frees the body once it is empty, otherwise updates its mass.
 func _after_shrink() -> void:
 	if solid_count == 0:
+		wake_neighbours()
 		queue_free()
 	else:
 		_update_mass()
+
+
+## Wakes the bodies touching this one. For when it is about to go: the physics engine leaves
+## what slept on it hanging in the air.
+func wake_neighbours() -> void:
+	if not is_inside_tree() or grid == null:
+		return
+	const REACH := 0.05
+	var box := BoxShape3D.new()
+	box.size = get_extent() + Vector3.ONE * REACH * 2.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.transform = global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, get_extent() * 0.5)
+	query.exclude = [get_rid()]
+	for hit in get_world_3d().direct_space_state.intersect_shape(query, 64):
+		var other := hit.collider as RigidBody3D
+		if other != null and not other.freeze:
+			other.sleeping = false
 
 
 func _apply_removed(removed: PackedInt32Array) -> void:

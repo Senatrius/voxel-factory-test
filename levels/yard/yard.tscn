@@ -90,8 +90,12 @@
 [ext_resource type="PackedScene" uid="uid://chflouparlg2v" path="res://world/structures/plant.tscn" id="s_plant"]
 [ext_resource type="PackedScene" uid="uid://sni8lkheyubb" path="res://world/structures/factory_far.tscn" id="s_factory_far"]
 [ext_resource type="PackedScene" uid="uid://cam40c8i2qfif" path="res://world/structures/gantry_far.tscn" id="s_gantry_far"]
-[ext_resource type="PackedScene" uid="uid://b8b3rs67x8on1" path="res://world/structures/heap_a.tscn" id="s_heap_a"]
-[ext_resource type="PackedScene" uid="uid://u22od17pf1sb" path="res://world/structures/heap_b.tscn" id="s_heap_b"]
+[ext_resource type="Script" uid="uid://bxyd1uh7gqajo" path="res://world/scrap_heap/scrap_heap.gd" id="heap"]
+[ext_resource type="PackedScene" uid="uid://dx6b44qf30v3g" path="res://world/scrap_heap/scrap_mound.tscn" id="mound"]
+[ext_resource type="Resource" uid="uid://bmp3ao5t0vcy2" path="res://data/spawn_tables/scrap_heap.tres" id="heap_table"]
+[ext_resource type="Resource" uid="uid://0bd22nxotmwn" path="res://levels/yard/heaps/heap_1.tres" id="heap_1"]
+[ext_resource type="Resource" uid="uid://vb8hmpfo51bu" path="res://levels/yard/heaps/heap_2.tres" id="heap_2"]
+[ext_resource type="Resource" uid="uid://dnuwhjn4lxufx" path="res://levels/yard/heaps/heap_3.tres" id="heap_3"]
 
 [sub_resource type="BoxShape3D" id="Floor_shape"]
 size = Vector3(180, 1, 180)
@@ -104,7 +108,7 @@ size = Vector3(1, 20, 70)
 
 [sub_resource type="Curve3D" id="Curve_CableGeneratorJunction"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 16.740, 0.030, -8.810, 0, 0, 0, 0, 0, 0, 16.740, -0.100, -8.810, 0, 0, 0, 0, 0, 0, 19.400, -0.100, -8.810, 0, 0, 0, 0, 0, 0, 19.400, -0.100, -5.520, 0, 0, 0, 0, 0, 0, 19.400, 0.030, -5.520),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 16.290, 0.030, -8.840, 0, 0, 0, 0, 0, 0, 16.290, -0.100, -8.840, 0, 0, 0, 0, 0, 0, 19.400, -0.100, -8.840, 0, 0, 0, 0, 0, 0, 19.400, -0.100, -5.520, 0, 0, 0, 0, 0, 0, 19.400, 0.030, -5.520),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -146,7 +150,7 @@ point_count = 5
 
 [sub_resource type="Curve3D" id="Curve_CableGeneratorSwitch"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 16.740, 0.030, -8.810, 0, 0, 0, 0, 0, 0, 13.130, 0.030, -8.810, 0, 0, 0, 0, 0, 0, 13.130, 0.030, -7.690),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 16.290, 0.030, -8.840, 0, 0, 0, 0, 0, 0, 13.130, 0.030, -8.840, 0, 0, 0, 0, 0, 0, 13.130, 0.030, -7.690),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
@@ -293,15 +297,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.2, 0, -4.1)
 
 [node name="BayWall4" parent="Structures" unique_id=1005590324 instance=ExtResource("s_bay_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.2, 0, 2.6)
-
-[node name="Heap1" parent="Structures" unique_id=184196939 instance=ExtResource("s_heap_a")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.4, 0, -14.15)
-
-[node name="Heap2" parent="Structures" unique_id=1534982632 instance=ExtResource("s_heap_b")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.2, 0, -7.45)
-
-[node name="Heap3" parent="Structures" unique_id=266688707 instance=ExtResource("s_heap_a")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.2, 0, -0.75)
 
 [node name="WallEast1" parent="Structures" unique_id=1741903439 instance=ExtResource("s_yard_wall")]
 transform = Transform3D(6.1232e-17, 0, -1, 0, 1, 0, 1, 0, 6.1232e-17, 30, 0, -22)
@@ -461,7 +456,7 @@ transform = Transform3D(0.64279, 0, -0.76604, 0, 1, 0, 0.76604, 0, 0.64279, 2.5,
 [node name="Power" type="Node3D" parent="." unique_id=1749767776]
 
 [node name="Generator" type="Marker3D" parent="Power" unique_id=717255372]
-transform = Transform3D(-1, 0, 1.2246e-16, 0, 1, 0, -1.2246e-16, 0, -1, 16.5, 0, -8.6)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16.5, 0, -8.6)
 script = ExtResource("2_spawner")
 preset = ExtResource("18_mnn08")
 anchored = true
@@ -556,6 +551,38 @@ script = ExtResource("21_8uvjw")
 curve = SubResource("Curve_CableLampGate")
 script = ExtResource("21_8uvjw")
 
+[node name="Heaps" type="Node3D" parent="." unique_id=1624088607]
+
+[node name="Mound1" parent="Heaps" unique_id=1022693880 instance=ExtResource("mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.2, 0, -14.15)
+
+[node name="Heap1" type="Node3D" parent="Heaps" unique_id=782334736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.2, 0, -14.15)
+script = ExtResource("heap")
+layout = ExtResource("heap_1")
+table = ExtResource("heap_table")
+target_count = 58
+
+[node name="Mound2" parent="Heaps" unique_id=683266401 instance=ExtResource("mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.2, 0, -7.45)
+
+[node name="Heap2" type="Node3D" parent="Heaps" unique_id=497067162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.2, 0, -7.45)
+script = ExtResource("heap")
+layout = ExtResource("heap_2")
+table = ExtResource("heap_table")
+target_count = 48
+
+[node name="Mound3" parent="Heaps" unique_id=1471051042 instance=ExtResource("mound")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.4, 0, -0.75)
+
+[node name="Heap3" type="Node3D" parent="Heaps" unique_id=657324055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.4, 0, -0.75)
+script = ExtResource("heap")
+layout = ExtResource("heap_3")
+table = ExtResource("heap_table")
+target_count = 58
+
 [node name="Scrap" type="Node3D" parent="." unique_id=1281587503]
 
 [node name="Safe" type="Marker3D" parent="Scrap" unique_id=697904678]
@@ -589,12 +616,12 @@ script = ExtResource("2_spawner")
 preset = ExtResource("26_washer")
 
 [node name="WashingMachine2" type="Marker3D" parent="Scrap" unique_id=916991460]
-transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -16.6, 0, -15.2)
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -10.6, 0, -14.4)
 script = ExtResource("2_spawner")
 preset = ExtResource("26_washer")
 
 [node name="AcUnit" type="Marker3D" parent="Scrap" unique_id=595535103]
-transform = Transform3D(-0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, -0.17365, -15.8, 0, -8.6)
+transform = Transform3D(-0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, -0.17365, -11.8, 0, -6.4)
 script = ExtResource("2_spawner")
 preset = ExtResource("27_ac")
 
@@ -609,12 +636,12 @@ script = ExtResource("2_spawner")
 preset = ExtResource("18_drum")
 
 [node name="OilDrum2" type="Marker3D" parent="Scrap" unique_id=478424696]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -16.4, 0, -2.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12.9, 0, 6.2)
 script = ExtResource("2_spawner")
 preset = ExtResource("18_drum")
 
 [node name="OilDrum3" type="Marker3D" parent="Scrap" unique_id=424910814]
-transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, -15.5, 0, -1.9)
+transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, -12.1, 0, 6.7)
 script = ExtResource("2_spawner")
 preset = ExtResource("18_drum")
 
@@ -634,7 +661,7 @@ script = ExtResource("2_spawner")
 preset = ExtResource("25_chem")
 
 [node name="Fridge" type="Marker3D" parent="Scrap" unique_id=125905231]
-transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, -15.2, 0, -13.0)
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, -11.6, 0, -17.6)
 script = ExtResource("2_spawner")
 preset = ExtResource("50_fridge")
 
@@ -654,7 +681,7 @@ script = ExtResource("2_spawner")
 preset = ExtResource("54_car_battery")
 
 [node name="Microwave" type="Marker3D" parent="Scrap" unique_id=491578343]
-transform = Transform3D(0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, 0.17365, -15.6, 0, 0.9)
+transform = Transform3D(0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, 0.17365, -12.8, 0, 1.2)
 script = ExtResource("2_spawner")
 preset = ExtResource("55_microwave")
 
@@ -713,33 +740,6 @@ table = ExtResource("16_qfcnn")
 target_count = 9
 inner_radius = 1.8
 outer_radius = 4.6
-keep_clear = [NodePath("../Crucible"), NodePath("../Player")]
-
-[node name="JunkBay1" type="Node3D" parent="." unique_id=369490963 node_paths=PackedStringArray("keep_clear")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 0, -14.1)
-script = ExtResource("13_junk")
-table = ExtResource("16_qfcnn")
-target_count = 7
-inner_radius = 0.3
-outer_radius = 2.7
-keep_clear = [NodePath("../Crucible"), NodePath("../Player")]
-
-[node name="JunkBay2" type="Node3D" parent="." unique_id=1582823830 node_paths=PackedStringArray("keep_clear")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 0, -7.4)
-script = ExtResource("13_junk")
-table = ExtResource("16_qfcnn")
-target_count = 7
-inner_radius = 0.3
-outer_radius = 2.7
-keep_clear = [NodePath("../Crucible"), NodePath("../Player")]
-
-[node name="JunkBay3" type="Node3D" parent="." unique_id=1945122137 node_paths=PackedStringArray("keep_clear")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 0, -0.7)
-script = ExtResource("13_junk")
-table = ExtResource("16_qfcnn")
-target_count = 7
-inner_radius = 0.3
-outer_radius = 2.7
 keep_clear = [NodePath("../Crucible"), NodePath("../Player")]
 
 [node name="Walkways" type="Node3D" parent="." unique_id=213493749]

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cnwdcgv0qjcny"]
+
+[ext_resource type="Script" uid="uid://bf7l8hktdeh6m" path="res://world/scrap_heap/settle_heaps.gd" id="1"]
+
+[node name="SettleHeaps" type="Node" unique_id=901234511]
+script = ExtResource("1")

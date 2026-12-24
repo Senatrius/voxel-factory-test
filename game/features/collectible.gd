@@ -15,4 +15,5 @@ func _interact(_by: Node) -> void:
 	if body == null or body.is_queued_for_deletion():
 		return
 	Wallet.earn(Appraisal.salvage_value(body), body.global_position)
+	body.wake_neighbours()
 	body.queue_free()

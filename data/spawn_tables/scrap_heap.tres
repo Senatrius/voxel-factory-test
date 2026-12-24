@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://bmp3ao5t0vcy2"]
+
+[ext_resource type="Script" uid="uid://wndjyrm7nvbr" path="res://game/spawning/spawn_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://bfjb7xv3f4s3x" path="res://game/spawning/spawn_table_entry.gd" id="2_entry"]
+[ext_resource type="Resource" uid="uid://dy2i1276l4d30" path="res://data/props/oil_drum.tres" id="p0"]
+[ext_resource type="Resource" uid="uid://dj4dgn7ug3sfe" path="res://data/props/chemical_drum.tres" id="p1"]
+[ext_resource type="Resource" uid="uid://d36if1etjpp3x" path="res://data/props/small_crate.tres" id="p2"]
+[ext_resource type="Resource" uid="uid://5p4ulo6t8n7d" path="res://data/props/steel_plate.tres" id="p3"]
+[ext_resource type="Resource" uid="uid://cat68gbuih0m0" path="res://data/props/pipe.tres" id="p4"]
+[ext_resource type="Resource" uid="uid://cy25cuknf2xkp" path="res://data/props/washing_machine.tres" id="p5"]
+[ext_resource type="Resource" uid="uid://seksqy8rs3sm" path="res://data/props/ac_unit.tres" id="p6"]
+[ext_resource type="Resource" uid="uid://drni7g0k8ht4e" path="res://data/props/pc_case.tres" id="p7"]
+[ext_resource type="Resource" uid="uid://ctffy8ob2sbxe" path="res://data/props/microwave.tres" id="p8"]
+[ext_resource type="Resource" uid="uid://cw4x3gqtx4ow1" path="res://data/props/crt_tv.tres" id="p9"]
+[ext_resource type="Resource" uid="uid://do0ipus0biukr" path="res://data/props/scrap/channel.tres" id="p10"]
+[ext_resource type="Resource" uid="uid://4blnfck71kjq" path="res://data/props/scrap/angle.tres" id="p11"]
+[ext_resource type="Resource" uid="uid://ch8fyxn5kosnc" path="res://data/props/scrap/sheet_corrugated.tres" id="p12"]
+[ext_resource type="Resource" uid="uid://d16cgdp02yti5" path="res://data/props/scrap/sheet_fold.tres" id="p13"]
+[ext_resource type="Resource" uid="uid://bkoergk2gifiy" path="res://data/props/scrap/elbow.tres" id="p14"]
+[ext_resource type="Resource" uid="uid://dhtdeeapcc46u" path="res://data/props/scrap/flange.tres" id="p15"]
+[ext_resource type="Resource" uid="uid://bv7ixpwg82uve" path="res://data/props/locker.tres" id="p16"]
+[ext_resource type="Resource" uid="uid://ccq78fvhl2yj5" path="res://data/props/fridge.tres" id="p17"]
+
+[sub_resource type="Resource" id="Entry0"]
+script = ExtResource("2_entry")
+preset = ExtResource("p0")
+weight = 2.0
+
+[sub_resource type="Resource" id="Entry1"]
+script = ExtResource("2_entry")
+preset = ExtResource("p1")
+weight = 2
+
+[sub_resource type="Resource" id="Entry2"]
+script = ExtResource("2_entry")
+preset = ExtResource("p2")
+weight = 2
+
+[sub_resource type="Resource" id="Entry3"]
+script = ExtResource("2_entry")
+preset = ExtResource("p3")
+weight = 2.0
+
+[sub_resource type="Resource" id="Entry4"]
+script = ExtResource("2_entry")
+preset = ExtResource("p4")
+weight = 2.0
+
+[sub_resource type="Resource" id="Entry5"]
+script = ExtResource("2_entry")
+preset = ExtResource("p5")
+weight = 1.6
+
+[sub_resource type="Resource" id="Entry6"]
+script = ExtResource("2_entry")
+preset = ExtResource("p6")
+weight = 1.2
+
+[sub_resource type="Resource" id="Entry7"]
+script = ExtResource("2_entry")
+preset = ExtResource("p7")
+weight = 0.8
+
+[sub_resource type="Resource" id="Entry8"]
+script = ExtResource("2_entry")
+preset = ExtResource("p8")
+weight = 0.7
+
+[sub_resource type="Resource" id="Entry9"]
+script = ExtResource("2_entry")
+preset = ExtResource("p9")
+weight = 0.5
+
+[sub_resource type="Resource" id="Entry10"]
+script = ExtResource("2_entry")
+preset = ExtResource("p10")
+weight = 1
+
+[sub_resource type="Resource" id="Entry11"]
+script = ExtResource("2_entry")
+preset = ExtResource("p11")
+weight = 1
+
+[sub_resource type="Resource" id="Entry12"]
+script = ExtResource("2_entry")
+preset = ExtResource("p12")
+weight = 1.4
+
+[sub_resource type="Resource" id="Entry13"]
+script = ExtResource("2_entry")
+preset = ExtResource("p13")
+weight = 1
+
+[sub_resource type="Resource" id="Entry14"]
+script = ExtResource("2_entry")
+preset = ExtResource("p14")
+weight = 1
+
+[sub_resource type="Resource" id="Entry15"]
+script = ExtResource("2_entry")
+preset = ExtResource("p15")
+weight = 0.8
+
+[sub_resource type="Resource" id="Entry16"]
+script = ExtResource("2_entry")
+preset = ExtResource("p16")
+weight = 1.1
+
+[sub_resource type="Resource" id="Entry17"]
+script = ExtResource("2_entry")
+preset = ExtResource("p17")
+weight = 0.9
+
+[resource]
+script = ExtResource("1_table")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry0"), SubResource("Entry1"), SubResource("Entry2"), SubResource("Entry3"), SubResource("Entry4"), SubResource("Entry5"), SubResource("Entry6"), SubResource("Entry7"), SubResource("Entry8"), SubResource("Entry9"), SubResource("Entry10"), SubResource("Entry11"), SubResource("Entry12"), SubResource("Entry13"), SubResource("Entry14"), SubResource("Entry15"), SubResource("Entry16"), SubResource("Entry17")])

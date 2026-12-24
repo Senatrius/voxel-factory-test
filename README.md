@@ -445,6 +445,13 @@ painted by hand (keep the red values whole). Change a colour or its grain in the
 shapes. Models are in `assets/voxels/structures/`, with bigger voxels than props (4 to 22 cm, on
 the preset). They can't be cut.
 
+**A scrap heap.** A `ScrapHeap` (world/scrap_heap) is made of real props, asleep where they once
+settled (its `ScrapHeapLayout`), over a `scrap_mound.tscn` that can't be cut. Its `SpawnTable`
+(`data/spawn_tables/scrap_heap.tres`) says what is in it. After changing the table, the mound, the
+bay or what stands near it, settle it anew (about two minutes):
+`godot --headless --path . res://world/scrap_heap/settle_heaps.tscn`. Keep loose props out of a
+heap's way: what leans on them comes down when they are pushed.
+
 **A machine that is never cut, moved or saved** (the crucible, the parts bin): model it like any
 prop and draw it with a `VoxelModelInstance` in its scene (scale = voxel size, position = where the
 model's corner goes), with a few simple collision shapes. The crucible's cavity (0.8 x 0.8 m) and

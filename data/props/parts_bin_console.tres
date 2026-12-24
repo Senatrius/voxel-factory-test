@@ -7,7 +7,7 @@
 [ext_resource type="Resource" uid="uid://c5d2ic6jvt28w" path="res://assets/voxels/props/console_post.vox" id="5_vox"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="6_src"]
 [ext_resource type="Script" uid="uid://cfn7y5mnn4k8x" path="res://voxel/materials/voxel_material.gd" id="7_g7tqn"]
-[ext_resource type="Resource" uid="uid://dqwdr5tmbajoi" path="res://data/weathering/light_wear.tres" id="7_weather"]
+[ext_resource type="Resource" uid="uid://cjhanmfajtbx3" path="res://data/weathering/machine_wear.tres" id="7_weather"]
 [ext_resource type="Script" uid="uid://bs033jnb5edh2" path="res://game/features/hinged_door_feature.gd" id="8_door"]
 [ext_resource type="Resource" uid="uid://bgjotcdcev31h" path="res://data/parts/console_door.tres" id="9_door_part"]
 [ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="10_part"]
@@ -15,11 +15,12 @@
 [sub_resource type="Resource" id="Device"]
 script = ExtResource("2_attach")
 scene = ExtResource("3_device")
+position_voxels = Vector3(2, 0, 2)
 
 [sub_resource type="Resource" id="Door"]
 script = ExtResource("8_door")
 door_part = ExtResource("9_door_part")
-hinge_voxels = Vector3(6, 0, 19)
+hinge_voxels = Vector3(8, 0, 21)
 open_degrees = 95.0
 hinge_friction = 0.5
 
@@ -27,9 +28,9 @@ hinge_friction = 0.5
 script = ExtResource("6_src")
 model = ExtResource("5_vox")
 parts = Dictionary[int, ExtResource("10_part")]({
-43: ExtResource("9_door_part"),
-141: ExtResource("9_door_part"),
-162: ExtResource("9_door_part")
+164: ExtResource("9_door_part"),
+166: ExtResource("9_door_part"),
+173: ExtResource("9_door_part")
 })
 protected_indices = PackedInt32Array()
 

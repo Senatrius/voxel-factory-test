@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="VoxelScatterPoints" format=3 uid="uid://6lh6ua1ych53"]
 
-[ext_resource type="Script" uid="uid://wbibaev5ytxp" path="res://voxel/spawning/voxel_scatter_points.gd" id="1"]
+[ext_resource type="Script" path="res://voxel/spawning/voxel_scatter_points.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

@@ -325,9 +325,24 @@ static func restore(level: Node, saved: Dictionary) -> void:
 		if blueprint != null and blueprint.deploys != null:
 			Fabricator.deploy(blueprint, level, SaveContext.unpack_transform(entry[1]))
 	# Last: anything done to a body wakes it.
+	var asleep: Array[VoxelBody] = []
 	for entry in restored:
-		if entry[1].get("sleeping", false):
-			(entry[0] as VoxelBody).sleeping = true
+		if entry[1].get("sleeping", false) and not (entry[0] as VoxelBody).freeze:
+			asleep.append(entry[0])
+	put_to_sleep(level.get_tree(), asleep)
+
+
+## Puts bodies made just now to sleep where they are. The physics engine only takes a new body
+## in on its next step, awake: held still until then, or a heap of them would start to slide.
+static func put_to_sleep(tree: SceneTree, bodies: Array[VoxelBody]) -> void:
+	for body in bodies:
+		body.freeze = true
+	await tree.physics_frame
+	await tree.physics_frame
+	for body in bodies:
+		if is_instance_valid(body):
+			body.freeze = false
+			body.sleeping = true
 
 
 static func _make_body(record: Dictionary, wires: Dictionary[NodePath, Wire], tags_of: Dictionary) -> VoxelBody:

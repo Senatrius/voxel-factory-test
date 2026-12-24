@@ -12,7 +12,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, distance_transform_edt as edt, map_coordinates
 
 OUT = os.path.join(os.path.dirname(__file__), '../../levels/yard/terrain/')
-ASPHALT, TAR, SLAB, PALE, DIRT, GRAVEL, GAP, PAINT, PUDDLE, MOSS, ROCK, GRASS, SCREE = range(13)
+ASPHALT, TAR, SLAB, PALE, DIRT, GRAVEL, GAP, PAINT, PUDDLE, MOSS, ROCK, GRASS, SCREE, RUBBLE = range(14)
 R = np.random.default_rng(12)
 
 def noise(shape, size, octaves=3, seed=0):
@@ -188,3 +188,12 @@ for z, x in cand:
         trees.append((p[0], p[1], (steps[z, x] - 60) * STEP, R.uniform(.75, 1.3)))
     if len(trees) >= 230: break
 write_points('trees.tres', [(x, y, z, s) for x, z, y, s in trees]); print('trees', len(trees), 'ground', kind.shape, 'hills', k.shape)
+
+# ---------------------------------------------------------------- the mounds under the scrap heaps
+# 8 cm columns, 4 cm steps; the back is on the left. scrap_mound.tscn has the matching shape.
+CELL = .08; w, d = 72, 80
+Z, X = np.mgrid[0:d, 0:w]; X = (X + .5) * CELL; Z = (Z + .5) * CELL - d * CELL / 2
+lump = noise((d, w), 9, 3, 61)
+h = .8 * np.clip(1 - np.clip(X / 4.0, 0, 1.4) ** 1.7, 0, 1) * (1 - .4 * np.clip(np.abs(Z) / 3.2, 0, 1) ** 3) + (lump - .5) * .14
+h = np.where(h < .05, -.08, h); speck = np.random.default_rng(3).random((d, w))
+write('mound.png', np.where(speck < .10, GRAVEL, np.where(lump > .72, DIRT, RUBBLE)), 118 + (lump - .5) * 70 - 30 * (speck > .94), np.round(h / .04) + 128)

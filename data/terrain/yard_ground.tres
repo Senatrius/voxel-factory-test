@@ -133,6 +133,15 @@ grain = 0.35
 tone = 0.6
 wet = 0
 
+[sub_resource type="Resource" id="Kind13"]
+resource_name = "Rubble"
+script = ExtResource("2_kind")
+title = "Rubble"
+color = Color(0.3294, 0.2588, 0.2118, 1)
+roughness = 1.0
+grain = 0.6
+tone = 0.6
+
 [resource]
 script = ExtResource("1_palette")
-kinds = Array[ExtResource("2_kind")]([SubResource("Kind00"), SubResource("Kind01"), SubResource("Kind02"), SubResource("Kind03"), SubResource("Kind04"), SubResource("Kind05"), SubResource("Kind06"), SubResource("Kind07"), SubResource("Kind08"), SubResource("Kind09"), SubResource("Kind10"), SubResource("Kind11"), SubResource("Kind12")])
+kinds = Array[ExtResource("2_kind")]([SubResource("Kind00"), SubResource("Kind01"), SubResource("Kind02"), SubResource("Kind03"), SubResource("Kind04"), SubResource("Kind05"), SubResource("Kind06"), SubResource("Kind07"), SubResource("Kind08"), SubResource("Kind09"), SubResource("Kind10"), SubResource("Kind11"), SubResource("Kind12"), SubResource("Kind13")])

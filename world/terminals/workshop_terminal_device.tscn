@@ -33,6 +33,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.5, 0.415)
 content = ExtResource("3_content")
 screen_size = Vector2(0.45, 0.58)
 resolution = Vector2i(600, 800)
+phosphor = Color(0.25, 1, 0.62, 1)
 
 [node name="MainsSwitch" type="Node3D" parent="." unique_id=166607129]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0.5, 0.38)

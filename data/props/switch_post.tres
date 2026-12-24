@@ -9,11 +9,12 @@
 [ext_resource type="Script" uid="uid://fag7sevxasxk" path="res://voxel/materials/voxel_part.gd" id="7_n4noj"]
 [ext_resource type="Resource" uid="uid://bernugc1li85d" path="res://data/parts/switch_box.tres" id="8_q03jj"]
 [ext_resource type="Script" uid="uid://naukw53qlcbl" path="res://voxel/sources/voxel_model_source.gd" id="9_ckd5l"]
-[ext_resource type="Resource" uid="uid://btid1e5k3qcle" path="res://data/weathering/rusty_metal.tres" id="10_43pp0"]
+[ext_resource type="Resource" uid="uid://cjhanmfajtbx3" path="res://data/weathering/machine_wear.tres" id="10_43pp0"]
 
 [sub_resource type="Resource" id="Resource_56dqu"]
 script = ExtResource("3_wgmcf")
 scene = ExtResource("2_ntnii")
+position_voxels = Vector3(3, 0, 3)
 
 [sub_resource type="Resource" id="Resource_x21ff"]
 script = ExtResource("9_ckd5l")

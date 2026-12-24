@@ -23,6 +23,7 @@ func run() -> void:
 	await frames(180)
 	player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	_check_settled(starts)
+	await _check_heaps()
 	await _check_power()
 	_check_tickets()
 	_check_fence()
@@ -47,6 +48,47 @@ func _check_settled(starts: Array[Array]) -> void:
 			out.append("%s %s" % [body.name, at])
 	check(out.is_empty(), "and everything is inside the walls, above the ground %s" % out)
 	check(player.is_on_floor(), "the player stands on the ground")
+
+
+## The heaps start asleep where they once settled, are real junk, and come down when dug into.
+func _check_heaps() -> void:
+	for heap: ScrapHeap in get_tree().get_nodes_in_group(ScrapHeap.GROUP):
+		check(heap.is_stocked() and heap.get_items().size() == heap.layout.presets.size(),
+				"%s has its %d pieces" % [heap.name, heap.layout.presets.size()])
+		var worst := 0.0
+		var awake := 0
+		var items := heap.get_items()
+		for i in items.size():
+			worst = maxf(worst, items[i].global_position.distance_to(heap.global_transform * heap.layout.places[i].origin))
+			awake += int(not items[i].sleeping)
+		check(worst < 0.1 and awake == 0, "%s lies as it settled, asleep (%d awake, moved %.3f m)" % [heap.name, awake, worst])
+	var heap := get_tree().get_first_node_in_group(ScrapHeap.GROUP) as ScrapHeap
+	var items := heap.get_items()
+	# The piece with the most lying on it.
+	var bottom: VoxelBody = null
+	var most := 0
+	for item in items:
+		var on_it := items.filter(func(other: VoxelBody) -> bool:
+			var offset := other.global_transform * other.center_of_mass - item.global_transform * item.center_of_mass
+			return offset.y > 0.25 and Vector2(offset.x, offset.z).length() < 0.35).size()
+		if on_it > most:
+			most = on_it
+			bottom = item
+	var before := items.map(func(item: VoxelBody) -> Vector3: return item.global_position)
+	var melted := bottom.apply_heat_sphere(bottom.global_transform * bottom.center_of_mass, 5.0, 100.0)
+	check(not melted.is_empty(), "a piece deep in the heap can be melted (%s)" % bottom.preset.display_name if is_instance_valid(bottom) else "a piece deep in the heap can be melted")
+	await frames(180)
+	var fell := 0
+	for i in items.size():
+		if is_instance_valid(items[i]) and items[i].global_position.distance_to(before[i]) > 0.05:
+			fell += 1
+	check(fell >= 1, "and what lay on it comes down (%d moved)" % fell)
+	var count := heap.get_items().size()
+	player.global_position = Vector3(10, 0.05, 12)
+	heap._timer = 0.0
+	heap.target_count = count + 1
+	await frames(120)
+	check(heap.get_items().size() == count + 1, "new junk drops on it while the player is away")
 
 
 func _check_power() -> void:
@@ -118,7 +160,7 @@ func _check_drone() -> void:
 	var delivered := [0]
 	drone.delivered.connect(func(_body: VoxelBody) -> void: delivered[0] += 1)
 	var melted := crucible.total_melted_kg
-	for i in 60 * 45:
+	for i in 60 * 90:
 		await frames(1)
 		if delivered[0] >= 2:
 			break

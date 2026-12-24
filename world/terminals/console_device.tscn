@@ -31,6 +31,7 @@ indicator = NodePath("Indicator")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 1.32, 0.382)
 screen_size = Vector2(0.48, 0.36)
 resolution = Vector2i(640, 480)
+phosphor = Color(0.25, 1, 0.62, 1)
 
 [node name="MainsSwitch" type="Node3D" parent="." unique_id=431998771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.34, 0.16)
